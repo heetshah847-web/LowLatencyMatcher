@@ -8,7 +8,7 @@ TEST(Codec, EveryMessage) {
   std::array<Message, std::variant_size_v<Message>> examples{
       Login{true},
       NewOrder{42, 9, Side::Sell, OrderType::Market, TimeInForce::IOC, -7, 5, 17,
-               Stp::CancelOldest},
+               Stp::CancelOldest, 25},
       CancelOrder{42, 7, 3},
       ModifyOrder{47, 2, 3920, 7, 88},
       Accepted{123, 6},
@@ -17,7 +17,10 @@ TEST(Codec, EveryMessage) {
       Heartbeat{},
       Cancelled{1, 2, 3, Reason::User},
       Modified{2, 3, 4, 5},
-      BookUpdate{4, Side::Sell, 15, 1ULL << 40, 14, 23}};
+      BookUpdate{4, Side::Sell, 15, 1ULL << 40, 14, 23},
+      RestingOrder{NewOrder{9, 3, Side::Buy, OrderType::Limit, TimeInForce::GTC, 77, 900, 4,
+                            Stp::CancelNewest, 300},
+                   120}};
   for (std::size_t i = 0; i < examples.size(); ++i) {
     Frame original{0x0102030405060708ULL, examples[i]};
     auto bytes = encode(original);
@@ -46,6 +49,17 @@ TEST(Codec, RejectMalformed) {
     bytes[index] = std::byte{255};
     EXPECT_FALSE(decode(bytes));
   }
+}
+// Frames written before icebergs had zeros where `display` now sits, so they
+// must still decode as ordinary orders.
+TEST(Codec, NewOrderWithoutDisplayKeepsTheOriginalLayout) {
+  const NewOrder plain{10, 2, Side::Sell, OrderType::Limit, TimeInForce::GTC, 1000, 80, 3};
+  auto bytes = encode({1, plain});
+  for (int index = 44; index < 64; ++index) EXPECT_EQ(bytes[index], std::byte{}) << index;
+  bytes[44] = std::byte{7};
+  const auto frame = decode(bytes);
+  ASSERT_TRUE(frame);
+  EXPECT_EQ(std::get<NewOrder>(frame->message).display, 7U);
 }
 }  // namespace
 }  // namespace ome

@@ -13,6 +13,9 @@
 #include "ome/memory/object_pool.hpp"
 
 namespace ome::detail {
+// For an iceberg, data.qty is the visible slice and data.display the peak.
+// The hidden reserve lives in the order store's side table, so this node
+// stays within one cache line and ordinary orders never touch the reserve.
 struct Order {
   NewOrder data;
   std::uint64_t seq;
@@ -70,7 +73,17 @@ constexpr Side opposite(Side s) { return s == Side::Buy ? Side::Sell : Side::Buy
 class TreeOrders {
  public:
   explicit TreeOrders(std::size_t) {}
-  void erase(Order* n) { orders_.erase(n->data.id); }
+  void erase(Order* n) {
+    if (n->data.display) reserve_.erase(n->data.id);
+    orders_.erase(n->data.id);
+  }
+  // Hidden quantity of an iceberg. Only call for orders with a display.
+  Quantity& reserve(const Order* n) { return reserve_[n->data.id]; }
+  [[nodiscard]] Quantity reserve_of(const Order* n) const {
+    if (!n->data.display) return 0;
+    auto it = reserve_.find(n->data.id);
+    return it == reserve_.end() ? 0 : it->second;
+  }
   Order* add(const NewOrder& d, std::uint64_t seq) {
     return &orders_.emplace(d.id, Order{d, seq}).first->second;
   }
@@ -83,6 +96,7 @@ class TreeOrders {
 
  private:
   std::unordered_map<OrderId, Order> orders_;
+  std::unordered_map<OrderId, Quantity> reserve_;
 };
 }  // namespace ome::detail
 
@@ -156,7 +170,12 @@ struct OrderIdHash {
 
 class FlatOrders {
  public:
-  explicit FlatOrders(std::size_t n) : pool_(n), index_(n) {}
+  explicit FlatOrders(std::size_t n)
+      : pool_(n), index_(n), reserve_(std::make_unique<Quantity[]>(n)) {}
+  Quantity& reserve(const Order* n) { return reserve_[pool_.index_of(n)]; }
+  [[nodiscard]] Quantity reserve_of(const Order* n) const {
+    return n->data.display ? reserve_[pool_.index_of(n)] : 0;
+  }
   void erase(Order* n) {
     index_.erase(n->data.id);
     pool_.release(n);
@@ -179,5 +198,6 @@ class FlatOrders {
  private:
   ObjectPool<Order> pool_;
   FlatHashMap<OrderId, Order*, OrderIdHash> index_;
+  std::unique_ptr<Quantity[]> reserve_;  // Indexed by pool slot.
 };
 }  // namespace ome::detail

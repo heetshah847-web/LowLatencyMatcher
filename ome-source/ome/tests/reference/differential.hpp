@@ -24,7 +24,7 @@ inline Request generate(std::uint64_t bits, const Book& model) {
   Price price = 995 + take(4);
   Quantity qty = 1 + take(4);
   if (choice < 6 && !model.snapshot().empty() && take(3)) {
-    const auto& target = model.snapshot()[take(8) % model.snapshot().size()];
+    const auto& target = model.snapshot()[take(8) % model.snapshot().size()].order;
     id = target.id;
     symbol = target.symbol;
     if (take(3)) account = target.account;
@@ -59,6 +59,10 @@ inline Request generate(std::uint64_t bits, const Book& model) {
   const auto side = take(1) ? Side::Buy : Side::Sell;
   const auto type = take(3) ? OrderType::Limit : OrderType::Market;
   const auto tif = take(3);
+  const auto stp = static_cast<Stp>(take(4) % 3);
+  // A quarter of new orders are icebergs with a small peak, so slices refresh
+  // often. Some land on market, IOC or FOK orders and must be rejected.
+  const Quantity display = take(2) == 0 ? 1 + take(3) : 0;
   return NewOrder{id,
                   symbol,
                   side,
@@ -69,7 +73,8 @@ inline Request generate(std::uint64_t bits, const Book& model) {
                   price,
                   qty,
                   account,
-                  static_cast<Stp>(take(4) % 3)};
+                  stp,
+                  display};
 }
 
 template <bool Optimized = true>
@@ -102,7 +107,7 @@ class Differential {
   // Reuse preallocated engine storage across libFuzzer inputs.
   void reset() {
     while (!model_.snapshot().empty()) {
-      const auto n = model_.snapshot().back();
+      const auto n = model_.snapshot().back().order;
       const CancelOrder c{n.id, n.symbol, n.account};
       model_.process(c);
       engine_.process(c);

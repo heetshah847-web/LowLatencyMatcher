@@ -163,6 +163,7 @@ class Pipeline {
               it != owners_.end() && it->second.symbol % shards_.size() != job.shard;
           if (n && (duplicate || crosses(jobs.first(n), *add, job.shard))) break;
           if (duplicate && add->symbol > 0 && add->symbol <= kMaxSymbol && add->qty &&
+              valid_iceberg(*add) &&
               (add->type == OrderType::Market || (add->price > 0 && add->price <= kMaxPrice)))
             job.events.emplace_back(Rejected{add->id, add->symbol, Reason::Duplicate});
         }
@@ -200,8 +201,9 @@ class Pipeline {
 
  private:
   std::size_t route(const Request& request) const {
-    return std::visit([](const auto& r) { return r.symbol; }, request) % shards_.size();
+    return route(std::visit([](const auto& r) { return r.symbol; }, request));
   }
+  std::size_t route(Symbol symbol) const { return symbol % shards_.size(); }
   static bool crosses(std::span<Job> jobs, const NewOrder& add, std::size_t shard) {
     for (const auto& previous : jobs) {
       const auto* p = std::get_if<NewOrder>(&previous.request);
@@ -231,9 +233,23 @@ class Pipeline {
     Job job;
     std::uint64_t offset = 0;
     std::uint64_t expected_seq = 0;
+    // Snapshots hold RestingOrder records, which keep an iceberg's visible and
+    // hidden quantities. Snapshots written before icebergs hold NewOrder
+    // records, which replay as ordinary requests.
     auto apply = [&](const Bytes& bytes, bool snapshot) {
       auto frame = decode(bytes);
-      if (!frame || frame->seq != ++expected_seq || !request_of(*frame) ||
+      if (!frame || frame->seq != ++expected_seq)
+        throw std::runtime_error("invalid recovery record");
+      const auto* resting = std::get_if<RestingOrder>(&frame->message);
+      if (resting && snapshot) {
+        const auto& order = resting->order;
+        if (owners_.contains(order.id)) throw std::runtime_error("duplicate recovery id");
+        if (!shards_[route(order.symbol)]->engine.restore(*resting))
+          throw std::runtime_error("inconsistent recovery record");
+        owners_[order.id] = {0, order.symbol, order.account, order.qty};
+        return;
+      }
+      if (!request_of(*frame) ||
           (snapshot && !std::holds_alternative<NewOrder>(frame->message)))
         throw std::runtime_error("invalid recovery record");
       job.reset(frame->seq, *request_of(*frame));

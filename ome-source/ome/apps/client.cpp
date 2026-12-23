@@ -19,9 +19,16 @@ Request parse(const std::string& action, std::istream& args) {
   if (action == "modify") return ModifyOrder{id, symbol, price, qty, account};
   if (action != "buy" && action != "sell") throw std::invalid_argument("unknown command");
   std::string tif;
-  args >> tif;
-  if (!tif.empty() && tif != "gtc" && tif != "ioc" && tif != "fok")
-    throw std::invalid_argument("expected gtc|ioc|fok");
+  Quantity display = 0;
+  for (std::string option; args >> option;) {
+    if (option == "gtc" || option == "ioc" || option == "fok") {
+      tif = option;
+    } else if (option.starts_with("show=")) {
+      display = static_cast<Quantity>(std::stoul(option.substr(5)));
+    } else {
+      throw std::invalid_argument("expected gtc|ioc|fok or show=PEAK");
+    }
+  }
   return NewOrder{id,
                   symbol,
                   action == "buy" ? Side::Buy : Side::Sell,
@@ -31,7 +38,9 @@ Request parse(const std::string& action, std::istream& args) {
                                  : TimeInForce::GTC,
                   price,
                   qty,
-                  account};
+                  account,
+                  Stp::None,
+                  display};
 }
 void show(const Accepted& e) { std::cout << "accepted " << e.id; }
 void show(const Rejected& e) {

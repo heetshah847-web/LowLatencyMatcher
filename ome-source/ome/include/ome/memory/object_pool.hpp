@@ -72,6 +72,11 @@ class ObjectPool {
     --size_;
   }
 
+  // Stable slot number in [0, capacity) for a live object, usable to index
+  // side arrays that should not enlarge T itself.
+  [[nodiscard]] std::size_t index_of(const T* object) const noexcept {
+    return static_cast<std::size_t>(reinterpret_cast<const Slot*>(object) - slots_.get());
+  }
   [[nodiscard]] std::size_t size() const noexcept { return size_; }
   [[nodiscard]] std::size_t capacity() const noexcept { return capacity_; }
 

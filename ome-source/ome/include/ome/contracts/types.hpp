@@ -38,8 +38,19 @@ struct NewOrder {
   Quantity qty{};
   Account account = 0;
   Stp stp = Stp::None;
+  // Iceberg peak. Zero for an ordinary order. Otherwise at most `display`
+  // units are visible while resting; see valid_iceberg().
+  Quantity display = 0;
   bool operator==(const NewOrder&) const = default;
 };
+// Bounds the fills one iceberg can generate against a single large taker.
+constexpr Quantity kMaxIcebergSlices = 1024;
+// An iceberg must be able to rest (a GTC limit) and refresh a bounded number
+// of times. Assumes qty > 0, which every order already requires.
+constexpr bool valid_iceberg(const NewOrder& n) {
+  return !n.display || (n.type == OrderType::Limit && n.tif == TimeInForce::GTC &&
+                        (n.qty - 1) / n.display < kMaxIcebergSlices);
+}
 struct CancelOrder {
   OrderId id{};
   Symbol symbol{};
@@ -97,6 +108,15 @@ struct BookUpdate {
   bool operator==(const BookUpdate&) const = default;
 };
 using Event = std::variant<Accepted, Rejected, Fill, Cancelled, Modified, BookUpdate>;
+
+// Recovery state of one resting order: `order.qty` is the total remaining and
+// `shown` the visible part. They differ only for an iceberg whose current
+// slice has been partly filled or whose reserve is still hidden.
+struct RestingOrder {
+  NewOrder order;
+  Quantity shown{};
+  bool operator==(const RestingOrder&) const = default;
+};
 template <class T>
 concept EventSink =
     requires(T& s, Accepted a, Rejected r, Fill f, Cancelled c, Modified m, BookUpdate b) {

@@ -21,8 +21,10 @@ struct Heartbeat {
 };
 
 // The variant order is the wire type number minus one. Append new types at the end.
+// RestingOrder (12) appears only in snapshot files, never on a client session.
 using Message = std::variant<Login, NewOrder, CancelOrder, ModifyOrder, Accepted, Fill,
-                             Rejected, Heartbeat, Cancelled, Modified, BookUpdate>;
+                             Rejected, Heartbeat, Cancelled, Modified, BookUpdate,
+                             RestingOrder>;
 struct Frame {
   std::uint64_t seq;
   Message message;
@@ -79,9 +81,16 @@ bool body(Codec& codec, T& m) {
     m.cancel_on_disconnect = flag != 0;
     return flag <= 1;
   } else if constexpr (std::same_as<T, NewOrder>) {
-    fields(m.id, m.symbol, m.side, m.type, m.tif, m.price, m.qty, m.account, m.stp);
+    // `display` follows the original fields, so frames written before icebergs
+    // existed (zero in those bytes) decode as ordinary orders.
+    fields(m.id, m.symbol, m.side, m.type, m.tif, m.price, m.qty, m.account, m.stp,
+           m.display);
     return m.side <= Side::Sell && m.type <= OrderType::Market && m.tif <= TimeInForce::FOK &&
            m.stp <= Stp::CancelOldest;
+  } else if constexpr (std::same_as<T, RestingOrder>) {
+    const bool valid = body(codec, m.order);
+    codec.field(m.shown);
+    return valid;
   } else if constexpr (std::same_as<T, CancelOrder>)
     fields(m.id, m.symbol, m.account);
   else if constexpr (std::same_as<T, ModifyOrder>)
