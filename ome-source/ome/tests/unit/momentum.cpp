@@ -2,11 +2,13 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <map>
 #include <optional>
 #include <vector>
 
 #include "ome/simtime/ledger.hpp"
 #include "ome/simtime/momentum.hpp"
+#include "ome/simtime/momentum_scenario.hpp"
 #include "ome/simtime/order_tracker.hpp"
 #include "ome/simtime/price_window.hpp"
 #include "ome/simtime/trend_market.hpp"
@@ -582,6 +584,66 @@ TEST(TrendMarket, TradesTrackTheFairValue) {
   EXPECT_LE(worst, 8);
   EXPECT_TRUE(sim.engine().valid());
   EXPECT_GT(maker.ledger().maker_fills, 300U);
+}
+
+MomentumScenario noisy_scenario(std::uint64_t seed) {
+  MomentumScenario s;
+  s.seed = seed;
+  s.market_seed = 4;
+  s.duration = 60'000'000;
+  s.regime = RegimeModel{.normal_min = 1'000'000, .normal_max = 4'000'000,
+                         .slow_min = 100'000, .slow_max = 400'000, .slow_percent = 400};
+  s.bot_feed.spike_ppm = 10'000;
+  s.bot_feed.spike = 50'000;
+  return s;
+}
+
+TEST(MomentumReplay, SameInputAndClockReproduceEveryDecision) {
+  const auto a = noisy_scenario(9).run();
+  const auto b = noisy_scenario(9).run();
+  ASSERT_GT(a.bot->decisions().size(), 10U);
+  EXPECT_EQ(a.bot->decisions(), b.bot->decisions());
+  EXPECT_EQ(a.fingerprint(), b.fingerprint());
+  EXPECT_EQ(a.bot->ledger().cash, b.bot->ledger().cash);
+  EXPECT_EQ(a.bot->ledger().position, b.bot->ledger().position);
+  EXPECT_EQ(a.bot->ledger().fees, b.bot->ledger().fees);
+  EXPECT_TRUE(a.sim->engine().valid());
+}
+
+TEST(MomentumReplay, DifferentLinkSeedChangesTheRun) {
+  const auto a = noisy_scenario(9).run();
+  const auto b = noisy_scenario(10).run();
+  EXPECT_NE(a.fingerprint(), b.fingerprint());
+}
+
+TEST(MomentumReplay, LedgerReconcilesWithTheEngineFills) {
+  // Rebuild the bot's position and cash from the matcher's own fill list
+  // (the public prints) and compare with what the bot booked from its
+  // private fills: nothing lost, nothing double counted.
+  const auto r = noisy_scenario(3).run();
+  const auto& bot = *r.bot;
+  std::map<OrderId, Side> ours;
+  for (const auto& d : bot.decisions()) ours[d.order.id] = d.order.side;
+  Ledger expected;
+  const auto fees = bot.config().fees;
+  for (const auto& d : r.sim->deliveries()) {
+    if (d.participant != 0 || d.route != Route::Public) continue;
+    const auto* f = std::get_if<Fill>(&d.event);
+    if (!f) continue;
+    if (auto it = ours.find(f->maker); it != ours.end())
+      expected.fill(it->second, f->price, f->qty, true, fees);
+    if (auto it = ours.find(f->taker); it != ours.end())
+      expected.fill(it->second, f->price, f->qty, false, fees);
+  }
+  EXPECT_GT(expected.taker_fills, 0U);
+  EXPECT_EQ(bot.ledger().position, expected.position);
+  EXPECT_EQ(bot.ledger().cash, expected.cash);
+  EXPECT_EQ(bot.ledger().fees, expected.fees);
+  EXPECT_EQ(bot.ledger().position,
+            static_cast<std::int64_t>(bot.ledger().bought) -
+                static_cast<std::int64_t>(bot.ledger().sold));
+  EXPECT_LE(std::abs(bot.ledger().position), bot.config().max_position);
+  EXPECT_EQ(bot.orders().live(), 0U);  // Every IOC resolved by the end.
 }
 
 }  // namespace
