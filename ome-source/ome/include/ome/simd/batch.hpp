@@ -64,6 +64,58 @@ inline std::size_t first_nonzero(const std::uint64_t* words, std::size_t n) noex
 }
 }  // namespace scalar
 
+#if defined(__x86_64__) && defined(__GNUC__)
+#define OME_SIMD_X86 1
+namespace avx2 {
+// 8 orders per step: two 4-lane price vectors and one 8-lane quantity vector.
+// PDEP spreads the 8-bit result mask into eight 0/1 bytes.
+__attribute__((target("avx2,bmi2,popcnt"))) inline std::size_t validate_orders(
+    const Price* price, const Quantity* qty, std::size_t n, std::uint8_t* ok,
+    OrderLimits limits = {}) noexcept {
+  const __m256i zero = _mm256_setzero_si256();
+  const __m256i max_price = _mm256_set1_epi64x(limits.max_price);
+  const __m256i max_qty = _mm256_set1_epi32(static_cast<int>(limits.max_qty));
+  std::size_t valid = 0, i = 0;
+  for (; i + 8 <= n; i += 8) {
+    const __m256i p0 = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(price + i));
+    const __m256i p1 = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(price + i + 4));
+    const __m256i q = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(qty + i));
+    const __m256i g0 =
+        _mm256_andnot_si256(_mm256_cmpgt_epi64(p0, max_price), _mm256_cmpgt_epi64(p0, zero));
+    const __m256i g1 =
+        _mm256_andnot_si256(_mm256_cmpgt_epi64(p1, max_price), _mm256_cmpgt_epi64(p1, zero));
+    const __m256i gq = _mm256_andnot_si256(_mm256_cmpeq_epi32(q, zero),
+                                           _mm256_cmpeq_epi32(_mm256_min_epu32(q, max_qty), q));
+    const unsigned pm = static_cast<unsigned>(_mm256_movemask_pd(_mm256_castsi256_pd(g0))) |
+                        static_cast<unsigned>(_mm256_movemask_pd(_mm256_castsi256_pd(g1))) << 4;
+    const unsigned m = pm & static_cast<unsigned>(_mm256_movemask_ps(_mm256_castsi256_ps(gq)));
+    const std::uint64_t bytes = _pdep_u64(m, 0x0101010101010101ULL);
+    __builtin_memcpy(ok + i, &bytes, sizeof bytes);
+    valid += static_cast<std::size_t>(__builtin_popcount(m));
+  }
+  return valid + scalar::validate_orders(price + i, qty + i, n - i, ok + i, limits);
+}
+
+// 8 words (one cache line) per step.
+__attribute__((target("avx2"))) inline std::size_t first_nonzero(const std::uint64_t* words,
+                                                                 std::size_t n) noexcept {
+  const __m256i zero = _mm256_setzero_si256();
+  std::size_t i = 0;
+  for (; i + 8 <= n; i += 8) {
+    const __m256i a = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(words + i));
+    const __m256i b = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(words + i + 4));
+    const __m256i any = _mm256_or_si256(a, b);
+    if (_mm256_testz_si256(any, any)) continue;
+    const unsigned zeros =
+        static_cast<unsigned>(_mm256_movemask_pd(_mm256_castsi256_pd(_mm256_cmpeq_epi64(a, zero)))) |
+        static_cast<unsigned>(_mm256_movemask_pd(_mm256_castsi256_pd(_mm256_cmpeq_epi64(b, zero))))
+            << 4;
+    return i + static_cast<std::size_t>(__builtin_ctz(~zeros & 0xFFU));
+  }
+  return i + scalar::first_nonzero(words + i, n - i);
+}
+}  // namespace avx2
+#endif
 
 // True if this CPU and build can run `isa`. Scalar is always available.
 [[nodiscard]] inline bool supported(Isa isa) noexcept {
@@ -75,8 +127,7 @@ inline std::size_t first_nonzero(const std::uint64_t* words, std::size_t n) noex
       return __builtin_cpu_supports("avx2") && __builtin_cpu_supports("bmi2") &&
              __builtin_cpu_supports("popcnt");
     case Isa::Avx512:
-      return __builtin_cpu_supports("avx512f") && __builtin_cpu_supports("avx512bw") &&
-             __builtin_cpu_supports("avx512vl") && __builtin_cpu_supports("popcnt");
+      return false;
 #else
     case Isa::Avx2:
     case Isa::Avx512:
@@ -99,8 +150,6 @@ inline std::size_t validate_orders(Isa isa, const Price* price, const Quantity* 
                                    std::size_t n, std::uint8_t* ok,
                                    OrderLimits limits = {}) noexcept {
 #ifdef OME_SIMD_X86
-  if (isa == Isa::Avx512 && supported(isa))
-    return avx512::validate_orders(price, qty, n, ok, limits);
   if (isa == Isa::Avx2 && supported(isa)) return avx2::validate_orders(price, qty, n, ok, limits);
 #else
   (void)isa;
@@ -110,7 +159,6 @@ inline std::size_t validate_orders(Isa isa, const Price* price, const Quantity* 
 
 inline std::size_t first_nonzero(Isa isa, const std::uint64_t* words, std::size_t n) noexcept {
 #ifdef OME_SIMD_X86
-  if (isa == Isa::Avx512 && supported(isa)) return avx512::first_nonzero(words, n);
   if (isa == Isa::Avx2 && supported(isa)) return avx2::first_nonzero(words, n);
 #else
   (void)isa;
