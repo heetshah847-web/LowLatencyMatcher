@@ -149,3 +149,11 @@ if(BUILD_TESTING)
                    -DGOLDEN=${PROJECT_SOURCE_DIR}/tests/golden/p45_flow_seed42.state
                    -P ${PROJECT_SOURCE_DIR}/tests/scripts/state_checksum.cmake)
 endif()
+
+if(BUILD_TESTING)
+  # P44: primary and replica engines.
+  add_executable(ome_replica_tests tests/unit/replica.cpp)
+  target_link_libraries(ome_replica_tests PRIVATE ome_core GTest::gtest_main)
+  add_test(NAME replica COMMAND ome_replica_tests)
+  set_tests_properties(replica PROPERTIES TIMEOUT 120)
+endif()
