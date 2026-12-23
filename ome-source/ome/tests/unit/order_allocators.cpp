@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <random>
 #include <set>
+#include <type_traits>
 #include <unordered_map>
 #include <vector>
 
@@ -111,6 +112,137 @@ TYPED_TEST(StoreTest, RandomChurnMatchesModel) {
     EXPECT_EQ(store.stats().failures, 0u);
     EXPECT_LE(store.stats().peak_live, kMaxLive);
   }
+}
+
+// Hold the live count at 16 and replace one object per step for ten times the
+// capacity. Stores that reuse memory never fail. Arenas fail at the create
+// that would exceed their byte budget, although only 16 objects are live.
+TYPED_TEST(StoreTest, ChurnAtConstantLive) {
+  constexpr std::size_t kCapacity = 1024;
+  constexpr std::size_t kLive = 16;
+  TypeParam store(kCapacity);
+  std::vector<Tracked*> live;
+  for (std::uint64_t i = 0; i < kLive; ++i) live.push_back(store.create(i));
+  std::size_t first_failure = 0;
+  for (std::size_t step = 0; step < 10 * kCapacity; ++step) {
+    auto& slot = live[step % kLive];
+    store.destroy(slot);
+    slot = store.create(step);
+    if (!slot) {
+      first_failure = store.stats().creates + 1;
+      break;
+    }
+  }
+  constexpr bool kArena = std::is_same_v<TypeParam, ArenaStore<Tracked>> ||
+                          std::is_same_v<TypeParam, PmrMonotonicStore<Tracked>>;
+  if (kArena) {
+    EXPECT_EQ(first_failure, kCapacity + 1) << "an arena cannot reuse freed bytes";
+    EXPECT_EQ(store.stats().live, kLive - 1);
+  } else {
+    EXPECT_EQ(first_failure, 0u);
+    EXPECT_EQ(store.stats().creates, kLive + 10 * kCapacity);
+  }
+  for (auto* p : live)
+    if (p) store.destroy(p);
+}
+
+TEST(OrderStores, PoolExhaustsAtCapacityAndReusesLifo) {
+  PoolStore<Tracked> store(8);
+  std::vector<Tracked*> live;
+  for (std::uint64_t i = 0; i < 8; ++i) live.push_back(store.create(i));
+  EXPECT_EQ(store.create(99u), nullptr);
+  EXPECT_EQ(store.stats().failures, 1u);
+  auto* freed = live[3];
+  store.destroy(freed);
+  live[3] = store.create(42u);
+  EXPECT_EQ(live[3], freed) << "the most recently freed slot comes back first";
+  EXPECT_TRUE(live[3]->intact(42));
+  EXPECT_EQ(store.create(99u), nullptr);
+  for (auto* p : live) store.destroy(p);
+}
+
+// Cancel every third order, then add as many. Returns the freed and the
+// newly handed-out addresses.
+template <class Store>
+std::pair<std::set<Tracked*>, std::set<Tracked*>> cancel_and_refill(Store& store) {
+  std::vector<Tracked*> live;
+  for (std::uint64_t i = 0; i < 256; ++i) live.push_back(store.create(i));
+  std::set<Tracked*> freed, reused;
+  for (std::size_t i = 0; i < live.size(); i += 3) {
+    freed.insert(live[i]);
+    store.destroy(live[i]);
+  }
+  for (std::size_t i = 0; i < live.size(); i += 3) reused.insert(live[i] = store.create(i));
+  for (auto* p : live) store.destroy(p);
+  return {freed, reused};
+}
+
+TEST(OrderStores, PoolReusesCancelledSlotsFirst) {
+  PoolStore<Tracked> pool(256);
+  const auto [freed, reused] = cancel_and_refill(pool);
+  EXPECT_EQ(reused, freed);
+}
+
+// libstdc++'s pool resource first hands out never-used blocks in its newest
+// chunk, so a refill need not land on the cancelled addresses. It still
+// stays inside memory it already holds once warmed up.
+TEST(OrderStores, PmrPoolRefillStaysInsideItsChunks) {
+  PmrPoolStore<Tracked> pmr(256);
+  (void)cancel_and_refill(pmr);
+  const auto upstream = pmr.upstream().allocations();
+  const auto bytes = pmr.reserved_bytes();
+  for (int round = 0; round < 10; ++round) (void)cancel_and_refill(pmr);
+  EXPECT_EQ(pmr.upstream().allocations(), upstream) << "steady churn never reaches upstream";
+  EXPECT_EQ(pmr.reserved_bytes(), bytes);
+}
+
+TEST(OrderStores, ArenasRecoverOnlyThroughReset) {
+  ArenaStore<Tracked> arena(4);
+  PmrMonotonicStore<Tracked> monotonic(4);
+  auto check = [](auto& store) {
+    std::vector<Tracked*> live;
+    for (std::uint64_t i = 0; i < 4; ++i) live.push_back(store.create(i));
+    for (auto* p : live) store.destroy(p);
+    EXPECT_EQ(store.create(9u), nullptr) << "nothing live, still exhausted";
+    store.reset();
+    auto* p = store.create(9u);
+    ASSERT_NE(p, nullptr);
+    store.destroy(p);
+  };
+  check(arena);
+  check(monotonic);
+  EXPECT_EQ(arena.arena().high_water(), 4 * sizeof(Tracked));
+}
+
+TEST(OrderStores, UnboundedStoresIgnoreCapacity) {
+  NewDeleteStore<Tracked> heap(4);
+  PmrPoolStore<Tracked> pmr(4);
+  std::vector<Tracked*> a, b;
+  for (std::uint64_t i = 0; i < 1000; ++i) {
+    a.push_back(heap.create(i));
+    b.push_back(pmr.create(i));
+    ASSERT_NE(a.back(), nullptr);
+    ASSERT_NE(b.back(), nullptr);
+  }
+  EXPECT_GE(pmr.reserved_bytes(), 1000 * sizeof(Tracked));
+  for (auto* p : a) heap.destroy(p);
+  for (auto* p : b) pmr.destroy(p);
+}
+
+// The pool resource's geometric chunks and bookkeeping share the fixed
+// buffer, so the same byte budget holds fewer objects than ObjectPool.
+TEST(OrderStores, PmrFixedPoolHoldsMostOfItsBudget) {
+  constexpr std::size_t kCapacity = 4096;
+  PmrFixedPoolStore<Tracked> store(kCapacity);
+  std::vector<Tracked*> live;
+  while (auto* p = store.create(live.size())) live.push_back(p);
+  EXPECT_LT(live.size(), kCapacity);
+  EXPECT_GT(live.size(), kCapacity * 9 / 10);
+  auto* freed = live.back();
+  store.destroy(freed);
+  live.back() = store.create(7u);
+  EXPECT_EQ(live.back(), freed);
+  for (auto* p : live) store.destroy(p);
 }
 
 TEST(OrderStores, HoldEngineOrders) {
