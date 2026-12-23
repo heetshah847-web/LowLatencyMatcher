@@ -96,7 +96,7 @@ Fees fees(std::string_view text) {
 }
 
 struct Options {
-  Scenario scenario;
+  MakerScenario scenario;
   std::optional<std::string> record;
   std::string input;
   std::vector<Price> spreads{1, 2, 3, 5};

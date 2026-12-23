@@ -16,7 +16,7 @@ struct Period {
   bool operator==(const Period&) const = default;
 };
 
-struct Scenario {
+struct MakerScenario {
   std::vector<Period> periods;
   FlowConfig flow;
   QuoteConfig quote;
@@ -26,7 +26,7 @@ struct Scenario {
   std::uint32_t requote_every = 1;          // Steps between bot decisions.
   std::uint64_t seed = 42;
 };
-inline bool valid(const Scenario& s) {
+inline bool valid(const MakerScenario& s) {
   return valid(s.flow) && valid(s.quote) && s.requote_every > 0 && (s.bot < s.flow.first_account || s.bot - s.flow.first_account >= s.flow.accounts) &&
          s.bot_first_id > s.flow.first_id && !s.periods.empty() &&
          std::all_of(s.periods.begin(), s.periods.end(), [](auto& p) { return p.steps > 0; });
@@ -81,7 +81,7 @@ struct SimulationSink {
 // `record` before it is processed, so a recorded stream replays the run.
 // At the end the bot withdraws its quotes.
 template <class Record>
-Report simulate(const Scenario& s, Record&& record) {
+Report simulate(const MakerScenario& s, Record&& record) {
   Report report;
   Flow flow(s.flow, s.seed);
   MarketMaker bot(s.flow.symbol, s.bot, s.quote, s.fees, s.bot_first_id);
@@ -117,7 +117,7 @@ Report simulate(const Scenario& s, Record&& record) {
   report.book_valid = engine->valid();
   return report;
 }
-inline Report simulate(const Scenario& s) {
+inline Report simulate(const MakerScenario& s) {
   return simulate(s, [](const Request&) {});
 }
 

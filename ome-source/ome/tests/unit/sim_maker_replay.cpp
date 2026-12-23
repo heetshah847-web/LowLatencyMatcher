@@ -10,8 +10,8 @@
 namespace ome::sim {
 namespace {
 
-Scenario scenario(std::uint64_t seed) {
-  Scenario s;
+MakerScenario scenario(std::uint64_t seed) {
+  MakerScenario s;
   s.periods = {{Regime::Balanced, 400}, {Regime::Buying, 800}, {Regime::Balanced, 300},
                {Regime::Selling, 800}};
   s.flow.take_percent = 40;
@@ -24,7 +24,7 @@ Scenario scenario(std::uint64_t seed) {
 }
 
 // The stream goes through the binary wire format, as a recorded file would.
-std::vector<Bytes> record(const Scenario& s, Report& report) {
+std::vector<Bytes> record(const MakerScenario& s, Report& report) {
   std::vector<Bytes> frames;
   report = simulate(s, [&](const Request& r) {
     frames.push_back(encode(frame_of(frames.size() + 1, r)));
@@ -32,7 +32,7 @@ std::vector<Bytes> record(const Scenario& s, Report& report) {
   return frames;
 }
 
-ReplayResult replay_frames(const Scenario& s, const std::vector<Bytes>& frames,
+ReplayResult replay_frames(const MakerScenario& s, const std::vector<Bytes>& frames,
                            const std::vector<std::uint64_t>& at) {
   AccountReplay account(s.flow.symbol, s.bot, s.fees, s.quote.start);
   std::size_t i = 0;

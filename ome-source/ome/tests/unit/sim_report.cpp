@@ -10,8 +10,8 @@
 namespace ome::sim {
 namespace {
 
-Scenario small() {
-  Scenario s;
+MakerScenario small() {
+  MakerScenario s;
   s.periods = {{Regime::Balanced, 200}, {Regime::Selling, 300}};
   s.flow.take_percent = 40;
   s.flow.bias_percent = 90;

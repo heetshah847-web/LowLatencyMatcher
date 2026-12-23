@@ -86,8 +86,8 @@ void BM_RequoteAndModify(benchmark::State& state) {
 }
 BENCHMARK(BM_RequoteAndModify);
 
-Scenario scenario(std::uint32_t requote_every) {
-  Scenario s;
+MakerScenario scenario(std::uint32_t requote_every) {
+  MakerScenario s;
   s.periods = {{Regime::Balanced, 2000}, {Regime::Selling, 1000}, {Regime::Buying, 1000}};
   s.flow.take_percent = 30;
   s.requote_every = requote_every;

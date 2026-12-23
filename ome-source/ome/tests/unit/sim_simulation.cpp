@@ -8,8 +8,8 @@ namespace ome::sim {
 namespace {
 
 // Heavy one-sided pressure: 45% of requests take, 95% of those from one side.
-Scenario pressure() {
-  Scenario s;
+MakerScenario pressure() {
+  MakerScenario s;
   s.periods = {{Regime::Balanced, 500}, {Regime::Selling, 1500}, {Regime::Buying, 1500}};
   s.flow.take_percent = 45;
   s.flow.bias_percent = 95;
