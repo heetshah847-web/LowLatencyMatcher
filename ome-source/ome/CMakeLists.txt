@@ -161,6 +161,9 @@ if(BUILD_TESTING)
   add_test(NAME market_maker_journal COMMAND ome_replay --journal ${mm_stream})
   set_tests_properties(market_maker_run PROPERTIES FIXTURES_SETUP mm_stream)
   set_tests_properties(market_maker_replay market_maker_journal PROPERTIES FIXTURES_REQUIRED mm_stream)
+  add_test(NAME market_maker_sweep
+           COMMAND ome_market_maker sweep --periods balanced:200,selling:200
+                   --spreads 1,3 --skews 0,20 --seeds 2)
   add_test(NAME market_maker_usage COMMAND ome_market_maker run --limit 0)
   set_tests_properties(market_maker_usage PROPERTIES WILL_FAIL TRUE)
 endif()

@@ -6,6 +6,7 @@
 #include <charconv>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -21,6 +22,7 @@ namespace {
 constexpr std::string_view kUsage = R"(usage:
   ome_market_maker run [options] [--record FILE]
   ome_market_maker replay FILE [--account A] [--fees M,T] [--start P] [--symbol S]
+  ome_market_maker sweep [options] [--spreads H,...] [--skews K,...] [--seeds N]
 
 run options (defaults in brackets):
   --seed N            background flow seed [42]
@@ -44,6 +46,10 @@ run options (defaults in brackets):
 
 replay reads FILE (and FILE.periods if present) into a fresh engine and
 rebuilds account A's ledger from the stream alone.
+
+sweep runs every spread and skew pair (defaults 1,2,3,5 and 0,10,25,50) on
+seeds --seed .. --seed+N-1 (N defaults to 5) with the other run options and
+prints per-seed means: P&L split into balanced and one-sided periods.
 )";
 
 template <class T>
@@ -93,7 +99,17 @@ struct Options {
   Scenario scenario;
   std::optional<std::string> record;
   std::string input;
+  std::vector<Price> spreads{1, 2, 3, 5};
+  std::vector<std::int64_t> skews{0, 10, 25, 50};
+  std::uint64_t seeds = 5;
 };
+
+template <class T>
+std::vector<T> list(std::string_view text, std::string_view what) {
+  std::vector<T> out;
+  for (const auto item : split(text, ',')) out.push_back(number<T>(item, what));
+  return out;
+}
 
 Options parse(int argc, char** argv, bool replaying) {
   Options o;
@@ -143,6 +159,13 @@ Options parse(int argc, char** argv, bool replaying) {
       s.requote_every = number<std::uint32_t>(value, "requote");
     } else if (flag == "--record") {
       o.record = std::string(value);
+    } else if (flag == "--spreads") {
+      o.spreads = list<Price>(value, "spread");
+    } else if (flag == "--skews") {
+      o.skews = list<std::int64_t>(value, "skew");
+    } else if (flag == "--seeds") {
+      o.seeds = number<std::uint64_t>(value, "seeds");
+      if (!o.seeds) throw std::invalid_argument("--seeds must be positive");
     } else {
       throw std::invalid_argument("unknown option: " + std::string(flag));
     }
@@ -228,6 +251,55 @@ int replay_file(const Options& o) {
   return result.book_valid ? 0 : 1;
 }
 
+// Each pair runs on the same seeds, so pairs face identical background flow.
+int sweep(const Options& o) {
+  const auto& base = o.scenario;
+  std::cout << "seeds " << base.seed << ".." << base.seed + o.seeds - 1 << "  size "
+            << base.quote.size << "  limit " << base.quote.limit << "  take "
+            << base.flow.take_percent << "%  bias " << base.flow.bias_percent
+            << "%  means per seed, P&L in ticks\n\n";
+  std::cout << std::format("{:>6} {:>5} {:>7} {:>8} {:>10} {:>9} {:>12} {:>12} {:>11} {:>11}\n",
+                           "spread", "skew", "fills", "max|inv|", "spread", "fees",
+                           "pnl balanced", "pnl 1-sided", "total pnl", "worst seed");
+  const auto mean = [&](Money m) {
+    return format_money(m / static_cast<Money>(o.seeds));
+  };
+  for (const auto spread : o.spreads) {
+    for (const auto skew : o.skews) {
+      auto s = base;
+      s.quote.half_spread = spread;
+      s.quote.skew = skew;
+      if (!valid(s)) throw std::invalid_argument("invalid sweep point");
+      std::uint64_t fills = 0;
+      std::int64_t max_inventory = 0;
+      Money captured = 0, paid = 0, balanced = 0, one_sided = 0, total = 0;
+      Money worst = std::numeric_limits<Money>::max();
+      for (std::uint64_t k = 0; k < o.seeds; ++k) {
+        s.seed = base.seed + k;
+        const auto report = simulate(s);
+        Money prev = 0;
+        for (const auto& c : report.checkpoints) {
+          const auto pnl = c.ledger.pnl(c.mark);
+          (c.period.regime == Regime::Balanced ? balanced : one_sided) += pnl - prev;
+          prev = pnl;
+          max_inventory = std::max({max_inventory, c.max_position, -c.min_position});
+        }
+        const auto& end = report.checkpoints.back().ledger;
+        fills += end.fills;
+        captured += end.spread;
+        paid += end.fees;
+        total += prev;
+        worst = std::min(worst, prev);
+      }
+      std::cout << std::format("{:>6} {:>5} {:>7} {:>8} {:>10} {:>9} {:>12} {:>12} {:>11} {:>11}\n",
+                               spread, skew, fills / o.seeds, max_inventory, mean(captured),
+                               mean(paid), mean(balanced), mean(one_sided), mean(total),
+                               format_money(worst));
+    }
+  }
+  return 0;
+}
+
 }  // namespace
 }  // namespace ome::sim
 
@@ -236,6 +308,7 @@ int main(int argc, char** argv) {
     const std::string_view mode = argc > 1 ? argv[1] : "";
     if (mode == "run") return ome::sim::run(ome::sim::parse(argc, argv, false));
     if (mode == "replay") return ome::sim::replay_file(ome::sim::parse(argc, argv, true));
+    if (mode == "sweep") return ome::sim::sweep(ome::sim::parse(argc, argv, false));
     std::cerr << ome::sim::kUsage;
     return mode == "--help" || mode == "-h" ? 0 : 2;
   } catch (const std::exception& e) {
