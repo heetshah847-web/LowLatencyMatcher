@@ -124,8 +124,9 @@ if(BUILD_TESTING)
   ome_tests(net tests/unit/net.cpp tests/unit/net_server.cpp tests/unit/net_state.cpp)
   target_link_libraries(ome_net_tests PRIVATE ome::client)
   target_compile_definitions(ome_net_tests PRIVATE OME_SERVER_PATH="$<TARGET_FILE:ome_server>"
-                             OME_REPLAY_PATH="$<TARGET_FILE:ome_replay>")
-  add_dependencies(ome_net_tests ome_server ome_replay)
+                             OME_REPLAY_PATH="$<TARGET_FILE:ome_replay>"
+                             OME_REPLICA_PATH="$<TARGET_FILE:ome_replica>")
+  add_dependencies(ome_net_tests ome_server ome_replay ome_replica)
 endif()
 
 # Each public header must provide its own includes.

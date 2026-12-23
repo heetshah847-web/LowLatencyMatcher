@@ -98,8 +98,15 @@ class ServerState : public testing::Test {
     ASSERT_TRUE(WIFEXITED(status_));
     ASSERT_EQ(WEXITSTATUS(status_), 0);
   }
-  // Runs ome_replay; returns its exit code and fills stdout/stderr text.
   int replay(const std::vector<std::string>& args, std::string& out, std::string& err) {
+    return run(OME_REPLAY_PATH, args, out, err);
+  }
+  int replica(const std::vector<std::string>& args, std::string& out, std::string& err) {
+    return run(OME_REPLICA_PATH, args, out, err);
+  }
+  // Runs a tool; returns its exit code and fills stdout/stderr text.
+  int run(const char* tool, const std::vector<std::string>& args, std::string& out,
+          std::string& err) {
     const auto out_path = root_ / "replay.out", err_path = root_ / "replay.err";
     const pid_t pid = ::fork();
     if (pid == 0) {
@@ -107,10 +114,10 @@ class ServerState : public testing::Test {
       const int e = ::open(err_path.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0600);
       ::dup2(o, STDOUT_FILENO);
       ::dup2(e, STDERR_FILENO);
-      std::vector<char*> argv{const_cast<char*>(OME_REPLAY_PATH)};
+      std::vector<char*> argv{const_cast<char*>(tool)};
       for (const auto& a : args) argv.push_back(const_cast<char*>(a.c_str()));
       argv.push_back(nullptr);
-      ::execv(OME_REPLAY_PATH, argv.data());
+      ::execv(tool, argv.data());
       ::_exit(127);
     }
     int status = 0;
@@ -123,9 +130,11 @@ class ServerState : public testing::Test {
     std::ifstream in(path, std::ios::binary);
     return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
   }
-  void run_script() {
+  void run_script(std::size_t first = 0, std::size_t last = 14) {
     Client client(port_);
-    for (const auto& r : script()) {
+    const auto requests = script();
+    for (std::size_t i = first; i < last; ++i) {
+      const auto& r = requests[i];
       const auto events = client.execute(r);
       ASSERT_FALSE(events.empty());
       ASSERT_FALSE(std::holds_alternative<Rejected>(events.front()));
@@ -228,6 +237,41 @@ TEST_F(ServerState, RefusesToRestartWithDifferentAllocationPolicies) {
   EXPECT_NE(read(root_ / "server.err").find("allocation 2:prorata was configured"),
             std::string::npos)
       << read(root_ / "server.err");
+}
+// P44 against a real primary: two log-shipping replicas reach the primary's
+// recorded state, one of them after restarting from its own snapshot.
+TEST_F(ServerState, ReplicasMatchThePrimaryAndRestartFromTheirSnapshots) {
+  ASSERT_TRUE(start("2:prorata", "4"));
+  run_script(0, 7);
+  std::string out, err;
+  const auto a = root_ / "replica-a", b = root_ / "replica-b";
+  // A catches up to command 7 while the primary runs, snapshots, and exits,
+  // standing in for a replica that dies after its last snapshot.
+  ASSERT_EQ(replica({journal_, a, "--once"}, out, err), 0) << err;
+  EXPECT_EQ(out.substr(0, 20), "applied=7 verified=1");  // Checkpoint 4.
+  run_script(7, 14);
+  stop();
+  const auto log = read_state_log(log_);
+  const auto final_sum = state_line(log.records.back()).substr(3);
+  ASSERT_EQ(replica({journal_, a, "--once"}, out, err), 0) << err;
+  EXPECT_NE(err.find("loaded snapshot at command 7"), std::string::npos) << err;
+  EXPECT_EQ(out, "applied=14 verified=3 checksum=" + final_sum + "\n");  // 8, 12, 14.
+  ASSERT_EQ(replica({journal_, b, "--once"}, out, err), 0) << err;
+  EXPECT_EQ(out, "applied=14 verified=4 checksum=" + final_sum + "\n");
+  // Each replica's own log lists exactly the primary checkpoints it verified.
+  EXPECT_EQ(read_state_log(a / "replica.state").records, log.records);
+  EXPECT_EQ(read_state_log(b / "replica.state").records, log.records);
+}
+
+TEST_F(ServerState, AReplicaStopsAtTheFirstCheckpointThatDiverges) {
+  ASSERT_TRUE(start("2:prorata", "4"));
+  run_script();
+  stop();
+  alter_quantity(6);
+  std::string out, err;
+  ASSERT_EQ(replica({journal_, root_ / "replica", "--once"}, out, err), 1);
+  EXPECT_NE(err.find("replica state differs from the primary at command 8"), std::string::npos)
+      << err;
 }
 }  // namespace
 }  // namespace ome
