@@ -8,7 +8,7 @@
 
 #include "ome/contracts/types.hpp"
 
-namespace ome::md {
+namespace ome::recon {
 
 // Aggregate visible depth: for each symbol and side, price -> total quantity.
 // A deliberately simple, independent structure: nothing here shares code with
@@ -78,4 +78,4 @@ Depth visible_depth(const Engine& engine) {
   return depth;
 }
 
-}  // namespace ome::md
+}  // namespace ome::recon

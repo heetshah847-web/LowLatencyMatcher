@@ -1,9 +1,9 @@
 #include <gtest/gtest.h>
 
 #include "ome/core/matching_engine.hpp"
-#include "ome/md/depth.hpp"
+#include "ome/recon/depth.hpp"
 
-namespace ome::md {
+namespace ome::recon {
 namespace {
 
 using Levels = std::vector<Depth::Level>;
@@ -42,4 +42,4 @@ TEST(MdDepth, VisibleDepthCountsOnlyTheShownSlice) {
 }
 
 }  // namespace
-}  // namespace ome::md
+}  // namespace ome::recon

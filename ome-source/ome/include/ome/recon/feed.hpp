@@ -5,7 +5,7 @@
 
 #include "ome/contracts/types.hpp"
 
-namespace ome::md {
+namespace ome::recon {
 
 // Public market data: what any subscriber may see. No order IDs, accounts or
 // private acknowledgements. Every message carries one feed-wide sequence
@@ -54,4 +54,4 @@ class Publisher {
   std::uint64_t seq_ = 0;
 };
 
-}  // namespace ome::md
+}  // namespace ome::recon

@@ -1,10 +1,10 @@
 #include <gtest/gtest.h>
 
 #include "ome/core/matching_engine.hpp"
-#include "ome/md/subscriber.hpp"
+#include "ome/recon/subscriber.hpp"
 #include "ome/sim/generator.hpp"
 
-namespace ome::md {
+namespace ome::recon {
 namespace {
 
 // Engine + publisher driven by a simulator scenario in closed loop.
@@ -201,4 +201,4 @@ TEST(MdSubscriber, ASnapshotClearsAnIntegrityFailure) {
 }
 
 }  // namespace
-}  // namespace ome::md
+}  // namespace ome::recon

@@ -1,4 +1,4 @@
-// ome_md: runs a simulator scenario through the engine, publishes the public
+// ome_recon: runs a simulator scenario through the engine, publishes the public
 // feed over a faulty link and rebuilds the book in a subscriber, then reports
 // how often the subscriber was stale, how it recovered and whether it was
 // ever wrong while claiming to be live.
@@ -11,8 +11,8 @@
 #include <vector>
 
 #include "ome/core/matching_engine.hpp"
-#include "ome/md/channel.hpp"
-#include "ome/md/subscriber.hpp"
+#include "ome/recon/channel.hpp"
+#include "ome/recon/subscriber.hpp"
 #include "ome/sim/generator.hpp"
 
 namespace {
@@ -29,17 +29,17 @@ std::uint64_t number(std::string_view arg) {
 struct Options {
   sim::Scenario scenario;
   std::uint64_t count = 0, seed = 42, wait = 16, every = 8;
-  md::Faults faults;
+  recon::Faults faults;
 };
 
 int run(const Options& o) {
   RecordingSink sink;
   MatchingEngine<RecordingSink> engine(sink, std::size_t{o.scenario.max_live} + 1);
   sim::Generator generator(o.scenario, o.seed);
-  md::Publisher publisher;
-  md::Channel link(o.faults, o.seed + 1);
-  md::Subscriber sub;
-  std::vector<md::Message> sent, arrived;
+  recon::Publisher publisher;
+  recon::Channel link(o.faults, o.seed + 1);
+  recon::Subscriber sub;
+  std::vector<recon::Message> sent, arrived;
   std::uint64_t stale = 0, stale_for = 0, checked = 0, wrong = 0, wrong_top = 0;
   for (std::uint64_t i = 0; i < o.count; ++i) {
     sink.events.clear();
@@ -56,13 +56,13 @@ int run(const Options& o) {
     // after `wait` requests in case late messages close the gap.
     stale_for = sub.live() ? 0 : stale_for + 1;
     if (sub.needs_snapshot() || (stale_for > o.wait)) {
-      sub.recover(md::snapshot_of(publisher, engine));
+      sub.recover(recon::snapshot_of(publisher, engine));
       stale_for = 0;
     }
     stale += !sub.live();
     if (sub.live() && sub.last_seq() == publisher.seq() && i % o.every == 0) {
       ++checked;
-      const auto truth = md::visible_depth(engine);
+      const auto truth = recon::visible_depth(engine);
       wrong += sub.depth() != truth;
       for (Symbol s = 1; s <= o.scenario.symbols; ++s)
         for (auto side : {Side::Buy, Side::Sell})
@@ -95,7 +95,7 @@ int run(const Options& o) {
 int main(int argc, char** argv) try {
   std::vector<std::string_view> args(argv + 1, argv + argc);
   if (args.size() < 2) {
-    std::cerr << "usage: ome_md SCENARIO COUNT [--seed N] [--drop PPM] [--dup PPM] "
+    std::cerr << "usage: ome_recon SCENARIO COUNT [--seed N] [--drop PPM] [--dup PPM] "
                  "[--delay PPM] [--corrupt PPM] [--wait REQUESTS] [--every N]\n"
                  "  PPM = per million messages; scenarios from ome_sim --list\n";
     return 2;

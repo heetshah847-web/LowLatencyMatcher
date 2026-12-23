@@ -4,10 +4,10 @@
 #include <cstdint>
 #include <map>
 
-#include "ome/md/depth.hpp"
-#include "ome/md/feed.hpp"
+#include "ome/recon/depth.hpp"
+#include "ome/recon/feed.hpp"
 
-namespace ome::md {
+namespace ome::recon {
 
 // The visible book as of feed message `seq`: every message up to and including
 // seq is reflected, none after it.
@@ -136,4 +136,4 @@ class Subscriber {
   std::array<Price, kMaxSymbol> last_price_{};
 };
 
-}  // namespace ome::md
+}  // namespace ome::recon

@@ -1,9 +1,9 @@
 #include <gtest/gtest.h>
 
 #include "ome/core/matching_engine.hpp"
-#include "ome/md/feed.hpp"
+#include "ome/recon/feed.hpp"
 
-namespace ome::md {
+namespace ome::recon {
 namespace {
 
 NewOrder limit(OrderId id, Side side, Price price, Quantity qty, Account account) {
@@ -52,4 +52,4 @@ TEST(MdFeed, IcebergReserveNeverAppearsOnTheFeed) {
 }
 
 }  // namespace
-}  // namespace ome::md
+}  // namespace ome::recon

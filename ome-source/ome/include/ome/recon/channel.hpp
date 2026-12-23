@@ -3,10 +3,10 @@
 #include <map>
 #include <vector>
 
-#include "ome/md/feed.hpp"
+#include "ome/recon/feed.hpp"
 #include "ome/sim/random.hpp"
 
-namespace ome::md {
+namespace ome::recon {
 
 // Fault rates per million messages sent.
 struct Faults {
@@ -61,4 +61,4 @@ class Channel {
   std::multimap<std::uint64_t, Message> held_;
 };
 
-}  // namespace ome::md
+}  // namespace ome::recon

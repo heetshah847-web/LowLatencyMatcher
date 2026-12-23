@@ -10,11 +10,11 @@ This phase covers **aggregate depth** (quantity per price). Order-level reconstr
 
 | Piece | File | Role |
 |---|---|---|
-| Feed | [feed.hpp](../../include/ome/md/feed.hpp) | Turns engine events into public `LevelUpdate` and `Trade` messages with one feed-wide sequence number |
-| Depth | [depth.hpp](../../include/ome/md/depth.hpp) | A plain price → quantity book; `visible_depth(engine)` is the truth to compare with |
-| Subscriber | [subscriber.hpp](../../include/ome/md/subscriber.hpp) | Applies the feed, detects gaps and inconsistencies, buffers, recovers from snapshots |
-| Channel | [channel.hpp](../../include/ome/md/channel.hpp) | A seeded faulty link: drop, duplicate, delay, corrupt |
-| Tool | [md.cpp](../../apps/md.cpp) | `ome_md`: runs a P38 scenario end to end and reports |
+| Feed | [feed.hpp](../../include/ome/recon/feed.hpp) | Turns engine events into public `LevelUpdate` and `Trade` messages with one feed-wide sequence number |
+| Depth | [depth.hpp](../../include/ome/recon/depth.hpp) | A plain price → quantity book; `visible_depth(engine)` is the truth to compare with |
+| Subscriber | [subscriber.hpp](../../include/ome/recon/subscriber.hpp) | Applies the feed, detects gaps and inconsistencies, buffers, recovers from snapshots |
+| Channel | [channel.hpp](../../include/ome/recon/channel.hpp) | A seeded faulty link: drop, duplicate, delay, corrupt |
+| Tool | [recon.cpp](../../apps/recon.cpp) | `ome_recon`: runs a P38 scenario end to end and reports |
 
 ## Rules
 
@@ -55,7 +55,7 @@ Live means: no corruption, nothing lost, nothing buffered, and every sequence nu
 
 **Prediction.** Delays are at most 8 messages, about 5 requests. Waiting less than that should trigger many unnecessary snapshots for gaps that would heal themselves. Waiting longer should cost stale time and save almost nothing.
 
-**Setup.** `ome_md calm 200000 --drop 1000 --dup 5000 --delay 20000 --wait W`: calm preset, 4 symbols, seed 42, about 320,000 feed messages. The link drops 0.1%, duplicates 0.5% and delays 2% by 1–8 messages. Raw output is in [p41_recovery_wait.txt](../../bench/results/p41_recovery_wait.txt).
+**Setup.** `ome_recon calm 200000 --drop 1000 --dup 5000 --delay 20000 --wait W`: calm preset, 4 symbols, seed 42, about 320,000 feed messages. The link drops 0.1%, duplicates 0.5% and delays 2% by 1–8 messages. Raw output is in [p41_recovery_wait.txt](../../bench/results/p41_recovery_wait.txt).
 
 | Wait (requests) | Snapshots | Stale time |
 |---:|---:|---:|
@@ -78,7 +78,7 @@ Live means: no corruption, nothing lost, nothing buffered, and every sequence nu
 
 ## Experiment 2: what the best-price check can and can't catch
 
-`ome_md wide 100000 --corrupt 5000` corrupts 0.5% of level updates on the deep-book preset:
+`ome_recon wide 100000 --corrupt 5000` corrupts 0.5% of level updates on the deep-book preset:
 - The best-price check caught 462 of 652 corrupted updates (71%).
 - The other 190 changed a level below the best. Those stay wrong until their level changes again, and in a 1,870-level book that can take a long time.
 - The full book was wrong at 8,356 of 12,500 "live" checkpoints. **The top of book was never wrong**, and a test asserts it.

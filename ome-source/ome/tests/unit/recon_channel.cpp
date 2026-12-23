@@ -1,11 +1,11 @@
 #include <gtest/gtest.h>
 
 #include "ome/core/matching_engine.hpp"
-#include "ome/md/channel.hpp"
-#include "ome/md/subscriber.hpp"
+#include "ome/recon/channel.hpp"
+#include "ome/recon/subscriber.hpp"
 #include "ome/sim/generator.hpp"
 
-namespace ome::md {
+namespace ome::recon {
 namespace {
 
 Message nth(std::uint64_t seq) { return {seq, Trade{1, 100, 1}}; }
@@ -123,4 +123,4 @@ TEST(MdChannel, CorruptionBelowTheBestCanHideButTheTopIsAlwaysRight) {
 }
 
 }  // namespace
-}  // namespace ome::md
+}  // namespace ome::recon
