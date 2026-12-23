@@ -34,6 +34,7 @@ The buy fills three units at the maker's price of 995. Two units rest at 1000. T
 | `ome_replay FILE [EVENTS]` | Runs requests through one engine and optionally writes every event in binary form. |
 | `ome_replay --journal FILE [EVENTS]` | Validates a closed server journal's sequence numbers and rejects inconsistent records. Allows up to 16 shards' worth of live orders. |
 | `ome_loadgen FILE [rate] [port]` | Replays at a target rate in requests/s, with up to 256 outstanding requests. Reports achieved rate, rejects and round-trip percentiles. |
+| `ome_raft_sim [seeds] [ticks]` | Runs the deterministic Raft simulator over many seeds and prints election, commit-latency, message-cost and failover tables per loss rate. Defaults to 200 seeds and 2,000 ticks. See the [P47 notes](docs/experiments/P47-raft.md). |
 
 Generate a workload on a fresh book. Keep the stream, journal and event output in separate files. The generator and event writer truncate their output.
 
@@ -124,7 +125,7 @@ cmake --build build-tsan -j2
 ctest --test-dir build-tsan --output-on-failure
 ```
 
-Use `-DOME_HEADER_CHECKS=ON` to compile public headers independently. Lane targets are `ome_core`, `ome_infra`, `ome_net` and `ome_verify`. Append `_tests` to build each suite. The allocation test is separate because it replaces global allocation operators. It runs in Release and ASan/UBSan builds. TSan covers the SPSC stress test and concurrent server sessions. GitHub Actions also checks formatting, production code with clang-tidy, and same-run benchmark changes.
+Use `-DOME_HEADER_CHECKS=ON` to compile public headers independently. Lane targets are `ome_core`, `ome_infra`, `ome_net`, `ome_raft` and `ome_verify`. The Raft suite fuzzes 300 seeded fault schedules; set `OME_RAFT_SEEDS=N` for more, or `OME_RAFT_SEED=S` to replay a reported failing seed. Append `_tests` to build each suite. The allocation test is separate because it replaces global allocation operators. It runs in Release and ASan/UBSan builds. TSan covers the SPSC stress test and concurrent server sessions. GitHub Actions also checks formatting, production code with clang-tidy, and same-run benchmark changes.
 
 ## Performance
 
