@@ -1,0 +1,39 @@
+P41 recovery policy: snapshot after WAIT stale requests. calm, 4 symbols, 200000 requests, seed 42.
+Link: drop 1000 ppm, duplicate 5000 ppm, delay 20000 ppm by 1-8 messages.
+--- wait=0
+subscriber: gaps=5700 duplicates=5947 integrity=0 overflow=0 recoveries=4541 stale=0.000% of requests
+checkpoints (live and caught up): 24465, wrong depth: 0, wrong top: 0
+--- wait=1
+subscriber: gaps=5611 duplicates=5106 integrity=0 overflow=0 recoveries=3636 stale=2.225% of requests
+checkpoints (live and caught up): 23937, wrong depth: 0, wrong top: 0
+--- wait=2
+subscriber: gaps=5563 duplicates=4299 integrity=0 overflow=0 recoveries=2810 stale=3.984% of requests
+checkpoints (live and caught up): 23513, wrong depth: 0, wrong top: 0
+--- wait=4
+subscriber: gaps=5511 duplicates=2881 integrity=0 overflow=0 recoveries=1456 stale=6.314% of requests
+checkpoints (live and caught up): 22879, wrong depth: 0, wrong top: 0
+--- wait=8
+subscriber: gaps=5488 duplicates=1714 integrity=0 overflow=0 recoveries=365 stale=7.905% of requests
+checkpoints (live and caught up): 22515, wrong depth: 0, wrong top: 0
+--- wait=16
+subscriber: gaps=5411 duplicates=1687 integrity=0 overflow=0 recoveries=328 stale=9.139% of requests
+checkpoints (live and caught up): 22213, wrong depth: 0, wrong top: 0
+--- wait=32
+subscriber: gaps=5271 duplicates=1689 integrity=0 overflow=0 recoveries=321 stale=11.473% of requests
+checkpoints (live and caught up): 21645, wrong depth: 0, wrong top: 0
+--- wait=64
+subscriber: gaps=5025 duplicates=1685 integrity=0 overflow=0 recoveries=304 stale=15.754% of requests
+checkpoints (live and caught up): 20596, wrong depth: 0, wrong top: 0
+--- wait=256
+subscriber: gaps=3896 duplicates=1673 integrity=0 overflow=0 recoveries=230 stale=34.160% of requests
+checkpoints (live and caught up): 16116, wrong depth: 0, wrong top: 0
+=== drops only (no delays): drop 1000 ppm
+--- wait=0
+subscriber: gaps=315 duplicates=0 integrity=0 overflow=0 recoveries=315 stale=0.000% of requests
+checkpoints (live and caught up): 24977, wrong depth: 0, wrong top: 0
+--- wait=16
+subscriber: gaps=309 duplicates=0 integrity=0 overflow=0 recoveries=309 stale=2.472% of requests
+checkpoints (live and caught up): 24359, wrong depth: 0, wrong top: 0
+--- wait=256
+subscriber: gaps=228 duplicates=0 integrity=0 overflow=0 recoveries=227 stale=29.126% of requests
+checkpoints (live and caught up): 17698, wrong depth: 0, wrong top: 0
