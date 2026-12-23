@@ -208,5 +208,115 @@ TEST(SimChannel, ModelValidation) {
   EXPECT_FALSE((DelayModel{.bursts = {{.start = 0, .end = 4, .extra = -1}}}.valid()));
 }
 
+TEST(SimBurst, AddsDelayOnlyInsideHalfOpenWindow) {
+  Channel link(DelayModel{.base = 100, .bursts = {{.start = 1000, .end = 2000, .extra = 400}},
+                          .fifo = false},
+               Rng(1));
+  EXPECT_EQ(link.deliver(999) - 999, 100);
+  EXPECT_EQ(link.deliver(1000) - 1000, 500);
+  EXPECT_EQ(link.deliver(1999) - 1999, 500);
+  EXPECT_EQ(link.deliver(2000) - 2000, 100);
+}
+
+TEST(SimBurst, OverlappingWindowsAdd) {
+  Channel link(DelayModel{.base = 10,
+                          .bursts = {{.start = 0, .end = 100, .extra = 5},
+                                     {.start = 50, .end = 150, .extra = 7}},
+                          .fifo = false},
+               Rng(1));
+  EXPECT_EQ(link.deliver(10) - 10, 15);
+  EXPECT_EQ(link.deliver(60) - 60, 22);
+  EXPECT_EQ(link.deliver(120) - 120, 17);
+}
+
+TEST(SimBurst, FifoLinkBacksUpBehindABurst) {
+  // A message sent just after the window closes cannot overtake the slow
+  // message sent just before: the queue drains at the original order.
+  Channel link(DelayModel{.base = 100, .bursts = {{.start = 0, .end = 10, .extra = 1000}}},
+               Rng(1));
+  EXPECT_EQ(link.deliver(9), 1109);
+  EXPECT_EQ(link.deliver(10), 1109);
+  EXPECT_EQ(link.deliver(2000), 2100);
+}
+
+constexpr RegimeModel kRegime{.normal_min = 1000,
+                              .normal_max = 5000,
+                              .slow_min = 200,
+                              .slow_max = 800,
+                              .slow_percent = 400};
+
+TEST(SimRegime, DisabledRegimeNeverSlows) {
+  Regime r(RegimeModel{}, Rng(1));
+  for (Nanos t = 0; t < 100'000; t += 777) EXPECT_EQ(r.percent(t), 100U);
+  EXPECT_TRUE(r.boundaries().empty());
+}
+
+TEST(SimRegime, PeriodsAlternateWithinConfiguredDurations) {
+  Regime r(kRegime, Rng(2));
+  (void)r.slow(1'000'000);
+  const auto& ends = r.boundaries();
+  ASSERT_GT(ends.size(), 100U);
+  Nanos start = 0;
+  for (std::size_t i = 0; i < ends.size(); ++i) {
+    const auto length = ends[i] - start;
+    if (i % 2 == 0) {
+      EXPECT_GE(length, kRegime.normal_min);
+      EXPECT_LE(length, kRegime.normal_max);
+      EXPECT_FALSE(r.slow(start));
+      EXPECT_FALSE(r.slow(ends[i] - 1));
+    } else {
+      EXPECT_GE(length, kRegime.slow_min);
+      EXPECT_LE(length, kRegime.slow_max);
+      EXPECT_TRUE(r.slow(start));
+      EXPECT_TRUE(r.slow(ends[i] - 1));
+      EXPECT_EQ(r.percent(start), 400U);
+    }
+    start = ends[i];
+  }
+}
+
+TEST(SimRegime, AnswerDoesNotDependOnQueryOrder) {
+  Regime forward(kRegime, Rng(3)), backward(kRegime, Rng(3));
+  std::vector<bool> a, b(1000);
+  for (Nanos i = 0; i < 1000; ++i) a.push_back(forward.slow(i * 97));
+  for (Nanos i = 999; i >= 0; --i) b[static_cast<std::size_t>(i)] = backward.slow(i * 97);
+  EXPECT_EQ(a, b);
+}
+
+TEST(SimRegime, SharedRegimeSlowsLinksTogether) {
+  // Two links with independent jitter but one regime: every message sent in
+  // a slow period is scaled on both, so their slow samples coincide exactly.
+  Regime shared(kRegime, Rng(4));
+  Channel entry(DelayModel{.base = 1000, .jitter = 10, .fifo = false}, Rng(5), &shared);
+  Channel feed(DelayModel{.base = 500, .jitter = 10, .fifo = false}, Rng(6), &shared);
+  Channel alone(DelayModel{.base = 500, .jitter = 10, .fifo = false}, Rng(6));
+  int both_slow = 0, mismatched = 0;
+  for (Nanos t = 0; t < 200'000; t += 50) {
+    const bool entry_slow = entry.deliver(t) - t >= 4000;
+    const bool feed_slow = feed.deliver(t) - t >= 2000;
+    const auto unscaled = alone.deliver(t) - t;
+    EXPECT_LE(unscaled, 510);
+    both_slow += entry_slow && feed_slow;
+    mismatched += entry_slow != feed_slow;
+    EXPECT_EQ(entry_slow, shared.slow(t));
+  }
+  EXPECT_GT(both_slow, 100);
+  EXPECT_EQ(mismatched, 0);
+}
+
+TEST(SimRegime, Validation) {
+  EXPECT_TRUE(RegimeModel{}.valid());
+  EXPECT_TRUE(kRegime.valid());
+  auto bad = kRegime;
+  bad.normal_min = 0;
+  EXPECT_FALSE(bad.valid());
+  bad = kRegime;
+  bad.slow_min = bad.slow_max + 1;
+  EXPECT_FALSE(bad.valid());
+  bad = kRegime;
+  bad.slow_percent = 0;
+  EXPECT_FALSE(bad.valid());
+}
+
 }  // namespace
 }  // namespace ome::simtime
