@@ -34,14 +34,16 @@ struct Ledger {
   std::int64_t position = 0;  // Units held; negative is short.
   Money cash = 0;             // Trade proceeds only. Fees are kept apart.
   Money fees = 0;             // Net fees paid; negative means net rebates.
-  // Edge against the mid at each fill: (mid - price) per unit bought and
-  // (price - mid) per unit sold. Fills with no two-sided mid add nothing and
-  // count as unmarked.
+  // Edge against the reference at each fill: (ref - price) per unit bought
+  // and (price - ref) per unit sold. The reference is the mid, or a fallback
+  // the caller marks `one_sided` (such as the last trade) when the book has
+  // only one side. Fills with no reference add nothing and count as unmarked.
   Money spread = 0;
-  std::uint64_t fills = 0, maker_fills = 0, unmarked = 0;
+  std::uint64_t fills = 0, maker_fills = 0, one_sided = 0, unmarked = 0;
   std::uint64_t bought = 0, sold = 0;
 
-  void fill(Side side, Price price, Quantity qty, bool maker, Money mid, const Fees& fee) {
+  void fill(Side side, Price price, Quantity qty, bool maker, Money mid, const Fees& fee,
+            bool fallback = false) {
     const auto units = static_cast<std::int64_t>(qty);
     const auto value = money(price) * units;
     if (side == Side::Buy) {
@@ -57,6 +59,7 @@ struct Ledger {
     ++fills;
     maker_fills += maker;
     if (mid) {
+      one_sided += fallback;
       const auto edge = side == Side::Buy ? mid - money(price) : money(price) - mid;
       spread += edge * units;
     } else {

@@ -148,7 +148,10 @@ class MarketMaker {
     const bool maker = find(f.maker) != nullptr;
     auto* o = maker ? find(f.maker) : find(f.taker);
     if (!o) return;
-    ledger_.fill(side_of(o), f.price, f.qty, maker, view_.mid(), fees_);
+    const auto mid = view_.mid();
+    const auto last = view_.last_trade();
+    ledger_.fill(side_of(o), f.price, f.qty, maker, mid ? mid : (last ? money(last) : 0), fees_,
+                 !mid);
     o->qty = f.qty >= o->qty ? 0 : o->qty - f.qty;
   }
   void handle(const Cancelled& c) {

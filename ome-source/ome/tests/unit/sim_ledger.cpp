@@ -71,6 +71,15 @@ TEST(Ledger, OneSidedFillsWithoutAMidAreUnmarked) {
   EXPECT_EQ(l.pnl(money(101)), -7 * kScale);
 }
 
+TEST(Ledger, FallbackReferenceIsCountedAsOneSided) {
+  Ledger l;
+  l.fill(Side::Buy, 99, 2, true, money(100), {}, true);
+  l.fill(Side::Buy, 99, 2, true, mid_of(98, 102), {});
+  EXPECT_EQ(l.one_sided, 1U);
+  EXPECT_EQ(l.unmarked, 0U);
+  EXPECT_EQ(l.spread, 2 * kScale + 2 * kScale);
+}
+
 TEST(Ledger, ExtremesStayExact) {
   Ledger l;
   const auto q = std::numeric_limits<Quantity>::max();
