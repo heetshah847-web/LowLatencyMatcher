@@ -66,6 +66,53 @@ TYPED_TEST(StoreTest, CreateDestroyRunsEachDestructorOnce) {
   EXPECT_EQ(s.failures, 0u);
 }
 
+// Drive the store and a map model with the same seeded create/destroy stream.
+// Every live object must keep its own contents: no two live objects may
+// share storage, whatever the store reuses.
+TYPED_TEST(StoreTest, RandomChurnMatchesModel) {
+  constexpr std::size_t kOps = 20000;
+  constexpr std::size_t kMaxLive = 512;
+  for (std::uint64_t seed : {1u, 2u, 3u}) {
+    TypeParam store(kOps);  // Arenas never reclaim, so give them every create.
+    std::unordered_map<std::uint64_t, Tracked*> model;
+    std::vector<std::uint64_t> ids;
+    std::mt19937_64 rng(seed);
+    std::uint64_t next = 1;
+    for (std::size_t op = 0; op < kOps; ++op) {
+      const bool add = ids.empty() || (ids.size() < kMaxLive && rng() % 100 < 55);
+      if (add) {
+        auto* p = store.create(next);
+        ASSERT_NE(p, nullptr) << "seed " << seed << " op " << op;
+        model.emplace(next, p);
+        ids.push_back(next++);
+      } else {
+        const auto at = rng() % ids.size();
+        const auto id = ids[at];
+        ids[at] = ids.back();
+        ids.pop_back();
+        auto* p = model.at(id);
+        ASSERT_TRUE(p->intact(id));
+        store.destroy(p);
+        model.erase(id);
+      }
+      if (op % 997 == 0)
+        for (const auto& [id, p] : model) ASSERT_TRUE(p->intact(id)) << id;
+      ASSERT_EQ(store.stats().live, model.size());
+    }
+    std::set<Tracked*> distinct;
+    for (const auto& [id, p] : model) {
+      ASSERT_TRUE(p->intact(id));
+      distinct.insert(p);
+    }
+    EXPECT_EQ(distinct.size(), model.size());
+    EXPECT_EQ(Tracked::alive, static_cast<int>(model.size()));
+    for (const auto& [id, p] : model) store.destroy(p);
+    EXPECT_EQ(store.stats().creates, store.stats().destroys);
+    EXPECT_EQ(store.stats().failures, 0u);
+    EXPECT_LE(store.stats().peak_live, kMaxLive);
+  }
+}
+
 TEST(OrderStores, HoldEngineOrders) {
   PoolStore<ome::detail::Order> pool(4);
   ArenaStore<ome::detail::Order> arena(4);
