@@ -51,6 +51,9 @@ target_link_libraries(ome_core INTERFACE ome_contracts ome_infra)
 add_library(ome_verify INTERFACE)
 target_link_libraries(ome_verify INTERFACE ome_core)
 target_include_directories(ome_verify INTERFACE .)
+# Simulated traders (P39). Header-only; drives the engine in process.
+add_library(ome_sim INTERFACE)
+target_link_libraries(ome_sim INTERFACE ome_core)
 add_compile_options(-Wall -Wextra -Wpedantic)
 
 if(BUILD_TESTING)
@@ -66,6 +69,7 @@ if(BUILD_TESTING)
   ome_tests(verify tests/reference/verify.cpp)
   ome_tests(infra tests/unit/infra.cpp tests/stress/infra_spsc.cpp tests/unit/infra_persist.cpp
             tests/unit/hash_maps.cpp)
+  ome_tests(sim tests/unit/sim_ledger.cpp)
 endif()
 if(OME_FUZZ)
   if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
