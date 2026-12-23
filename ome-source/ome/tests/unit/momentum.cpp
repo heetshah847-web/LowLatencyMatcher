@@ -401,5 +401,59 @@ TEST(Momentum, RejectsInvalidConfiguration) {
   EXPECT_THROW(MomentumBot{c}, std::invalid_argument);
 }
 
+TEST(MomentumRejects, StaleFokIsRejectedAndReleasesExposure) {
+  // With no slippage the bot bids exactly the last print, but that level was
+  // swept away to make the print, so every FOK finds nothing at its price.
+  Trend trend;
+  auto config = bot_config();
+  config.tif = TimeInForce::FOK;
+  config.slippage = 0;
+  LatencySim sim(SimConfig{}, trend.links());
+  MomentumBot bot(config);
+  sim.attach(1, bot);
+  trend.script(sim);
+  sim.run();
+  ASSERT_GE(bot.decisions().size(), 3U);
+  EXPECT_EQ(bot.orders().rejects(Reason::Unfilled), bot.decisions().size());
+  EXPECT_EQ(bot.orders().live(), 0U);
+  EXPECT_EQ(bot.orders().open(Side::Buy), 0);
+  EXPECT_EQ(bot.ledger().position, 0);
+  // Released exposure means the limit never had to refuse.
+  EXPECT_EQ(bot.risk_refusals(), 0U);
+}
+
+TEST(MomentumRejects, FokWithSlippageFillsInFull) {
+  Trend trend;
+  auto config = bot_config();
+  config.tif = TimeInForce::FOK;
+  LatencySim sim(SimConfig{}, trend.links());
+  MomentumBot bot(config);
+  sim.attach(1, bot);
+  trend.script(sim);
+  sim.run();
+  EXPECT_EQ(bot.orders().rejects(), 0U);
+  EXPECT_EQ(bot.ledger().position % config.clip, 0);
+  EXPECT_GT(bot.ledger().position, 0);
+}
+
+TEST(MomentumRejects, DuplicateIdIsRejectedAndTheBotCarriesOn) {
+  // The bot's id range starts on the market's resting bid at 99 (id 61),
+  // which a rising market never touches, so its first order is a duplicate.
+  // Its next ids reuse those of finished IOC sweeps, which the engine allows.
+  Trend trend;
+  auto config = bot_config();
+  config.first_id = 61;
+  LatencySim sim(SimConfig{}, trend.links());
+  MomentumBot bot(config);
+  sim.attach(1, bot);
+  trend.script(sim);
+  sim.run();
+  ASSERT_GE(bot.decisions().size(), 2U);
+  EXPECT_EQ(bot.decisions().front().order.id, 61U);
+  EXPECT_EQ(bot.orders().rejects(Reason::Duplicate), 1U);
+  EXPECT_GT(bot.ledger().position, 0);  // Later orders traded.
+  EXPECT_EQ(bot.orders().live(), 0U);
+}
+
 }  // namespace
 }  // namespace ome::simtime
