@@ -38,7 +38,7 @@ class Replica {
   enum class Result { Applied, Duplicate, Gap };
 
   explicit Replica(const Allocations& policies = {}, std::size_t capacity = kCapacity)
-      : policies_(policies), engine_(std::make_unique<Engine>(sink_, capacity)) {
+      : policies_(policies), engine_(std::make_unique<Engine>(*sink_, capacity)) {
     for (Symbol s = 1; s <= kMaxSymbol; ++s)
       if (!engine_->set_allocation(s, policies[s - 1]))
         throw std::invalid_argument("invalid allocation policy");
@@ -50,9 +50,9 @@ class Replica {
   Result apply(std::uint64_t seq, const Request& request) {
     if (seq <= applied_) return Result::Duplicate;
     if (seq != applied_ + 1) return Result::Gap;
-    sink_.events.clear();
+    sink_->events.clear();
     engine_->process(request);
-    if (sink_.events.empty() || std::holds_alternative<Rejected>(sink_.events.front()))
+    if (sink_->events.empty() || std::holds_alternative<Rejected>(sink_->events.front()))
       throw Divergence("replica rejected command " + std::to_string(seq) +
                        " that the primary accepted");
     ++applied_;
@@ -71,12 +71,14 @@ class Replica {
   [[nodiscard]] CanonicalState state() const { return canonical(*engine_); }
   [[nodiscard]] const Allocations& policies() const { return policies_; }
   // Events of the last applied command, for a replica that republishes.
-  [[nodiscard]] const std::vector<Event>& events() const { return sink_.events; }
+  [[nodiscard]] const std::vector<Event>& events() const { return sink_->events; }
 
  private:
   using Engine = MatchingEngine<RecordingSink>;
   Allocations policies_;
-  RecordingSink sink_;
+  // On the heap: the engine keeps a reference to it, so moving this object
+  // must not move the sink.
+  std::unique_ptr<RecordingSink> sink_ = std::make_unique<RecordingSink>();
   std::unique_ptr<Engine> engine_;
   std::uint64_t applied_ = 0;
 };
@@ -87,18 +89,18 @@ class Replica {
 class Primary {
  public:
   explicit Primary(const Allocations& policies = {}, std::size_t capacity = 65536)
-      : engine_(std::make_unique<Engine>(sink_, capacity)) {
+      : engine_(std::make_unique<Engine>(*sink_, capacity)) {
     for (Symbol s = 1; s <= kMaxSymbol; ++s)
       if (!engine_->set_allocation(s, policies[s - 1]))
         throw std::invalid_argument("invalid allocation policy");
   }
   // Returns the request's events. It is sequenced iff the first isn't Rejected.
   const std::vector<Event>& submit(const Request& request) {
-    sink_.events.clear();
+    sink_->events.clear();
     engine_->process(request);
-    if (!sink_.events.empty() && !std::holds_alternative<Rejected>(sink_.events.front()))
+    if (!sink_->events.empty() && !std::holds_alternative<Rejected>(sink_->events.front()))
       log_.push_back(encode(frame_of(log_.size() + 1, request)));
-    return sink_.events;
+    return sink_->events;
   }
   [[nodiscard]] std::uint64_t sequence() const { return log_.size(); }
   // Frames with sequence `from` (1-based) onwards; empty past the end.
@@ -110,7 +112,9 @@ class Primary {
 
  private:
   using Engine = MatchingEngine<RecordingSink>;
-  RecordingSink sink_;
+  // On the heap: the engine keeps a reference to it, so moving this object
+  // must not move the sink.
+  std::unique_ptr<RecordingSink> sink_ = std::make_unique<RecordingSink>();
   std::unique_ptr<Engine> engine_;
   std::vector<Bytes> log_;
 };

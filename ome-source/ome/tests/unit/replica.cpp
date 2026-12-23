@@ -3,6 +3,8 @@
 #include <gtest/gtest.h>
 
 #include <map>
+#include <memory>
+#include <optional>
 #include <random>
 #include <vector>
 
@@ -54,6 +56,19 @@ TEST(Replica, AppliesJournalFramesAndRejectsGarbage) {
   EXPECT_THROW(replica.apply(garbage), Divergence);
   // A response frame is not a command.
   EXPECT_THROW(replica.apply(encode({2, Heartbeat{}})), Divergence);
+}
+
+TEST(Replica, StaysValidWhenMoved) {
+  Replica first;
+  ASSERT_EQ(first.apply(1, limit(1, 1, Side::Buy, 100, 5)), Replica::Result::Applied);
+  Replica moved = std::move(first);  // The engine must still reach its sink.
+  EXPECT_EQ(moved.apply(2, limit(2, 1, Side::Sell, 100, 2)), Replica::Result::Applied);
+  EXPECT_EQ(moved.state().orders.front().shown, 3U);
+  Primary primary;
+  primary.submit(limit(1, 1, Side::Buy, 100, 5));
+  Primary other = std::move(primary);
+  other.submit(CancelOrder{1, 1, 1});
+  EXPECT_EQ(other.sequence(), 2U);
 }
 
 TEST(Replica, UsesItsAllocationPolicies) {
@@ -157,6 +172,91 @@ TEST(Primary, TwoReplicasMatchThePrimaryAtEveryCommonSequence) {
   EXPECT_EQ(bursty.checksum(), primary.checksum());
   EXPECT_GT(primary.sequence(), 5000U);
   EXPECT_EQ(compared, 2 * recorded.size());
+}
+
+// A link that loses, repeats and reorders frames. Each tick it delivers
+// at most one frame from a small in-flight window, chosen at random.
+class LossyLink {
+ public:
+  LossyLink(std::uint64_t seed, unsigned drop, unsigned duplicate)
+      : rng_(seed), drop_(drop), duplicate_(duplicate) {}
+  void send(const Bytes& frame) {
+    if (rng_() % 100 < drop_) return;
+    in_flight_.push_back(frame);
+    if (rng_() % 100 < duplicate_) in_flight_.push_back(frame);
+  }
+  std::optional<Bytes> receive() {
+    if (in_flight_.empty()) return std::nullopt;
+    const auto i = rng_() % std::min<std::size_t>(in_flight_.size(), 4);
+    auto frame = in_flight_[i];
+    in_flight_.erase(in_flight_.begin() + static_cast<std::ptrdiff_t>(i));
+    return frame;
+  }
+  [[nodiscard]] bool idle() const { return in_flight_.empty(); }
+
+ private:
+  std::mt19937_64 rng_;
+  unsigned drop_, duplicate_;
+  std::vector<Bytes> in_flight_;
+};
+
+// Replication must not rely on the transport: frames that arrive after a gap
+// are refused, the replica asks for a resend from applied() + 1, and repeats
+// are ignored. Both replicas still match the primary at every checkpoint.
+TEST(Primary, ReplicasConvergeOverALinkThatDropsDuplicatesAndReorders) {
+  std::mt19937_64 rng(4444);
+  Primary primary(mixed());
+  struct Follower {
+    Replica replica;
+    LossyLink link;
+    std::uint64_t gaps = 0, duplicates = 0, resends = 0;
+  };
+  std::vector<std::unique_ptr<Follower>> followers;
+  followers.push_back(std::make_unique<Follower>(Follower{Replica(mixed()), {1, 10, 10}}));
+  followers.push_back(std::make_unique<Follower>(Follower{Replica(mixed()), {2, 30, 20}}));
+  std::map<std::uint64_t, std::uint64_t> recorded;
+  std::size_t compared = 0;
+  auto deliver = [&](Follower& f) {
+    while (auto frame = f.link.receive()) {
+      const auto result = f.replica.apply(*frame);
+      f.gaps += result == Replica::Result::Gap;
+      f.duplicates += result == Replica::Result::Duplicate;
+      if (result != Replica::Result::Applied) continue;
+      if (auto it = recorded.find(f.replica.applied()); it != recorded.end()) {
+        ASSERT_EQ(f.replica.checksum(), it->second) << "at " << f.replica.applied();
+        ++compared;
+      }
+    }
+    // Nothing left in flight but the replica is behind: ask for a resend of
+    // at most one window, as a real retransmission request would.
+    if (f.replica.applied() < primary.sequence()) {
+      ++f.resends;
+      const auto missing = primary.since(f.replica.applied() + 1);
+      for (const auto& frame : missing.first(std::min<std::size_t>(missing.size(), 64)))
+        f.link.send(frame);
+    }
+  };
+  for (int i = 0; i < 30000; ++i) {
+    const auto before = primary.sequence();
+    primary.submit(random_request(rng));
+    if (primary.sequence() == before) continue;
+    if (primary.sequence() % 25 == 0) recorded[primary.sequence()] = primary.checksum();
+    for (auto& f : followers) {
+      f->link.send(primary.since(primary.sequence()).front());
+      if (rng() % 8 == 0) deliver(*f);
+    }
+  }
+  for (auto& f : followers) {
+    for (int round = 0; f->replica.applied() < primary.sequence(); ++round) {
+      ASSERT_LT(round, 10000) << "replica never caught up";
+      deliver(*f);
+    }
+    EXPECT_EQ(f->replica.checksum(), primary.checksum());
+    EXPECT_GT(f->gaps, 100U);  // The faults really happened.
+    EXPECT_GT(f->duplicates, 100U);
+    EXPECT_GT(f->resends, 10U);
+  }
+  EXPECT_GT(compared, recorded.size());  // Most checkpoints seen by both.
 }
 }  // namespace
 }  // namespace ome::replica
