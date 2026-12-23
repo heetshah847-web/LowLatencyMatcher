@@ -15,8 +15,10 @@ struct ServerConfig {
   // Per-symbol matching policy, index symbol - 1. Keep it unchanged across
   // restarts: the journal records requests, not how they were allocated.
   std::array<Allocation, kMaxSymbol> allocation{};
-  // How idle matching workers and the journal writer wait for work.
+  // How idle matching workers and the journal writer wait for work, and how
+  // the journal, publishing and gateway stages wait for each other.
   WaitPolicy wait{};
+  WaitPolicy stage_wait{WaitKind::Block, 0, {}};
 };
 void run_server(const ServerConfig& config, const std::atomic_bool& stop);
 }  // namespace ome

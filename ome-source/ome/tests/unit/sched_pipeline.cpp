@@ -31,16 +31,20 @@ class PipelinePolicy : public testing::TestWithParam<const char*> {};
 
 // Every policy must give exactly the events of one engine running the same
 // stream, across batch sizes from 1 to 64 and idle gaps that put the
-// adaptive and blocking workers to sleep.
+// adaptive and blocking workers to sleep. "W/S" sets worker and stage waits.
 TEST_P(PipelinePolicy, MatchesSingleEngineAcrossIdleGaps) {
-  const auto policy = *parse_wait(GetParam());
+  const std::string_view param = GetParam();
+  const auto slash = param.find('/');
+  const auto policy = *parse_wait(param.substr(0, slash));
+  const auto stages =
+      slash == std::string_view::npos ? net::kBlockingStages : *parse_wait(param.substr(slash + 1));
   TempDir dir;
   RecordingSink expected;
   MatchingEngine<RecordingSink> model(expected);
   bench::Flow flow(7, 4);
   std::array<net::Job, net::kBatch> jobs;
   {
-    net::Pipeline pipeline(3, dir.path / "orders", {}, policy);
+    net::Pipeline pipeline(3, dir.path / "orders", {}, policy, stages);
     std::uint64_t seq = 0;
     for (unsigned round = 0; round < 400; ++round) {
       const std::size_t size = 1 + (round * 37) % net::kBatch;
@@ -58,11 +62,12 @@ TEST_P(PipelinePolicy, MatchesSingleEngineAcrossIdleGaps) {
 }
 
 INSTANTIATE_TEST_SUITE_P(Policies, PipelinePolicy,
-                         testing::Values("spin", "adaptive", "block", "block:256"),
+                         testing::Values("spin", "adaptive", "block", "block:256", "spin/spin",
+                                         "adaptive/adaptive:0:20", "block:64/block:64"),
                          [](const auto& info) {
                            std::string name = info.param;
                            for (auto& c : name)
-                             if (c == ':') c = '_';
+                             if (c == ':' || c == '/') c = '_';
                            return name;
                          });
 
@@ -72,8 +77,9 @@ struct Launched {
   net::Fd output{-1};  // kept open: the server prints a final line on exit
 };
 
-// Starts ome_server on an ephemeral port with one extra argument.
-Launched launch(const std::filesystem::path& journal, const char* wait) {
+// Starts ome_server on an ephemeral port with one or two extra arguments.
+Launched launch(const std::filesystem::path& journal, const char* wait,
+                const char* stages = nullptr) {
   int fds[2]{};
   if (::pipe(fds) != 0) return {};
   const pid_t pid = ::fork();
@@ -81,7 +87,7 @@ Launched launch(const std::filesystem::path& journal, const char* wait) {
     ::dup2(fds[1], STDOUT_FILENO);
     ::close(fds[0]);
     ::close(fds[1]);
-    ::execl(OME_SERVER_PATH, OME_SERVER_PATH, "0", "2", journal.c_str(), wait,
+    ::execl(OME_SERVER_PATH, OME_SERVER_PATH, "0", "2", journal.c_str(), wait, stages,
             static_cast<char*>(nullptr));
     ::_exit(127);
   }
@@ -105,7 +111,7 @@ int stop(pid_t pid, int signal = SIGTERM) {
 
 TEST(ServerWaitOption, BlockingServerMatchesModel) {
   TempDir dir;
-  auto [pid, port, output] = launch(dir.path / "orders", "--wait=block");
+  auto [pid, port, output] = launch(dir.path / "orders", "--wait=block", "--stage-wait=block:64");
   ASSERT_GT(pid, 0);
   ASSERT_GT(port, 0);
   {

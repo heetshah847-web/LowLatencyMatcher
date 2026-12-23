@@ -1,10 +1,10 @@
 #pragma once
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <exception>
 #include <filesystem>
 #include <memory>
-#include <semaphore>
 #include <thread>
 #include <unordered_map>
 
@@ -69,25 +69,29 @@ struct Shard {
 struct Batch {
   std::span<Job> jobs;
   std::exception_ptr failure;
-  std::binary_semaphore done{0};
+  std::atomic<bool> done{false};
 };
 
-// A sleeping consumer on the comparatively expensive journal and publishing
-// stages avoids stealing time from the busy-polling matchers.
+// Hands batches to the journal and publishing stages. Their wait policy is
+// separate from the matchers': blocking (the default) keeps these
+// comparatively expensive stages from stealing time from busy matchers.
 struct Mailbox {
+  explicit Mailbox(WaitPolicy policy) : waiter(policy) {}
   SpscQueue<Batch*> queue{2};
-  std::binary_semaphore ready{0};
+  Waiter waiter;
   void post(Batch* batch) {
     while (!queue.push(batch)) spin_pause();
-    ready.release();
+    waiter.notify();
   }
   Batch* take() {
-    ready.acquire();
     Batch* batch = nullptr;
-    while (!queue.pop(batch)) spin_pause();
+    waiter.wait([&] { return queue.pop(batch); });
     return batch;
   }
 };
+
+// The original stages used semaphores: block at once.
+inline constexpr WaitPolicy kBlockingStages{WaitKind::Block, 0, {}};
 
 class Pipeline {
   struct Owner {
@@ -99,8 +103,14 @@ class Pipeline {
 
  public:
   Pipeline(unsigned count, const std::filesystem::path& path,
-           const std::array<Allocation, kMaxSymbol>& allocation = {}, WaitPolicy wait = {})
-      : results_wait_(wait), journal_(path), snapshot_(path.string() + ".snapshot") {
+           const std::array<Allocation, kMaxSymbol>& allocation = {}, WaitPolicy wait = {},
+           WaitPolicy stages = kBlockingStages)
+      : results_wait_(wait),
+        done_wait_(stages),
+        journal_(path),
+        snapshot_(path.string() + ".snapshot"),
+        to_journal_(stages),
+        to_publish_(stages) {
     if (count == 0 || count > kMaxSymbol) throw std::invalid_argument("invalid shard count");
     for (unsigned i = 0; i < count; ++i) {
       input_waits_.push_back(std::make_unique<Waiter>(wait));
@@ -129,7 +139,9 @@ class Pipeline {
         } catch (...) {
           batch->failure = std::current_exception();
         }
-        batch->done.release();
+        // The gateway may free the batch as soon as it sees `done`.
+        batch->done.store(true, std::memory_order_release);
+        done_wait_.notify();
       }
     });
     writer_ = std::jthread([this](const std::stop_token& stop) {
@@ -184,7 +196,7 @@ class Pipeline {
       for (std::size_t i = 0; i < shards_.size(); ++i)
         if (touched & (1U << i)) shards_[i]->input_wait->notify();
       to_journal_.post(&batch);
-      batch.done.acquire();
+      done_wait_.wait([&] { return batch.done.load(std::memory_order_acquire); });
       if (batch.failure) std::rethrow_exception(batch.failure);
       for (const auto& job : batch.jobs) track(job, session);
       jobs = jobs.subspan(n);
@@ -281,7 +293,7 @@ class Pipeline {
     journal_.read(offset, [&](const Bytes& bytes) { apply(bytes, false); });
   }
   // Waiters are declared first so they outlive the threads that use them.
-  Waiter results_wait_;
+  Waiter results_wait_, done_wait_;
   std::vector<std::unique_ptr<Waiter>> input_waits_;
   std::vector<std::unique_ptr<Shard>> shards_;
   std::unordered_map<OrderId, Owner> owners_;
