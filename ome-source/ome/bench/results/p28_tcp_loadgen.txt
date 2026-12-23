@@ -1,0 +1,12 @@
+rep=1 wait="spin --stage-wait=spin" requests=20000 rejected=0 target/s=20000 actual/s=19990.4 rtt_ns p50=260096 p99=4653056
+rep=1 wait="adaptive" requests=20000 rejected=0 target/s=20000 actual/s=19988.6 rtt_ns p50=630784 p99=7208960
+rep=1 wait="block" requests=20000 rejected=0 target/s=20000 actual/s=19974.2 rtt_ns p50=663552 p99=12713984
+rep=1 wait="block:20000 --stage-wait=block:20000" requests=20000 rejected=0 target/s=20000 actual/s=19930.4 rtt_ns p50=1818624 p99=15990784
+rep=2 wait="spin --stage-wait=spin" requests=20000 rejected=0 target/s=20000 actual/s=19984.8 rtt_ns p50=2080768 p99=44564480
+rep=2 wait="adaptive" requests=20000 rejected=0 target/s=20000 actual/s=19987.3 rtt_ns p50=999424 p99=15204352
+rep=2 wait="block" requests=20000 rejected=0 target/s=20000 actual/s=19966.1 rtt_ns p50=2080768 p99=17301504
+rep=2 wait="block:20000 --stage-wait=block:20000" requests=20000 rejected=0 target/s=20000 actual/s=16737.1 rtt_ns p50=12451840 p99=33030144
+rep=3 wait="spin --stage-wait=spin" requests=20000 rejected=0 target/s=20000 actual/s=19997.3 rtt_ns p50=1212416 p99=17563648
+rep=3 wait="adaptive" requests=20000 rejected=0 target/s=20000 actual/s=19992.3 rtt_ns p50=4915200 p99=24117248
+rep=3 wait="block" requests=20000 rejected=0 target/s=20000 actual/s=19970.9 rtt_ns p50=3080192 p99=23330816
+rep=3 wait="block:20000 --stage-wait=block:20000" requests=20000 rejected=0 target/s=20000 actual/s=9233.92 rtt_ns p50=27000832 p99=60293120

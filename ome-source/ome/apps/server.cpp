@@ -3,6 +3,7 @@
 #include <csignal>
 #include <iostream>
 #include <string>
+#include <string_view>
 
 #include "ome/contracts/types.hpp"
 #include "ome/persist/state_log.hpp"
@@ -39,12 +40,31 @@ void parse_risk(const std::string& spec, ome::ServerConfig& config) {
 }  // namespace
 int main(int argc, char** argv) try {
   ome::ServerConfig config;
+  // --wait=POLICY and --stage-wait=POLICY may appear anywhere; the rest are
+  // positional.
+  int kept = 1;
+  for (int i = 1; i < argc; ++i) {
+    std::string_view arg = argv[i];
+    auto* target = arg.starts_with("--wait=")         ? &config.wait
+                   : arg.starts_with("--stage-wait=") ? &config.stage_wait
+                                                      : nullptr;
+    if (!target) {
+      argv[kept++] = argv[i];
+      continue;
+    }
+    auto policy = ome::parse_wait(arg.substr(arg.find('=') + 1));
+    if (!policy)
+      throw std::invalid_argument("wait: use spin, adaptive[:SPINS[:SLEEP_US]] or block[:SPINS]");
+    *target = *policy;
+  }
+  argc = kept;
   auto port = argc > 1 ? std::stoi(argv[1]) : 9000;
   auto shards = argc > 2 ? std::stoi(argv[2]) : 1;
   if (port < 0 || port > 65535 || shards < 1 || shards > static_cast<int>(ome::kMaxSymbol) ||
-      argc > 6)
+      argc > 7)
     throw std::invalid_argument(
-        "usage: ome_server [port] [shards] [journal] [allocation] [risk] [checksum_every]");
+        "usage: ome_server [port] [shards] [journal] [allocation] [risk] [checksum_every] "
+        "[--wait=P] [--stage-wait=P]");
   config.port = port;
   config.shards = shards;
   if (argc > 3) config.journal = argv[3];

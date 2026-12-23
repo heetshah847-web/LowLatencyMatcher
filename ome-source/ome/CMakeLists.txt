@@ -100,6 +100,7 @@ if(BUILD_TESTING)
   ome_tests(verify tests/reference/verify.cpp tests/reference/state_digest_verify.cpp)
   ome_tests(infra tests/unit/infra.cpp tests/stress/infra_spsc.cpp tests/unit/infra_persist.cpp
             tests/unit/hash_maps.cpp tests/unit/state_log.cpp)
+  target_sources(ome_infra_tests PRIVATE tests/unit/wait.cpp)
 endif()
 if(OME_FUZZ)
   if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
@@ -136,6 +137,10 @@ if(OME_BUILD_BENCH)
   add_executable(ome_engine_stream bench/engine_stream.cpp)
   target_link_libraries(ome_engine_stream PRIVATE ome_verify)
   target_compile_definitions(ome_latency_baseline PRIVATE OME_BASELINE)
+  # P28: wait-policy scheduling lab.
+  add_executable(ome_sched_lab bench/sched_lab.cpp)
+  target_include_directories(ome_sched_lab PRIVATE .)
+  target_link_libraries(ome_sched_lab PRIVATE ome_core)
 endif()
 
 add_library(ome_client_lib src/net/client.cpp)
@@ -170,6 +175,35 @@ if(BUILD_TESTING)
                              OME_REPLAY_PATH="$<TARGET_FILE:ome_replay>"
                              OME_REPLICA_PATH="$<TARGET_FILE:ome_replica>")
   add_dependencies(ome_net_tests ome_server ome_replay ome_replica)
+  # P28: wait policies through the pipeline and the server option.
+  add_executable(ome_sched_tests tests/unit/sched_pipeline.cpp)
+  target_include_directories(ome_sched_tests PRIVATE .)
+  target_link_libraries(ome_sched_tests PRIVATE ome_core ome::client GTest::gtest_main)
+  target_compile_definitions(ome_sched_tests PRIVATE OME_SERVER_PATH="$<TARGET_FILE:ome_server>")
+  add_dependencies(ome_sched_tests ome_server)
+  add_test(NAME sched COMMAND ome_sched_tests)
+  set_tests_properties(sched PROPERTIES TIMEOUT 120)
+endif()
+
+# P34: gateway and matcher in separate processes over a shared-memory ring.
+add_library(ome_ipc src/ipc/shm_server.cpp src/ipc/shm_client.cpp)
+target_include_directories(ome_ipc PRIVATE .)
+target_link_libraries(ome_ipc PUBLIC ome_contracts ome_infra PRIVATE ome_core)
+add_executable(ome_shm_server apps/shm_server.cpp)
+target_link_libraries(ome_shm_server PRIVATE ome_ipc)
+add_executable(ome_shm_gateway apps/shm_gateway.cpp)
+target_link_libraries(ome_shm_gateway PRIVATE ome_ipc)
+if(BUILD_TESTING)
+  add_executable(ome_ipc_tests tests/unit/ipc_ring.cpp tests/unit/ipc_server.cpp
+                             tests/unit/ipc_restart.cpp)
+  target_include_directories(ome_ipc_tests PRIVATE .)
+  target_link_libraries(ome_ipc_tests PRIVATE ome_ipc ome_core ome::client GTest::gtest_main)
+  target_compile_definitions(ome_ipc_tests PRIVATE OME_SERVER_PATH="$<TARGET_FILE:ome_server>"
+                             OME_SHM_SERVER_PATH="$<TARGET_FILE:ome_shm_server>"
+                             OME_SHM_GATEWAY_PATH="$<TARGET_FILE:ome_shm_gateway>")
+  add_dependencies(ome_ipc_tests ome_server ome_shm_server ome_shm_gateway)
+  add_test(NAME ipc COMMAND ome_ipc_tests)
+  set_tests_properties(ipc PROPERTIES TIMEOUT 180)
 endif()
 
 # Each public header must provide its own includes.

@@ -1,10 +1,10 @@
 #pragma once
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <exception>
 #include <filesystem>
 #include <memory>
-#include <semaphore>
 #include <thread>
 #include <unordered_map>
 
@@ -17,6 +17,7 @@
 #include "ome/persist/state_log.hpp"
 #include "ome/protocol/codec.hpp"
 #include "ome/risk/risk_book.hpp"
+#include "ome/sched/wait.hpp"
 
 namespace ome::net {
 constexpr std::size_t kBatch = 64;
@@ -49,28 +50,23 @@ struct Shard {
   Sink sink;
   MatchingEngine<Sink> engine{sink};
   SpscQueue<Job*> input{kBatch}, output{kBatch};
+  // How this worker idles, and the writer's waiter that it notifies after
+  // each result. Both are set before the worker starts and outlive it.
+  Waiter* input_wait = nullptr;
+  Waiter* results_wait = nullptr;
   std::jthread worker;
 
   void work(const std::stop_token& stop, unsigned cpu) {
     pin_thread(cpu);
-    unsigned idle = 0;
-    while (!stop.stop_requested()) {
+    std::stop_callback wake(stop, [this] { input_wait->notify(); });
+    for (;;) {
       Job* job = nullptr;
-      if (!input.pop(job)) {
-        // Spin through short gaps, then give the gateway and journal time
-        // on hosts where matching threads share a CPU quota.
-        if (idle < 512) {
-          ++idle;
-          spin_pause();
-        } else {
-          std::this_thread::sleep_for(std::chrono::microseconds(10));
-        }
-        continue;
-      }
-      idle = 0;
+      input_wait->wait([&] { return input.pop(job) || stop.stop_requested(); });
+      if (!job) return;
       sink.events = &job->events;
       if (job->events.empty()) engine.process(job->request);
       while (!output.push(job)) spin_pause();
+      results_wait->notify();
     }
   }
 };
@@ -78,25 +74,29 @@ struct Shard {
 struct Batch {
   std::span<Job> jobs;
   std::exception_ptr failure;
-  std::binary_semaphore done{0};
+  std::atomic<bool> done{false};
 };
 
-// A sleeping consumer on the comparatively expensive journal and publishing
-// stages avoids stealing time from the busy-polling matchers.
+// Hands batches to the journal and publishing stages. Their wait policy is
+// separate from the matchers': blocking (the default) keeps these
+// comparatively expensive stages from stealing time from busy matchers.
 struct Mailbox {
+  explicit Mailbox(WaitPolicy policy) : waiter(policy) {}
   SpscQueue<Batch*> queue{2};
-  std::binary_semaphore ready{0};
+  Waiter waiter;
   void post(Batch* batch) {
     while (!queue.push(batch)) spin_pause();
-    ready.release();
+    waiter.notify();
   }
   Batch* take() {
-    ready.acquire();
     Batch* batch = nullptr;
-    while (!queue.pop(batch)) spin_pause();
+    waiter.wait([&] { return queue.pop(batch); });
     return batch;
   }
 };
+
+// The original stages used semaphores: block at once.
+inline constexpr WaitPolicy kBlockingStages{WaitKind::Block, 0, {}};
 
 class Pipeline {
   struct Owner {
@@ -111,16 +111,24 @@ class Pipeline {
   // `path`.state after the first batch that ends at or past each multiple of
   // that many journal records. A clean checkpoint always records one.
   Pipeline(unsigned count, const std::filesystem::path& path,
-           const std::array<Allocation, kMaxSymbol>& allocation = {},
-           const RiskLimits& limits = {}, std::uint64_t checksum_every = 0)
-      : journal_(path),
+           const std::array<Allocation, kMaxSymbol>& allocation = {}, WaitPolicy wait = {},
+           WaitPolicy stages = kBlockingStages, const RiskLimits& limits = {},
+           std::uint64_t checksum_every = 0)
+      : results_wait_(wait),
+        done_wait_(stages),
+        journal_(path),
         snapshot_(path.string() + ".snapshot"),
         states_(path.string() + ".state", allocation),
-        checksum_every_(checksum_every) {
+        checksum_every_(checksum_every),
+        to_journal_(stages),
+        to_publish_(stages) {
     risk_.set_limits(limits);
     if (count == 0 || count > kMaxSymbol) throw std::invalid_argument("invalid shard count");
     for (unsigned i = 0; i < count; ++i) {
+      input_waits_.push_back(std::make_unique<Waiter>(wait));
       shards_.push_back(std::make_unique<Shard>());
+      shards_.back()->input_wait = input_waits_.back().get();
+      shards_.back()->results_wait = &results_wait_;
       for (Symbol s = 1; s <= kMaxSymbol; ++s)
         if (!shards_.back()->engine.set_allocation(s, allocation[s - 1]))
           throw std::invalid_argument("invalid allocation policy");
@@ -144,7 +152,9 @@ class Pipeline {
         } catch (...) {
           batch->failure = std::current_exception();
         }
-        batch->done.release();
+        // The gateway may free the batch as soon as it sees `done`.
+        batch->done.store(true, std::memory_order_release);
+        done_wait_.notify();
       }
     });
     writer_ = std::jthread([this](const std::stop_token& stop) {
@@ -152,7 +162,8 @@ class Pipeline {
       while (auto* batch = to_journal_.take()) {
         for (auto& job : batch->jobs) {
           Job* result = nullptr;
-          while (!shards_[job.shard]->output.pop(result)) spin_pause();
+          auto& output = shards_[job.shard]->output;
+          results_wait_.wait([&] { return output.pop(result); });
           if (result != &job) std::terminate();
         }
         try {
@@ -202,11 +213,15 @@ class Pipeline {
         ++n;
       }
       Batch batch{jobs.first(n), {}};
+      std::uint32_t touched = 0;
       for (auto& job : batch.jobs) {
         while (!shards_[job.shard]->input.push(&job)) spin_pause();
+        touched |= 1U << job.shard;
       }
+      for (std::size_t i = 0; i < shards_.size(); ++i)
+        if (touched & (1U << i)) shards_[i]->input_wait->notify();
       to_journal_.post(&batch);
-      batch.done.acquire();
+      done_wait_.wait([&] { return batch.done.load(std::memory_order_acquire); });
       if (batch.failure) std::rethrow_exception(batch.failure);
       for (const auto& job : batch.jobs) track(job, session);
       jobs = jobs.subspan(n);
@@ -362,6 +377,9 @@ class Pipeline {
       verify(expected_seq, pending);
     });
   }
+  // Waiters are declared first so they outlive the threads that use them.
+  Waiter results_wait_, done_wait_;
+  std::vector<std::unique_ptr<Waiter>> input_waits_;
   std::vector<std::unique_ptr<Shard>> shards_;
   std::unordered_map<OrderId, Owner> owners_;
   risk::RiskBook risk_;
