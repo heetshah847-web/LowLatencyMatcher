@@ -65,7 +65,8 @@ if(BUILD_TESTING)
             tests/unit/auction.cpp)
   ome_tests(verify tests/reference/verify.cpp)
   ome_tests(infra tests/unit/infra.cpp tests/stress/infra_spsc.cpp tests/unit/infra_persist.cpp
-            tests/unit/hash_maps.cpp tests/unit/arena.cpp)
+            tests/unit/hash_maps.cpp tests/unit/arena.cpp
+            tests/unit/order_allocators.cpp)
 endif()
 if(OME_FUZZ)
   if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
