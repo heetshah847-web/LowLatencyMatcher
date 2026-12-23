@@ -36,6 +36,7 @@ The buy fills three units at the maker's price of 995. Two units rest at 1000. T
 | `ome_replay --checksum EVERY FILE [ALLOCATION]` | Prints a state checkpoint log for a request stream: a checksum every EVERY requests and after the last. Two runs must print the same log. |
 | `ome_replay --verify STATE_LOG JOURNAL` | Replays a server journal with the log's allocation policies and recomputes every recorded state checksum. Names the first journal record that disagrees. |
 | `ome_replay --state COUNT FILE [ALLOCATION]` | Prints the canonical book state after COUNT requests, one line per order, for diffing two copies. |
+| `ome_replica JOURNAL DIR [--once] [--snapshot-every N]` | A replica engine (P44): tails a server's journal, applies each accepted command in sequence, and checks every state checksum the server recorded. Snapshots into DIR and restarts from that snapshot plus the journal suffix. `--once` catches up and exits. See the [P44 notes](docs/experiments/P44-primary-replica.md). |
 | `ome_loadgen FILE [rate] [port]` | Replays at a target rate in requests/s, with up to 256 outstanding requests. Reports achieved rate, rejects and round-trip percentiles. |
 
 Generate a workload on a fresh book. Keep the stream, journal and event output in separate files. The generator and event writer truncate their output.
