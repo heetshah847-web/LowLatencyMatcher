@@ -11,7 +11,10 @@
 //
 // Requests are generated before timing. Each repetition replays the whole
 // stream into a fresh engine twice: once untimed per request (throughput),
-// once with RDTSCP around every request (latency histogram). The event
+// once with RDTSCP around every request (latency histogram). Where the
+// kernel exposes a PMU, the throughput pass also counts this thread's cycles,
+// instructions and branch misses, which shared-host noise disturbs far less
+// than wall time. The event
 // digest must be identical across compilers and flags.
 #include <algorithm>
 #include <chrono>
@@ -26,6 +29,7 @@
 
 #include "bench/flow.hpp"
 #include "bench/histogram.hpp"
+#include "bench/perf_counters.hpp"
 #include "bench/timer.hpp"
 #include "ome/concurrency/thread_utils.hpp"
 #include "ome/core/matching_engine.hpp"
@@ -124,19 +128,26 @@ struct DigestSink {
 };
 
 struct Run {
-  double mreq_per_s;
+  double mreq_per_s, cycles, instructions, misses;
   std::uint64_t p50, p90, p99, p999;
 };
 
-Run replay(const std::vector<Request>& requests, const bench::Timer& timer, DigestSink& check) {
+Run replay(const std::vector<Request>& requests, const bench::Timer& timer,
+           bench::PerfCounters& pmu, DigestSink& check) {
   Run run{};
   {
     DigestSink sink;
     auto engine = std::make_unique<MatchingEngine<DigestSink>>(sink, 65536);
+    pmu.start();
     const auto start = Clock::now();
     for (const auto& r : requests) engine->process(r);
     const auto us = std::chrono::duration<double, std::micro>(Clock::now() - start).count();
-    run.mreq_per_s = requests.size() / us;
+    const auto hw = pmu.stop();
+    const auto n = static_cast<double>(requests.size());
+    run.mreq_per_s = n / us;
+    run.cycles = hw[bench::PerfCounters::kCycles] / n;
+    run.instructions = hw[bench::PerfCounters::kInstructions] / n;
+    run.misses = hw[bench::PerfCounters::kBranchMisses] / n;
     if (!engine->valid()) std::exit(1);
     check = sink;
   }
@@ -179,9 +190,10 @@ int main(int argc, char** argv) {
   const bool pinned = pin_thread(cpu);
   const bench::Timer timer;
   const auto requests = mix == "blocks" ? blocks(seed, n) : random_mix(seed, n);
+  bench::PerfCounters pmu;
   std::vector<Run> runs;
   DigestSink check;
-  for (unsigned r = 0; r < reps; ++r) runs.push_back(replay(requests, timer, check));
+  for (unsigned r = 0; r < reps; ++r) runs.push_back(replay(requests, timer, pmu, check));
   std::printf("mix=%s seed=%llu requests=%zu reps=%u cpu=%u pinned=%d events=%llu fills=%llu "
               "rejects=%llu digest=%016llx\n",
               argv[1], static_cast<unsigned long long>(seed), n, reps, cpu, pinned,
@@ -199,4 +211,11 @@ int main(int argc, char** argv) {
               median_of(runs, [](const Run& x) { return x.p90; }),
               median_of(runs, [](const Run& x) { return x.p99; }),
               median_of(runs, [](const Run& x) { return x.p999; }), timer.name());
+  if (pmu.available()) {
+    std::printf("per request (throughput pass, medians): cycles %.1f instructions %.1f "
+                "branch-misses %.3f\n",
+                median_of(runs, [](const Run& x) { return x.cycles; }),
+                median_of(runs, [](const Run& x) { return x.instructions; }),
+                median_of(runs, [](const Run& x) { return x.misses; }));
+  }
 }
