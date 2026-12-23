@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "ome/simtime/ledger.hpp"
+#include "ome/simtime/momentum.hpp"
 #include "ome/simtime/order_tracker.hpp"
 #include "ome/simtime/price_window.hpp"
 #include "ome/simtime/rng.hpp"
@@ -233,6 +234,171 @@ TEST(Window, MatchesBruteForceOnRandomHistory) {
       ASSERT_EQ(*got, *last - *ref) << i;
     }
   }
+}
+
+// Participant 0 is a scripted market: a ladder of resting orders, then one
+// sweep per step that trades a single level, so the trade prints walk
+// `direction` ticks per step starting at 100 (up) or 99 (down).
+struct Trend {
+  int direction = +1;
+  int steps = 10;
+  Nanos start = 1'000'000;
+  Nanos step = 200'000;
+  Nanos feed = 5000, entry = 5000, response = 5000;
+
+  std::vector<Links> links() const {
+    const Links fast{.entry = DelayModel::constant(0), .response = DelayModel::constant(0),
+                     .feed = DelayModel::constant(0)};
+    const Links bot{.entry = DelayModel::constant(entry),
+                    .response = DelayModel::constant(response),
+                    .feed = DelayModel::constant(feed)};
+    return {fast, bot};
+  }
+  void script(LatencySim& sim) const {
+    OrderId id = 1;
+    for (Price p = 100; p <= 130; ++p)
+      sim.send(0, 0, NewOrder{id++, 1, Side::Sell, OrderType::Limit, TimeInForce::GTC, p, 1000, 9});
+    for (Price p = 70; p <= 99; ++p)
+      sim.send(0, 0, NewOrder{id++, 1, Side::Buy, OrderType::Limit, TimeInForce::GTC, p, 1000, 9});
+    for (int k = 0; k < steps; ++k) {
+      const bool up = direction > 0;
+      const Price level = up ? 100 + k : 99 - k;
+      sim.send(0, start + k * step,
+               NewOrder{id++, 1, up ? Side::Buy : Side::Sell, OrderType::Limit,
+                        TimeInForce::IOC, level, 1000, 9});
+    }
+  }
+};
+
+MomentumConfig bot_config() {
+  return MomentumConfig{.account = 1,
+                        .lookback = 300'000,
+                        .threshold = 2,
+                        .poll = 50'000,
+                        .stop = 20'000'000,
+                        .cooldown = 250'000,
+                        .clip = 10,
+                        .max_position = 30,
+                        .slippage = 2,
+                        .fees = FeeSchedule{.maker_bps = -1, .taker_bps = 3}};
+}
+
+std::vector<Nanos> print_times(const LatencySim& sim, ParticipantId p) {
+  std::vector<Nanos> out;
+  for (const auto& d : sim.deliveries())
+    if (d.participant == p && d.route == Route::Public && std::holds_alternative<Fill>(d.event))
+      out.push_back(d.at);
+  return out;
+}
+
+TEST(Momentum, BuysARisingPriceAtTheDeliveryTimeOfTheSignal) {
+  Trend trend;
+  LatencySim sim(SimConfig{}, trend.links());
+  MomentumBot bot(bot_config());
+  sim.attach(1, bot);
+  trend.script(sim);
+  sim.run();
+
+  ASSERT_FALSE(bot.decisions().empty());
+  const auto& first = bot.decisions().front();
+  EXPECT_EQ(first.order.side, Side::Buy);
+  EXPECT_EQ(first.move, 2);
+  // The signal fires the instant the third print (102) reaches the bot.
+  const auto prints = print_times(sim, 1);
+  ASSERT_GE(prints.size(), 3U);
+  EXPECT_EQ(first.decided, prints[2]);
+  EXPECT_EQ(first.decided, trend.start + 2 * trend.step + trend.feed);
+  EXPECT_EQ(first.sent, first.decided);
+  EXPECT_EQ(first.order.price, 104);  // Last 102 + slippage 2.
+  EXPECT_EQ(first.order.tif, TimeInForce::IOC);
+
+  // Every bot order reached the matcher one entry delay after it was sent.
+  for (const auto& r : sim.requests()) {
+    if (r.participant == 1) {
+      EXPECT_EQ(r.arrived, r.sent + trend.entry);
+    }
+  }
+
+  EXPECT_GT(bot.ledger().position, 0);
+  EXPECT_LE(bot.ledger().position, 30);
+  EXPECT_GT(bot.risk_refusals(), 0U);  // The limit stopped further buying.
+  EXPECT_EQ(bot.ledger().taker_fills, bot.ledger().maker_fills + bot.ledger().taker_fills);
+  EXPECT_GT(bot.ledger().fees, 0);
+  EXPECT_TRUE(sim.engine().valid());
+}
+
+TEST(Momentum, SellsAFallingPrice) {
+  Trend trend{.direction = -1};
+  LatencySim sim(SimConfig{}, trend.links());
+  MomentumBot bot(bot_config());
+  sim.attach(1, bot);
+  trend.script(sim);
+  sim.run();
+  ASSERT_FALSE(bot.decisions().empty());
+  for (const auto& d : bot.decisions()) EXPECT_EQ(d.order.side, Side::Sell);
+  EXPECT_LT(bot.ledger().position, 0);
+  EXPECT_GE(bot.ledger().position, -30);
+}
+
+TEST(Momentum, FlatMarketNeverTrades) {
+  Trend trend{.steps = 1};
+  LatencySim sim(SimConfig{}, trend.links());
+  MomentumBot bot(bot_config());
+  sim.attach(1, bot);
+  trend.script(sim);
+  sim.run(5'000'000);
+  EXPECT_TRUE(bot.decisions().empty());
+  EXPECT_EQ(bot.ledger().position, 0);
+}
+
+TEST(Momentum, ThinkTimeDelaysTheSendNotTheDecision) {
+  Trend trend;
+  auto config = bot_config();
+  config.think = 7000;
+  LatencySim sim(SimConfig{}, trend.links());
+  MomentumBot bot(config);
+  sim.attach(1, bot);
+  trend.script(sim);
+  sim.run();
+  ASSERT_FALSE(bot.decisions().empty());
+  for (const auto& d : bot.decisions()) EXPECT_EQ(d.sent, d.decided + 7000);
+}
+
+TEST(Momentum, CooldownSpacesOrders) {
+  Trend trend{.steps = 30};
+  auto config = bot_config();
+  config.max_position = 1000;
+  LatencySim sim(SimConfig{}, trend.links());
+  MomentumBot bot(config);
+  sim.attach(1, bot);
+  trend.script(sim);
+  sim.run();
+  ASSERT_GE(bot.decisions().size(), 5U);
+  for (std::size_t i = 1; i < bot.decisions().size(); ++i)
+    EXPECT_GE(bot.decisions()[i].decided - bot.decisions()[i - 1].decided, config.cooldown);
+}
+
+TEST(Momentum, PollingStopsSoAnUnboundedRunEnds) {
+  Trend trend;
+  LatencySim sim(SimConfig{}, trend.links());
+  MomentumBot bot(bot_config());
+  sim.attach(1, bot);
+  trend.script(sim);
+  const auto end = sim.run();
+  EXPECT_LE(end, bot_config().stop + 1'000'000);
+  EXPECT_FALSE(sim.step());
+}
+
+TEST(Momentum, RejectsInvalidConfiguration) {
+  auto c = bot_config();
+  c.tif = TimeInForce::GTC;
+  EXPECT_THROW(MomentumBot{c}, std::invalid_argument);
+  c = bot_config();
+  c.max_position = c.clip - 1;
+  EXPECT_THROW(MomentumBot{c}, std::invalid_argument);
+  c = bot_config();
+  c.lookback = 0;
+  EXPECT_THROW(MomentumBot{c}, std::invalid_argument);
 }
 
 }  // namespace
