@@ -150,7 +150,8 @@ if(OME_BUILD_BENCH)
   target_link_libraries(ome_bench_simtime PRIVATE ome_simtime benchmark::benchmark_main)
 endif()
 if(BUILD_TESTING)
-  ome_tests(simtime tests/unit/simtime.cpp tests/unit/latency_sim.cpp)
+  ome_tests(simtime tests/unit/simtime.cpp tests/unit/latency_sim.cpp
+            tests/unit/momentum.cpp)
   # Same stream and seed twice must print the same fingerprint.
   add_test(NAME latency_sim_cli COMMAND sh -c
     "$<TARGET_FILE:ome_replay> --generate sim_flow.bin 5000 42 >/dev/null && \
