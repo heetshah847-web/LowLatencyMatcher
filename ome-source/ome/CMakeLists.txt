@@ -310,3 +310,31 @@ if(BUILD_TESTING)
   add_test(NAME market_maker_usage COMMAND ome_market_maker run --limit 0)
   set_tests_properties(market_maker_usage PROPERTIES WILL_FAIL TRUE)
 endif()
+
+# P42 latency simulator: deterministic discrete-event timing around the engine.
+add_library(ome_simtime INTERFACE)
+target_link_libraries(ome_simtime INTERFACE ome_core)
+add_executable(ome_latency_sim apps/latency_sim.cpp)
+target_link_libraries(ome_latency_sim PRIVATE ome_simtime)
+add_executable(ome_momentum apps/momentum.cpp)
+target_link_libraries(ome_momentum PRIVATE ome_simtime)
+if(OME_BUILD_BENCH)
+  add_executable(ome_bench_simtime bench/latency_sim.cpp)
+  target_include_directories(ome_bench_simtime PRIVATE .)
+  target_link_libraries(ome_bench_simtime PRIVATE ome_simtime benchmark::benchmark_main)
+endif()
+if(BUILD_TESTING)
+  ome_tests(simtime tests/unit/simtime.cpp tests/unit/latency_sim.cpp
+            tests/unit/momentum.cpp)
+  # Same stream and seed twice must print the same fingerprint.
+  add_test(NAME latency_sim_cli COMMAND sh -c
+    "$<TARGET_FILE:ome_replay> --generate sim_flow.bin 5000 42 >/dev/null && \
+     a=$($<TARGET_FILE:ome_latency_sim> sim_flow.bin --entry 3000:2000 --slow 20000:90000:4000:15000:300 | grep -o 'fingerprint=[0-9a-f]*') && \
+     b=$($<TARGET_FILE:ome_latency_sim> sim_flow.bin --entry 3000:2000 --slow 20000:90000:4000:15000:300 | grep -o 'fingerprint=[0-9a-f]*') && \
+     test -n \"$a\" && test \"$a\" = \"$b\"")
+  # P40: the same seeds must reproduce the bot's run exactly.
+  add_test(NAME momentum_cli COMMAND sh -c
+    "a=$($<TARGET_FILE:ome_momentum> --duration 30000000 --decisions) && \
+     b=$($<TARGET_FILE:ome_momentum> --duration 30000000 --decisions) && \
+     echo \"$a\" | grep -q '^decisions=[1-9]' && test \"$a\" = \"$b\"")
+endif()
