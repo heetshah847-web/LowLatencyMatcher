@@ -22,7 +22,8 @@ TEST(Codec, EveryMessage) {
                             Stp::CancelNewest, 300},
                    120},
       SetPhase{5, Phase::Continuous, 1234},
-      PhaseChanged{5, Phase::Continuous, 1234, 1ULL << 33, -77}};
+      PhaseChanged{5, Phase::Continuous, 1234, 1ULL << 33, -77},
+      Position{8, 3, -(1LL << 40)}};
   for (std::size_t i = 0; i < examples.size(); ++i) {
     Frame original{0x0102030405060708ULL, examples[i]};
     auto bytes = encode(original);
@@ -51,6 +52,13 @@ TEST(Codec, RejectMalformed) {
     bytes[index] = std::byte{255};
     EXPECT_FALSE(decode(bytes));
   }
+}
+TEST(Codec, RiskReasonIsTheLastValidReason) {
+  auto bytes = encode({1, Rejected{4, 2, Reason::Risk}});
+  EXPECT_TRUE(decode(bytes));
+  // Header (12) + id (8) + symbol (4).
+  bytes[24] = std::byte{static_cast<unsigned char>(Reason::Risk) + 1};
+  EXPECT_FALSE(decode(bytes));
 }
 TEST(Codec, RejectsAnUnknownPhase) {
   auto request = encode({1, SetPhase{1, Phase::Auction, 0}});

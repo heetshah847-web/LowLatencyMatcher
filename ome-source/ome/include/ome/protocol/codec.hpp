@@ -22,11 +22,12 @@ struct Heartbeat {
 
 // The variant order is the wire type number minus one. Append new types at the end.
 // RestingOrder (12) appears only in snapshot files, never on a client session.
-// SetPhase (13) is a request; PhaseChanged (14) its event.
+// SetPhase (13) is a request; PhaseChanged (14) its event. Position (15)
+// appears only in snapshot files.
 using Message =
     std::variant<Login, NewOrder, CancelOrder, ModifyOrder, Accepted, Fill, Rejected,
                  Heartbeat, Cancelled, Modified, BookUpdate, RestingOrder, SetPhase,
-                 PhaseChanged>;
+                 PhaseChanged, Position>;
 struct Frame {
   std::uint64_t seq;
   Message message;
@@ -102,10 +103,10 @@ bool body(Codec& codec, T& m) {
     fields(m.maker, m.taker, m.symbol, m.price, m.qty);
   else if constexpr (std::same_as<T, Rejected>) {
     fields(m.id, m.symbol, m.reason);
-    return m.reason <= Reason::Phase;
+    return m.reason <= Reason::Risk;
   } else if constexpr (std::same_as<T, Cancelled>) {
     fields(m.id, m.symbol, m.qty, m.reason);
-    return m.reason <= Reason::Phase;
+    return m.reason <= Reason::Risk;
   } else if constexpr (std::same_as<T, Modified>)
     fields(m.id, m.symbol, m.price, m.qty);
   else if constexpr (std::same_as<T, BookUpdate>) {
@@ -117,6 +118,8 @@ bool body(Codec& codec, T& m) {
   } else if constexpr (std::same_as<T, PhaseChanged>) {
     fields(m.symbol, m.phase, m.price, m.volume, m.imbalance);
     return m.phase <= Phase::Auction;
+  } else if constexpr (std::same_as<T, Position>) {
+    fields(m.account, m.symbol, m.qty);
   } else
     static_assert(std::same_as<T, Heartbeat>);
   return true;
