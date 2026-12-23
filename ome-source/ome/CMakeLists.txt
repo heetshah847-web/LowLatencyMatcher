@@ -50,6 +50,8 @@ add_library(ome_core INTERFACE)
 target_link_libraries(ome_core INTERFACE ome_contracts ome_infra)
 add_library(ome_sim INTERFACE)
 target_link_libraries(ome_sim INTERFACE ome_core)
+add_library(ome_md INTERFACE)
+target_link_libraries(ome_md INTERFACE ome_sim)
 add_library(ome_verify INTERFACE)
 target_link_libraries(ome_verify INTERFACE ome_core ome_sim)
 target_include_directories(ome_verify INTERFACE .)
@@ -69,6 +71,7 @@ if(BUILD_TESTING)
   ome_tests(sim tests/unit/sim_random.cpp tests/unit/sim_scenario.cpp
             tests/unit/sim_generator.cpp tests/unit/sim_stats.cpp
             tests/unit/sim_replay.cpp)
+  ome_tests(md tests/unit/md_feed.cpp)
   ome_tests(infra tests/unit/infra.cpp tests/stress/infra_spsc.cpp tests/unit/infra_persist.cpp
             tests/unit/hash_maps.cpp)
 endif()
