@@ -1,0 +1,19 @@
+P15 auction benchmark: 2N crossing GTC limits (bids 100-131, asks 90-121) matched on arrival or entered in a call phase and uncrossed at reference 110; time per order. BM_Indicative: one indicative() query on that crossed call book. GCC 13.3 -O3, Ryzen AI 9 HX 375, WSL2, other builds running concurrently. 5 repetitions, medians.
+BM_EnterContinuous/64_median         29.8 ns         27.3 ns            5 events=367 fills=84
+BM_EnterContinuous/64_stddev         2.23 ns         1.92 ns            5 events=0 fills=0
+BM_EnterContinuous/512_median        31.8 ns         28.9 ns            5 events=2.976k fills=693
+BM_EnterContinuous/512_stddev        2.31 ns         2.17 ns            5 events=0 fills=0
+BM_EnterContinuous/4096_median       39.3 ns         36.2 ns            5 events=23.708k fills=5.498k
+BM_EnterContinuous/4096_stddev       3.87 ns         3.55 ns            5 events=0 fills=0
+BM_EnterAuction/64_median            55.3 ns         51.0 ns            5 events=477 fills=73
+BM_EnterAuction/64_stddev            3.47 ns         3.19 ns            5 events=0 fills=0
+BM_EnterAuction/512_median           40.0 ns         37.1 ns            5 events=3.748k fills=566
+BM_EnterAuction/512_stddev           2.57 ns         2.39 ns            5 events=0 fills=0
+BM_EnterAuction/4096_median          56.8 ns         52.5 ns            5 events=30.222k fills=4.612k
+BM_EnterAuction/4096_stddev          5.35 ns         4.90 ns            5 events=0 fills=0
+BM_Indicative/64_median              2299 ns         2124 ns            5
+BM_Indicative/64_stddev               105 ns         86.2 ns            5
+BM_Indicative/512_median             4590 ns         4173 ns            5
+BM_Indicative/512_stddev              439 ns          399 ns            5
+BM_Indicative/4096_median           47065 ns        42784 ns            5
+BM_Indicative/4096_stddev            2632 ns         2113 ns            5

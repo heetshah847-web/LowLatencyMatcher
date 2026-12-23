@@ -87,3 +87,59 @@ void BM_ShareProRata(benchmark::State& state) { share(state, {Allocation::Kind::
 BENCHMARK(BM_ShareFifo)->Arg(4)->Arg(16)->Arg(64);
 BENCHMARK(BM_ShareProRata)->Arg(4)->Arg(16)->Arg(64);
 }  // namespace
+
+// P15: the same 2N crossing limit orders (bids 100-131, asks 90-121) either
+// match on arrival or rest in a call phase and uncross at one price. Time is
+// per order entered; the auction variant includes its uncross.
+NewOrder crossing(OrderId id, Quantity n) {
+  const auto i = static_cast<Price>((id - 1) % n);
+  if (id <= n)
+    return {id, 1, Side::Buy, OrderType::Limit, TimeInForce::GTC, 100 + i % 32,
+            static_cast<Quantity>(1 + i % 7)};
+  return {id, 1, Side::Sell, OrderType::Limit, TimeInForce::GTC, 90 + (i * 7) % 32,
+          static_cast<Quantity>(1 + (i * 3) % 5)};
+}
+void clear(Workload& w) {
+  for (const auto& r : w.engine.snapshot()) w.run(CancelOrder{r.order.id, 1});
+}
+void call(benchmark::State& state, bool auction) {
+  Workload w;
+  const auto n = static_cast<Quantity>(state.range(0));
+  auto once = [&](auto&& each) {
+    if (auction) each(SetPhase{1, Phase::Auction, 0});
+    for (OrderId id = 1; id <= 2 * n; ++id) each(crossing(id, n));
+    if (auction) each(SetPhase{1, Phase::Continuous, 110});
+  };
+  // Untimed pass: how many fills and events one batch produces.
+  double fills = 0, events = 0;
+  once([&](const Request& r) {
+    w.run(r);
+    for (const auto& e : w.sink.events) fills += std::holds_alternative<Fill>(e);
+    events += static_cast<double>(w.sink.events.size());
+  });
+  clear(w);
+  state.counters["fills"] = fills;
+  state.counters["events"] = events;
+  while (state.KeepRunningBatch(2 * n)) {
+    once([&](const Request& r) { w.run(r); });
+    benchmark::ClobberMemory();
+    state.PauseTiming();
+    clear(w);
+    state.ResumeTiming();
+  }
+}
+void BM_EnterContinuous(benchmark::State& state) { call(state, false); }
+void BM_EnterAuction(benchmark::State& state) { call(state, true); }
+BENCHMARK(BM_EnterContinuous)->Arg(64)->Arg(512)->Arg(4096);
+BENCHMARK(BM_EnterAuction)->Arg(64)->Arg(512)->Arg(4096);
+
+// The indicative price on a crossed call book of 2N orders, which a venue
+// publishes repeatedly during the call. Time is per query.
+void BM_Indicative(benchmark::State& state) {
+  Workload w;
+  const auto n = static_cast<Quantity>(state.range(0));
+  w.run(SetPhase{1, Phase::Auction, 0});
+  for (OrderId id = 1; id <= 2 * n; ++id) w.run(crossing(id, n));
+  for (auto _ : state) benchmark::DoNotOptimize(w.engine.indicative(1, 110));
+}
+BENCHMARK(BM_Indicative)->Arg(64)->Arg(512)->Arg(4096);
