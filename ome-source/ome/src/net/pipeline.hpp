@@ -14,6 +14,7 @@
 #include "ome/persist/journal.hpp"
 #include "ome/persist/snapshot.hpp"
 #include "ome/protocol/codec.hpp"
+#include "ome/risk/risk_book.hpp"
 
 namespace ome::net {
 constexpr std::size_t kBatch = 64;
@@ -23,11 +24,13 @@ struct Job {
   std::size_t shard{};
   std::vector<Event> events;
   std::vector<Bytes> output;
+  risk::Hold hold;
   void reset(std::uint64_t n, const Request& r) {
     seq = n;
     request = r;
     events.clear();
     output.clear();
+    hold = {};
   }
 };
 struct Sink {
@@ -103,8 +106,10 @@ class Pipeline {
 
  public:
   Pipeline(unsigned count, const std::filesystem::path& path,
-           const std::array<Allocation, kMaxSymbol>& allocation = {})
+           const std::array<Allocation, kMaxSymbol>& allocation = {},
+           const RiskLimits& limits = {})
       : journal_(path), snapshot_(path.string() + ".snapshot") {
+    risk_.set_limits(limits);
     if (count == 0 || count > kMaxSymbol) throw std::invalid_argument("invalid shard count");
     for (unsigned i = 0; i < count; ++i) {
       shards_.push_back(std::make_unique<Shard>());
@@ -173,6 +178,18 @@ class Pipeline {
               (add->type == OrderType::Market || (add->price > 0 && add->price <= kMaxPrice)))
             job.events.emplace_back(Rejected{add->id, add->symbol, Reason::Duplicate});
         }
+        // Pre-trade risk runs here, on the one gateway thread, so a batch
+        // split across shards cannot exceed an account's limits.
+        if (job.events.empty()) {
+          if (auto why = risk_.check(job.request, job.hold)) {
+            std::visit(
+                [&](const auto& r) {
+                  if constexpr (requires { r.id; })
+                    job.events.emplace_back(Rejected{r.id, r.symbol, *why});
+                },
+                job.request);
+          }
+        }
         ++n;
       }
       Batch batch{jobs.first(n), {}};
@@ -207,6 +224,8 @@ class Pipeline {
     for (auto& shard : shards_)
       for (auto order : shard->engine.snapshot())
         records.push_back(encode({records.size() + 1, order}));
+    for (const auto& position : risk_.positions())
+      records.push_back(encode({records.size() + 1, position}));
     save_snapshot(snapshot_, journal_.size(), records);
   }
 
@@ -223,6 +242,7 @@ class Pipeline {
     return false;
   }
   void track(const Job& job, std::uint64_t session) {
+    risk_.settle(job.request, job.hold, job.events);
     for (const auto& event : job.events) {
       if (auto* e = std::get_if<Accepted>(&event)) {
         const auto& order = std::get<NewOrder>(job.request);
@@ -246,8 +266,9 @@ class Pipeline {
     std::uint64_t expected_seq = 0;
     // Snapshots hold RestingOrder records, which keep an iceberg's visible and
     // hidden quantities, after a SetPhase record for each symbol in a call
-    // phase. Snapshots written before icebergs hold NewOrder records, which
-    // replay as ordinary requests.
+    // phase, and Position records carry each account's net units. Snapshots
+    // written before icebergs hold NewOrder records, which replay as ordinary
+    // requests.
     auto apply = [&](const Bytes& bytes, bool snapshot) {
       auto frame = decode(bytes);
       if (!frame || frame->seq != ++expected_seq)
@@ -259,6 +280,11 @@ class Pipeline {
         if (!shards_[route(order.symbol)]->engine.restore(*resting))
           throw std::runtime_error("inconsistent recovery record");
         owners_[order.id] = {0, order.symbol, order.account, order.qty};
+        if (!risk_.restore(order)) throw std::runtime_error("inconsistent recovery record");
+        return;
+      }
+      if (const auto* position = std::get_if<Position>(&frame->message); position && snapshot) {
+        risk_.restore(*position);
         return;
       }
       const auto* phase = std::get_if<SetPhase>(&frame->message);
@@ -269,6 +295,7 @@ class Pipeline {
       job.reset(frame->seq, *request_of(*frame));
       if (auto* add = std::get_if<NewOrder>(&job.request); add && owners_.contains(add->id))
         throw std::runtime_error("duplicate recovery id");
+      risk_.admit(job.request, job.hold);
       auto& shard = *shards_[route(job.request)];
       shard.sink.events = &job.events;
       shard.engine.process(job.request);
@@ -286,6 +313,7 @@ class Pipeline {
   }
   std::vector<std::unique_ptr<Shard>> shards_;
   std::unordered_map<OrderId, Owner> owners_;
+  risk::RiskBook risk_;
   Journal<Bytes> journal_;
   std::filesystem::path snapshot_;
   Mailbox to_journal_, to_publish_;

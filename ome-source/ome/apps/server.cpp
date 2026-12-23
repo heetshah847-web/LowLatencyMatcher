@@ -38,18 +38,45 @@ void parse_allocation(const std::string& spec, ome::ServerConfig& config) {
     config.allocation[symbol - 1] = policy;
   }
 }
+
+// "qty=100,notional=50000,open=200000,position=1000" -> limits for every
+// account. Omitted fields stay unlimited.
+void parse_risk(const std::string& spec, ome::ServerConfig& config) {
+  std::istringstream items(spec);
+  for (std::string item; std::getline(items, item, ',');) {
+    const auto equals = item.find('=');
+    if (equals == std::string::npos) throw std::invalid_argument("risk: expected NAME=VALUE");
+    const auto name = item.substr(0, equals);
+    const auto value = std::stoull(item.substr(equals + 1));
+    auto& r = config.risk;
+    if (name == "qty") {
+      if (value > UINT32_MAX) throw std::invalid_argument("risk: qty above 2^32-1");
+      r.max_order_qty = static_cast<ome::Quantity>(value);
+    } else if (name == "notional") {
+      r.max_order_notional = value;
+    } else if (name == "open") {
+      r.max_open_notional = value;
+    } else if (name == "position") {
+      r.max_position = value;
+    } else {
+      throw std::invalid_argument("risk: use qty, notional, open or position");
+    }
+  }
+}
 }  // namespace
 int main(int argc, char** argv) try {
   ome::ServerConfig config;
   auto port = argc > 1 ? std::stoi(argv[1]) : 9000;
   auto shards = argc > 2 ? std::stoi(argv[2]) : 1;
   if (port < 0 || port > 65535 || shards < 1 || shards > static_cast<int>(ome::kMaxSymbol) ||
-      argc > 5)
-    throw std::invalid_argument("usage: ome_server [port] [shards] [journal] [allocation]");
+      argc > 6)
+    throw std::invalid_argument(
+        "usage: ome_server [port] [shards] [journal] [allocation] [risk]");
   config.port = port;
   config.shards = shards;
   if (argc > 3) config.journal = argv[3];
   if (argc > 4) parse_allocation(argv[4], config);
+  if (argc > 5) parse_risk(argv[5], config);
   std::signal(SIGINT, request_stop);
   std::signal(SIGTERM, request_stop);
   ome::run_server(config, stop);
