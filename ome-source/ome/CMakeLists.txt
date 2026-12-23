@@ -82,12 +82,14 @@ target_include_directories(ome_infra INTERFACE include)
 target_link_libraries(ome_infra INTERFACE Threads::Threads)
 add_library(ome_core INTERFACE)
 target_link_libraries(ome_core INTERFACE ome_contracts ome_infra)
-add_library(ome_verify INTERFACE)
-target_link_libraries(ome_verify INTERFACE ome_core)
-target_include_directories(ome_verify INTERFACE .)
-# Simulated traders (P39). Header-only; drives the engine in process.
 add_library(ome_sim INTERFACE)
 target_link_libraries(ome_sim INTERFACE ome_core)
+add_library(ome_md INTERFACE)
+target_link_libraries(ome_md INTERFACE ome_sim)
+add_library(ome_verify INTERFACE)
+target_link_libraries(ome_verify INTERFACE ome_core ome_sim)
+target_include_directories(ome_verify INTERFACE .)
+# Simulated traders (P39). Header-only; drives the engine in process.
 add_compile_options(-Wall -Wextra -Wpedantic)
 
 if(BUILD_TESTING)
@@ -100,14 +102,18 @@ if(BUILD_TESTING)
   ome_tests(core tests/unit/core.cpp tests/unit/book_view.cpp tests/unit/recovery.cpp
             tests/unit/iceberg.cpp tests/unit/allocation.cpp
             tests/unit/auction.cpp tests/unit/risk.cpp tests/unit/state_digest.cpp)
-  ome_tests(verify tests/reference/verify.cpp tests/reference/state_digest_verify.cpp)
+  ome_tests(verify tests/reference/verify.cpp tests/reference/state_digest_verify.cpp
+            tests/reference/sim_flow.cpp)
+  ome_tests(md tests/unit/md_feed.cpp tests/unit/md_depth.cpp
+            tests/unit/md_subscriber.cpp tests/unit/md_channel.cpp)
   ome_tests(infra tests/unit/infra.cpp tests/stress/infra_spsc.cpp tests/unit/infra_persist.cpp
             tests/unit/hash_maps.cpp tests/unit/state_log.cpp)
   target_sources(ome_infra_tests PRIVATE tests/unit/wait.cpp)
   ome_tests(sim tests/unit/sim_ledger.cpp tests/unit/sim_market_view.cpp
             tests/unit/sim_quote.cpp tests/unit/sim_market_maker.cpp
             tests/unit/sim_flow.cpp tests/unit/sim_simulation.cpp tests/unit/sim_maker_replay.cpp
-            tests/unit/sim_report.cpp)
+            tests/unit/sim_report.cpp tests/unit/sim_random.cpp tests/unit/sim_scenario.cpp
+            tests/unit/sim_generator.cpp tests/unit/sim_stats.cpp tests/unit/sim_replay.cpp)
 endif()
 if(OME_FUZZ)
   if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
@@ -125,6 +131,13 @@ add_executable(ome_replay apps/replay.cpp)
 target_link_libraries(ome_replay PRIVATE ome_verify)
 add_executable(ome_replica apps/replica.cpp)
 target_link_libraries(ome_replica PRIVATE ome_core)
+# Target name differs from the ome_sim library; the binary is still ome_sim.
+add_executable(ome_sim_app apps/sim.cpp)
+target_link_libraries(ome_sim_app PRIVATE ome_sim)
+set_target_properties(ome_sim_app PROPERTIES OUTPUT_NAME ome_sim)
+add_executable(ome_md_app apps/md.cpp)
+target_link_libraries(ome_md_app PRIVATE ome_md)
+set_target_properties(ome_md_app PROPERTIES OUTPUT_NAME ome_md)
 if(OME_BUILD_BENCH)
   add_executable(ome_bench_compare bench/compare.cpp)
   foreach(suffix "" "_baseline")
@@ -137,6 +150,9 @@ if(OME_BUILD_BENCH)
   target_compile_definitions(ome_bench_baseline PRIVATE OME_BASELINE)
   add_executable(ome_market_maker_bench bench/market_maker.cpp)
   target_link_libraries(ome_market_maker_bench PRIVATE ome_sim benchmark::benchmark_main)
+  add_executable(ome_sim_latency bench/sim_latency.cpp)
+  target_include_directories(ome_sim_latency PRIVATE .)
+  target_link_libraries(ome_sim_latency PRIVATE ome_sim)
   add_executable(ome_hash_lab bench/hash_lab.cpp)
   target_link_libraries(ome_hash_lab PRIVATE ome_verify)
   add_executable(ome_false_sharing bench/false_sharing.cpp)

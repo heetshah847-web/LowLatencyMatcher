@@ -1,0 +1,114 @@
+P38 engine latency per scenario. GCC 13.3 -O3, Ryzen AI 9 HX 375, WSL2, pinned to CPU 0.
+Machine shared with other build jobs: load average before: 7.37 7.97 5.96 2/477 88545. Treat p99.9 and max as noise.
+--- run 1
+clock=RDTSCP pinned=1 requests per scenario=1000000, 4 symbols, seed 42
+calm: 5577477 requests/s, 0.29 fills/request, 523 resting on 111 levels at the end
+  kind         count     p50     p99   p99.9       max  (ns)
+  all        1000000      65     364    2176    360057
+  add         550086      65     300    2032    360057
+  cancel      300039      65     300     976    211927
+  modify       99820      97     388    3200    137529
+  sweep        50055     130     760   35328    175821
+bursty: 7004370 requests/s, 0.29 fills/request, 523 resting on 111 levels at the end
+  kind         count     p50     p99   p99.9       max  (ns)
+  all        1000000      54     216     528    390533
+  add         550086      54     184     420    390533
+  cancel      300039      54     162     452    148201
+  modify       99820      86     248     776    139117
+  sweep        50055      97     408    1648    385625
+concentrated: 4855277 requests/s, 0.28 fills/request, 81 resting on 29 levels at the end
+  kind         count     p50     p99   p99.9       max  (ns)
+  all        1000000      65     268     976    822692
+  add         550086      54     248     616    406483
+  cancel      300039      54     194     496    822692
+  modify       99820      97     324   45568    236279
+  sweep        50055     108     508   55296    584383
+wide: 3560332 requests/s, 0.25 fills/request, 19952 resting on 1870 levels at the end
+  kind         count     p50     p99   p99.9       max  (ns)
+  all        1000000     119     688    3072    678754
+  add         535075      97     408     816    678754
+  cancel      315117     130     616   17920    229193
+  modify       99840     204     720   22272    101137
+  sweep        49968     256    1920   57344    211294
+sweepy: 4952822 requests/s, 0.43 fills/request, 20 resting on 15 levels at the end
+  kind         count     p50     p99   p99.9       max  (ns)
+  all        1000000      76     376     720    392172
+  add         549639      76     364     624    392172
+  cancel      149815      65     216     464    180289
+  modify      100151      97     324     720    292373
+  sweep       200395     119     472    1600    359207
+--- run 2
+clock=RDTSCP pinned=1 requests per scenario=1000000, 4 symbols, seed 42
+calm: 4882926 requests/s, 0.29 fills/request, 523 resting on 111 levels at the end
+  kind         count     p50     p99   p99.9       max  (ns)
+  all        1000000      76     408     864    655611
+  add         550086      76     356     624    294292
+  cancel      300039      76     312     600    104896
+  modify       99820     108     388     752    106464
+  sweep        50055     184     784   26112    655611
+bursty: 3949984 requests/s, 0.29 fills/request, 523 resting on 111 levels at the end
+  kind         count     p50     p99   p99.9       max  (ns)
+  all        1000000      87     452   16256    546037
+  add         550086      76     376    1744    241691
+  cancel      300039      76     368    1168    546037
+  modify       99820     119     452   26880    280665
+  sweep        50055     194     960   61952    182047
+concentrated: 5417558 requests/s, 0.28 fills/request, 81 resting on 29 levels at the end
+  kind         count     p50     p99   p99.9       max  (ns)
+  all        1000000      76     344     656    332189
+  add         550086      65     324     536    332189
+  cancel      300039      65     216     452    193220
+  modify       99820     108     344    1072    151576
+  sweep        50055     150     560    1744    113331
+wide: 2360779 requests/s, 0.25 fills/request, 19952 resting on 1870 levels at the end
+  kind         count     p50     p99   p99.9       max  (ns)
+  all        1000000     150     752   57344   2975266
+  add         535075      97     464   47616    888176
+  cancel      315117     194     664   66560   2975266
+  modify       99840     238     800   82944    973930
+  sweep        49968     268    2176  108544   1023020
+sweepy: 3629640 requests/s, 0.43 fills/request, 20 resting on 15 levels at the end
+  kind         count     p50     p99   p99.9       max  (ns)
+  all        1000000      76     388   37376    659072
+  add         549639      76     356   22272    428463
+  cancel      149815      65     226    2880    300745
+  modify      100151      97     376   46592    243227
+  sweep       200395     108     508   49152    659072
+--- run 3
+clock=RDTSCP pinned=1 requests per scenario=1000000, 4 symbols, seed 42
+calm: 5720609 requests/s, 0.29 fills/request, 523 resting on 111 levels at the end
+  kind         count     p50     p99   p99.9       max  (ns)
+  all        1000000      65     248     680    337674
+  add         550086      54     204     496    337674
+  cancel      300039      65     194     560    122354
+  modify       99820      97     280   11392    203703
+  sweep        50055     108     484   43008    105436
+bursty: 7213145 requests/s, 0.29 fills/request, 523 resting on 111 levels at the end
+  kind         count     p50     p99   p99.9       max  (ns)
+  all        1000000      54     238     560    220625
+  add         550086      54     204     476    172454
+  cancel      300039      54     194     476    102852
+  modify       99820      87     268     592    220625
+  sweep        50055      97     452    1488     77874
+concentrated: 5774128 requests/s, 0.28 fills/request, 81 resting on 29 levels at the end
+  kind         count     p50     p99   p99.9       max  (ns)
+  all        1000000      65     238     592    353720
+  add         550086      54     216     508    353720
+  cancel      300039      54     162     452    114566
+  modify       99820      97     300    1216    277959
+  sweep        50055     108     420   40960    118451
+wide: 3031917 requests/s, 0.25 fills/request, 19952 resting on 1870 levels at the end
+  kind         count     p50     p99   p99.9       max  (ns)
+  all        1000000     108     568   49152    489962
+  add         535075      97     368   35328    489962
+  cancel      315117     108     508   51200    249272
+  modify       99840     150     616   54272    426354
+  sweep        49968     238    1456   71680    253680
+sweepy: 5503085 requests/s, 0.43 fills/request, 20 resting on 15 levels at the end
+  kind         count     p50     p99   p99.9       max  (ns)
+  all        1000000      76     292     624    249052
+  add         549639      76     248     496    176816
+  cancel      149815      65     216     388    126791
+  modify      100151     108     312     680     99954
+  sweep       200395      97     408     904    249052
+load average after: 7.62 8.00 6.00 6/496 88762
