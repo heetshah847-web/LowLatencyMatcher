@@ -179,3 +179,15 @@ One pipelined loopback client submitted 20,000 generated commands at 10,000 requ
 | [Two shards](bench/results/p10_2_shards.txt) | 9,995 | 0.87 ms | 7.80 ms | 1.49 ms | 31.46 ms |
 
 The two-shard run had a higher client p99. This local run establishes a tested operating point with durable writes. It does not establish maximum throughput, linear scaling, or a production latency guarantee.
+
+## Latency simulation
+
+`ome_latency_sim FILE [options]` runs a request stream through the engine behind simulated links (P42). Each participant has an order-entry link, a private response link and a public market-data feed. The matcher is a single-server queue with a sampled service time. Links can add jitter, rare spikes, scheduled bursts and a shared slowdown regime that slows every link at once. Everything uses integer simulated time and a portable seeded RNG, so a seed and a stream always give the same timeline, fills and printed `fingerprint`.
+
+```sh
+build/ome_replay --generate p42.bin 200000 42
+build/ome_latency_sim p42.bin --rate 400000 --match 500:200 --per-event 50 --entry 5000:1000
+build/ome_latency_sim --help
+```
+
+The output reports per-stage percentiles: entry, queue, service, response, feed and the sender's observed ack time. In process, `ome::simtime::LatencySim` accepts scripted sends or `Agent` callbacks that see only their own deliveries and timers. See the [P42 notes](docs/experiments/P42-latency-simulator.md) for the tie rules and two experiments: matcher saturation, and correlated versus independent slowdowns.
