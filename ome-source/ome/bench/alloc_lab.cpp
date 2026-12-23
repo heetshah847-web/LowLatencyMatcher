@@ -122,7 +122,9 @@ struct Lab {
 };
 
 // ---------------------------------------------------------------- churn --
-// Fill `live` orders, then replace a seeded random victim `pairs` times.
+// Fill `live` orders, then replace a seeded random victim `pairs` times. Each
+// timed pair reads the victim first, as a cancel does, then destroys it and
+// creates a new order in its place.
 struct ChurnCell {
   double batch_ns = 0;          // untimed median ns per cancel+add pair
   double batch_min = 0;         // fastest round: least disturbed by other load
@@ -190,9 +192,9 @@ ChurnCell churn(const Lab& lab, std::size_t capacity, std::size_t live) {
     std::uint64_t id = live + 1, sum = 0;
     const auto start = lab.timer.read();
     for (auto v : victims) {
+      sum += slots[v]->data.qty;  // a cancel reads the order before unlinking it
       store.destroy(slots[v]);
       slots[v] = store.create(make_order(id++));
-      sum += slots[v]->data.qty;
     }
     const auto elapsed = lab.timer.nanoseconds(lab.timer.read() - start);
     g_sink = g_sink + sum;
@@ -208,9 +210,9 @@ ChurnCell churn(const Lab& lab, std::size_t capacity, std::size_t live) {
   std::uint64_t id = live + 1;
   for (auto v : victims) {
     const auto a = lab.timer.read();
+    g_sink = g_sink + slots[v]->data.qty;
     store.destroy(slots[v]);
     slots[v] = store.create(make_order(id++));
-    g_sink = g_sink + slots[v]->data.qty;
     const auto b = lab.timer.read();
     cell.pair.add(lab.timer.nanoseconds(b - a));
   }
