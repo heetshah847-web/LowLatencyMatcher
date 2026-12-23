@@ -14,6 +14,7 @@
 #include "ome/persist/journal.hpp"
 #include "ome/persist/snapshot.hpp"
 #include "ome/protocol/codec.hpp"
+#include "ome/sched/wait.hpp"
 
 namespace ome::net {
 constexpr std::size_t kBatch = 64;
@@ -44,28 +45,23 @@ struct Shard {
   Sink sink;
   MatchingEngine<Sink> engine{sink};
   SpscQueue<Job*> input{kBatch}, output{kBatch};
+  // How this worker idles, and the writer's waiter that it notifies after
+  // each result. Both are set before the worker starts and outlive it.
+  Waiter* input_wait = nullptr;
+  Waiter* results_wait = nullptr;
   std::jthread worker;
 
   void work(const std::stop_token& stop, unsigned cpu) {
     pin_thread(cpu);
-    unsigned idle = 0;
-    while (!stop.stop_requested()) {
+    std::stop_callback wake(stop, [this] { input_wait->notify(); });
+    for (;;) {
       Job* job = nullptr;
-      if (!input.pop(job)) {
-        // Spin through short gaps, then give the gateway and journal time
-        // on hosts where matching threads share a CPU quota.
-        if (idle < 512) {
-          ++idle;
-          spin_pause();
-        } else {
-          std::this_thread::sleep_for(std::chrono::microseconds(10));
-        }
-        continue;
-      }
-      idle = 0;
+      input_wait->wait([&] { return input.pop(job) || stop.stop_requested(); });
+      if (!job) return;
       sink.events = &job->events;
       if (job->events.empty()) engine.process(job->request);
       while (!output.push(job)) spin_pause();
+      results_wait->notify();
     }
   }
 };
@@ -103,11 +99,14 @@ class Pipeline {
 
  public:
   Pipeline(unsigned count, const std::filesystem::path& path,
-           const std::array<Allocation, kMaxSymbol>& allocation = {})
-      : journal_(path), snapshot_(path.string() + ".snapshot") {
+           const std::array<Allocation, kMaxSymbol>& allocation = {}, WaitPolicy wait = {})
+      : results_wait_(wait), journal_(path), snapshot_(path.string() + ".snapshot") {
     if (count == 0 || count > kMaxSymbol) throw std::invalid_argument("invalid shard count");
     for (unsigned i = 0; i < count; ++i) {
+      input_waits_.push_back(std::make_unique<Waiter>(wait));
       shards_.push_back(std::make_unique<Shard>());
+      shards_.back()->input_wait = input_waits_.back().get();
+      shards_.back()->results_wait = &results_wait_;
       for (Symbol s = 1; s <= kMaxSymbol; ++s)
         if (!shards_.back()->engine.set_allocation(s, allocation[s - 1]))
           throw std::invalid_argument("invalid allocation policy");
@@ -138,7 +137,8 @@ class Pipeline {
       while (auto* batch = to_journal_.take()) {
         for (auto& job : batch->jobs) {
           Job* result = nullptr;
-          while (!shards_[job.shard]->output.pop(result)) spin_pause();
+          auto& output = shards_[job.shard]->output;
+          results_wait_.wait([&] { return output.pop(result); });
           if (result != &job) std::terminate();
         }
         try {
@@ -176,9 +176,13 @@ class Pipeline {
         ++n;
       }
       Batch batch{jobs.first(n), {}};
+      std::uint32_t touched = 0;
       for (auto& job : batch.jobs) {
         while (!shards_[job.shard]->input.push(&job)) spin_pause();
+        touched |= 1U << job.shard;
       }
+      for (std::size_t i = 0; i < shards_.size(); ++i)
+        if (touched & (1U << i)) shards_[i]->input_wait->notify();
       to_journal_.post(&batch);
       batch.done.acquire();
       if (batch.failure) std::rethrow_exception(batch.failure);
@@ -276,6 +280,9 @@ class Pipeline {
     expected_seq = offset;
     journal_.read(offset, [&](const Bytes& bytes) { apply(bytes, false); });
   }
+  // Waiters are declared first so they outlive the threads that use them.
+  Waiter results_wait_;
+  std::vector<std::unique_ptr<Waiter>> input_waits_;
   std::vector<std::unique_ptr<Shard>> shards_;
   std::unordered_map<OrderId, Owner> owners_;
   Journal<Bytes> journal_;
