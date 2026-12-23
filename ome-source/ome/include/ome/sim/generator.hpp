@@ -18,7 +18,10 @@ struct Arrival {
   std::uint64_t time_ns{};
   Request request;
   Kind kind{};
+  Kind drawn{};  // The draw before a fallback (nothing live, or no room left).
   bool burst{};  // Drawn in the burst state.
+  Price mid{};   // The drawn symbol's mid when this arrival was drawn.
+  bool moved{};  // That mid moved one tick on this arrival.
 };
 
 // Deterministic stream of requests for one scenario and seed.
@@ -38,16 +41,23 @@ class Generator {
   Arrival next() {
     advance_clock();
     const auto symbol = static_cast<Symbol>(1 + random_.below(s_.symbols));
-    drift(symbol);
+    const bool moved = drift(symbol);
     const auto roll = random_.below(1'000'000);
-    auto kind = roll < s_.cancel                          ? Kind::Cancel
-                : roll < s_.cancel + s_.modify            ? Kind::Modify
-                : roll < s_.cancel + s_.modify + s_.sweep ? Kind::Sweep
-                                                          : Kind::Add;
+    const auto drawn = roll < s_.cancel                          ? Kind::Cancel
+                       : roll < s_.cancel + s_.modify            ? Kind::Modify
+                       : roll < s_.cancel + s_.modify + s_.sweep ? Kind::Sweep
+                                                                 : Kind::Add;
     // Nothing to touch yet, or no room left: fall back so every draw is used.
+    auto kind = drawn;
     if ((kind == Kind::Cancel || kind == Kind::Modify) && live_.empty()) kind = Kind::Add;
     if (kind == Kind::Add && live_.size() >= s_.max_live) kind = Kind::Cancel;
-    Arrival out{static_cast<std::uint64_t>(clock_ns_), {}, kind, burst_};
+    Arrival out{static_cast<std::uint64_t>(clock_ns_),
+                {},
+                kind,
+                drawn,
+                burst_,
+                mids_[symbol - 1],
+                moved};
     switch (kind) {
       case Kind::Add:
         out.request = add(symbol);
@@ -101,11 +111,12 @@ class Generator {
     clock_ns_ += random_.exponential(burst_ ? s_.burst_gap_ns : s_.calm_gap_ns);
   }
   // The mid stays far enough from both ends that every passive price is valid.
-  void drift(Symbol symbol) {
-    if (!random_.chance(s_.drift)) return;
+  bool drift(Symbol symbol) {
+    if (!random_.chance(s_.drift)) return false;
     auto& mid = mids_[symbol - 1];
     const auto step = random_.below(2) ? 1 : -1;
     mid = std::clamp<Price>(mid + step, 1 + s_.half_spread, kMaxPrice - s_.half_spread);
+    return true;
   }
   Quantity size(double mean) {
     const auto extra = random_.geometric(1.0 / mean);
