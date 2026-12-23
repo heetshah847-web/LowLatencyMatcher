@@ -123,6 +123,14 @@ if(BUILD_TESTING)
   target_link_libraries(ome_net_tests PRIVATE ome::client)
   target_compile_definitions(ome_net_tests PRIVATE OME_SERVER_PATH="$<TARGET_FILE:ome_server>")
   add_dependencies(ome_net_tests ome_server)
+  # P28: wait policies through the pipeline and the server option.
+  add_executable(ome_sched_tests tests/unit/sched_pipeline.cpp)
+  target_include_directories(ome_sched_tests PRIVATE .)
+  target_link_libraries(ome_sched_tests PRIVATE ome_core ome::client GTest::gtest_main)
+  target_compile_definitions(ome_sched_tests PRIVATE OME_SERVER_PATH="$<TARGET_FILE:ome_server>")
+  add_dependencies(ome_sched_tests ome_server)
+  add_test(NAME sched COMMAND ome_sched_tests)
+  set_tests_properties(sched PROPERTIES TIMEOUT 120)
 endif()
 
 # Each public header must provide its own includes.

@@ -5,6 +5,7 @@
 #include <filesystem>
 
 #include "ome/contracts/types.hpp"
+#include "ome/sched/wait.hpp"
 
 namespace ome {
 struct ServerConfig {
@@ -14,6 +15,8 @@ struct ServerConfig {
   // Per-symbol matching policy, index symbol - 1. Keep it unchanged across
   // restarts: the journal records requests, not how they were allocated.
   std::array<Allocation, kMaxSymbol> allocation{};
+  // How idle matching workers and the journal writer wait for work.
+  WaitPolicy wait{};
 };
 void run_server(const ServerConfig& config, const std::atomic_bool& stop);
 }  // namespace ome

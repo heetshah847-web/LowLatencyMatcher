@@ -4,6 +4,7 @@
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <string_view>
 
 #include "ome/contracts/types.hpp"
 
@@ -41,11 +42,25 @@ void parse_allocation(const std::string& spec, ome::ServerConfig& config) {
 }  // namespace
 int main(int argc, char** argv) try {
   ome::ServerConfig config;
+  // --wait=POLICY may appear anywhere; the rest are positional.
+  int kept = 1;
+  for (int i = 1; i < argc; ++i) {
+    std::string_view arg = argv[i];
+    if (!arg.starts_with("--wait=")) {
+      argv[kept++] = argv[i];
+      continue;
+    }
+    auto policy = ome::parse_wait(arg.substr(7));
+    if (!policy)
+      throw std::invalid_argument("wait: use spin, adaptive[:SPINS[:SLEEP_US]] or block[:SPINS]");
+    config.wait = *policy;
+  }
+  argc = kept;
   auto port = argc > 1 ? std::stoi(argv[1]) : 9000;
   auto shards = argc > 2 ? std::stoi(argv[2]) : 1;
   if (port < 0 || port > 65535 || shards < 1 || shards > static_cast<int>(ome::kMaxSymbol) ||
       argc > 5)
-    throw std::invalid_argument("usage: ome_server [port] [shards] [journal] [allocation]");
+    throw std::invalid_argument("usage: ome_server [port] [shards] [journal] [allocation] [--wait=POLICY]");
   config.port = port;
   config.shards = shards;
   if (argc > 3) config.journal = argv[3];
