@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cstdlib>
 #include <optional>
 #include <vector>
 
@@ -8,6 +9,7 @@
 #include "ome/simtime/momentum.hpp"
 #include "ome/simtime/order_tracker.hpp"
 #include "ome/simtime/price_window.hpp"
+#include "ome/simtime/trend_market.hpp"
 #include "ome/simtime/rng.hpp"
 
 namespace ome::simtime {
@@ -528,6 +530,58 @@ TEST(MomentumNoLookahead, SlowerFeedDelaysEveryDecisionByTheSameAmount) {
     EXPECT_EQ(b[i].decided - a[i].decided, 30'000) << i;
     EXPECT_EQ(b[i].move, a[i].move) << i;
   }
+}
+
+TEST(TrendMarket, FairValueIsSeededBoundedAndInterpolated) {
+  FairValue a({.seed = 5}), b({.seed = 5}), c({.seed = 6});
+  bool differs = false;
+  for (Nanos t = 0; t < 200'000'000; t += 333'333) {
+    const auto v = a.value(t);
+    ASSERT_EQ(v, b.value(t));
+    ASSERT_GE(v, 100);
+    ASSERT_LE(v, 60'000);
+    differs |= v != c.value(t);
+  }
+  EXPECT_TRUE(differs);
+  EXPECT_EQ(FairValue({.seed = 9, .start = 777}).value(0), 777);
+  // Within one segment the value moves monotonically with the drift.
+  FairValue f({.seed = 3, .segment_min = 10'000'000, .segment_max = 10'000'000, .change = 50});
+  const auto d = f.drift(1);
+  for (Nanos t = 1; t < 9'999'999; t += 100'000) {
+    if (d > 0) {
+      EXPECT_LE(f.value(t), f.value(t + 100'000));
+    } else if (d < 0) {
+      EXPECT_GE(f.value(t), f.value(t + 100'000));
+    }
+  }
+  EXPECT_THROW(FairValue({.segment_min = 0}), std::invalid_argument);
+}
+
+TEST(TrendMarket, TradesTrackTheFairValue) {
+  FairValue fair({.seed = 2});
+  const Links link{.entry = DelayModel::constant(2000), .response = DelayModel::constant(2000),
+                   .feed = DelayModel::constant(2000)};
+  LatencySim sim(SimConfig{.matching = DelayModel::constant(300)}, {link, link});
+  QuotingAgent maker({.stop = 50'000'000}, fair);
+  NoiseTaker taker({.stop = 50'000'000}, fair);
+  sim.attach(0, maker);
+  sim.attach(1, taker);
+  sim.run();
+  int trades = 0;
+  std::int64_t worst = 0;
+  for (const auto& d : sim.deliveries()) {
+    if (d.participant != 0 || d.route != Route::Public) continue;
+    if (const auto* f = std::get_if<Fill>(&d.event)) {
+      ++trades;
+      worst = std::max<std::int64_t>(worst, std::abs(f->price - fair.value(d.published)));
+    }
+  }
+  EXPECT_GT(trades, 300);
+  // Quotes are at most half_spread + levels ticks out and at most one
+  // refresh (plus link delays) stale; fair value moves slowly.
+  EXPECT_LE(worst, 8);
+  EXPECT_TRUE(sim.engine().valid());
+  EXPECT_GT(maker.ledger().maker_fills, 300U);
 }
 
 }  // namespace
