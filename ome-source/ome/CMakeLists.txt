@@ -128,6 +128,13 @@ if(BUILD_TESTING)
   add_dependencies(ome_net_tests ome_server)
 endif()
 
+# P29 market data: sockets for the feed (UDP) and its recovery service (TCP).
+add_library(ome_md_net src/md/net.cpp)
+target_link_libraries(ome_md_net PUBLIC ome_md Threads::Threads)
+if(BUILD_TESTING)
+  ome_tests(md_net tests/unit/md_net.cpp)
+endif()
+
 # Each public header must provide its own includes.
 option(OME_HEADER_CHECKS "Compile public headers individually" OFF)
 if(OME_HEADER_CHECKS)
