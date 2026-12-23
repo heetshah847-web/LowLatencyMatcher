@@ -152,3 +152,13 @@ add_library(ome_fix_net src/fix/gateway.cpp)
 target_link_libraries(ome_fix_net PUBLIC ome_fix PRIVATE ome::client)
 add_executable(ome_fix_gateway apps/fix_gateway.cpp)
 target_link_libraries(ome_fix_gateway PRIVATE ome_fix_net)
+if(BUILD_TESTING)
+  add_executable(ome_fix_gateway_tests tests/unit/fix_gateway.cpp)
+  target_link_libraries(ome_fix_gateway_tests PRIVATE ome_fix GTest::gtest_main)
+  target_compile_definitions(ome_fix_gateway_tests PRIVATE
+    OME_SERVER_PATH="$<TARGET_FILE:ome_server>"
+    OME_FIX_GATEWAY_PATH="$<TARGET_FILE:ome_fix_gateway>")
+  add_dependencies(ome_fix_gateway_tests ome_server ome_fix_gateway)
+  add_test(NAME fix_gateway COMMAND ome_fix_gateway_tests)
+  set_tests_properties(fix_gateway PROPERTIES TIMEOUT 120)
+endif()
