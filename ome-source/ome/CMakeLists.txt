@@ -94,6 +94,8 @@ if(OME_BUILD_BENCH)
   target_link_libraries(ome_hash_lab PRIVATE ome_verify)
   add_executable(ome_false_sharing bench/false_sharing.cpp)
   target_link_libraries(ome_false_sharing PRIVATE ome_verify)
+  add_executable(ome_branch_lab bench/branch_lab.cpp)
+  target_link_libraries(ome_branch_lab PRIVATE ome_verify)
   target_compile_definitions(ome_latency_baseline PRIVATE OME_BASELINE)
 endif()
 
