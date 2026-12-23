@@ -109,6 +109,29 @@ struct BookUpdate {
 };
 using Event = std::variant<Accepted, Rejected, Fill, Cancelled, Modified, BookUpdate>;
 
+// How a price level shares an aggressive order among its makers. Configured
+// per symbol; it is engine configuration, not book state, so a restarted
+// server must use the same policy to replay its journal identically.
+//   Fifo:    strict time priority.
+//   ProRata: maker i gets floor(Q * visible_i / visible_total). Leftover lots
+//            go one each to makers in time priority.
+//   Split:   the first floor(Q * fifo_percent / 100) units by time priority,
+//            the rest pro-rata over what each maker has left.
+// Q is the quantity the taker executes at that price. Only visible
+// quantity counts. Under ProRata and Split, self-trade prevention acts on the
+// whole level before allocation: CancelOldest removes every own order at that
+// price, CancelNewest stops the taker before it trades at that price.
+struct Allocation {
+  enum class Kind : std::uint8_t { Fifo, ProRata, Split };
+  Kind kind = Kind::Fifo;
+  std::uint8_t fifo_percent = 0;  // Split only, 0-100.
+  bool operator==(const Allocation&) const = default;
+};
+constexpr bool valid_allocation(const Allocation& a) {
+  return a.kind <= Allocation::Kind::Split && a.fifo_percent <= 100 &&
+         (a.kind == Allocation::Kind::Split || a.fifo_percent == 0);
+}
+
 // Recovery state of one resting order: `order.qty` is the total remaining and
 // `shown` the visible part. They differ only for an iceberg whose current
 // slice has been partly filled or whose reserve is still hidden.

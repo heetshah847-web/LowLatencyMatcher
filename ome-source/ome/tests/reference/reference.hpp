@@ -1,7 +1,9 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <vector>
 
@@ -22,6 +24,7 @@ class Book {
     std::visit([this](auto req) { apply(req); }, r);
   }
   [[nodiscard]] const std::vector<RestingOrder>& snapshot() const { return orders_; }
+  void set_allocation(Symbol symbol, Allocation policy) { policies_.at(symbol) = policy; }
 
  private:
   using Iterator = std::vector<RestingOrder>::iterator;
@@ -61,10 +64,94 @@ class Book {
     orders_.erase(it);
     update(old);
   }
+  // After a fill: drop an exhausted maker, refresh an emptied iceberg slice at
+  // the back of the queue, or just report the smaller level.
+  void settle(Iterator it) {
+    if (it->order.qty == 0) {
+      remove(it);
+    } else if (it->shown == 0) {
+      auto next = *it;
+      next.shown = std::min(next.order.display, next.order.qty);
+      orders_.erase(it);
+      orders_.push_back(next);
+      update(next.order);
+    } else {
+      update(it->order);
+    }
+  }
+
+  // Pro-rata or split sharing of one price level. Returns false when
+  // CancelNewest stops the taker. Every quantity is recomputed from the
+  // vector; nothing is shared with the engine's allocation code.
+  bool share(NewOrder& n, Price price) {
+    auto level = [&] {
+      std::vector<OrderId> ids;
+      for (const auto& [o, shown] : orders_)
+        if (o.symbol == n.symbol && o.side != n.side && o.price == price) ids.push_back(o.id);
+      return ids;
+    };
+    if (n.stp != Stp::None) {
+      for (auto id : level()) {
+        auto it = by_id(id);
+        if (it->order.account != n.account) continue;
+        if (n.stp == Stp::CancelNewest) {
+          sink_.on(Cancelled{n.id, n.symbol, n.qty, Reason::SelfTrade});
+          return false;
+        }
+        sink_.on(Cancelled{id, n.symbol, it->order.qty, Reason::SelfTrade});
+        remove(it);
+      }
+    }
+    const auto ids = level();
+    std::vector<std::uint64_t> visible, give(ids.size(), 0);
+    std::uint64_t total = 0;
+    for (auto id : ids) {
+      visible.push_back(by_id(id)->shown);
+      total += visible.back();
+    }
+    const auto policy = policies_.at(n.symbol);
+    const std::uint64_t executed = std::min<std::uint64_t>(n.qty, total);
+    std::uint64_t first = 0;
+    if (policy.kind == Allocation::Kind::Split) first = executed * policy.fifo_percent / 100;
+    for (std::size_t i = 0, left = first; i < ids.size() && left; ++i) {
+      give[i] = std::min<std::uint64_t>(left, visible[i]);
+      left -= give[i];
+    }
+    const auto rest = executed - first;
+    std::uint64_t base = 0, handed = 0;
+    for (std::size_t i = 0; i < ids.size(); ++i) base += visible[i] - give[i];
+    std::vector<std::uint64_t> share(ids.size(), 0);
+    for (std::size_t i = 0; i < ids.size() && rest; ++i) {
+      share[i] = rest * (visible[i] - give[i]) / base;
+      handed += share[i];
+    }
+    for (std::size_t i = 0, extra = rest - handed; i < ids.size() && extra; ++i) {
+      if (give[i] + share[i] < visible[i]) {
+        ++share[i];
+        --extra;
+      }
+    }
+    for (std::size_t i = 0; i < ids.size(); ++i) {
+      const auto qty = static_cast<Quantity>(give[i] + share[i]);
+      if (!qty) continue;
+      auto it = by_id(ids[i]);
+      sink_.on(Fill{ids[i], n.id, n.symbol, price, qty});
+      n.qty -= qty;
+      it->shown -= qty;
+      it->order.qty -= qty;
+      settle(it);
+    }
+    return true;
+  }
+
   void match(NewOrder n) {
     while (n.qty > 0) {
       auto it = maker(n);
       if (it == orders_.end()) break;
+      if (policies_.at(n.symbol).kind != Allocation::Kind::Fifo) {
+        if (!share(n, it->order.price)) return;
+        continue;
+      }
       auto& m = it->order;
       if (m.account == n.account && n.stp != Stp::None) {
         if (n.stp == Stp::CancelNewest) {
@@ -80,18 +167,7 @@ class Book {
       n.qty -= qty;
       it->shown -= qty;
       m.qty -= qty;
-      if (m.qty == 0) {
-        remove(it);
-      } else if (it->shown == 0) {
-        // The visible slice is gone: the next one joins the back of the queue.
-        auto next = *it;
-        next.shown = std::min(next.order.display, next.order.qty);
-        orders_.erase(it);
-        orders_.push_back(next);
-        update(next.order);
-      } else {
-        update(m);
-      }
+      settle(it);
     }
     if (n.qty == 0) return;
     if (n.type == OrderType::Limit && n.tif == TimeInForce::GTC) {
@@ -107,6 +183,7 @@ class Book {
     RecordingSink probe;
     Book copy(probe, capacity_);
     copy.orders_ = orders_;
+    copy.policies_ = policies_;
     copy.match(n);
     Quantity qty = 0;
     for (auto& e : probe.events)
@@ -190,6 +267,7 @@ class Book {
   RecordingSink& sink_;
   std::size_t capacity_;
   std::vector<RestingOrder> orders_;
+  std::array<Allocation, kMaxSymbol + 1> policies_{};
 };
 
 }  // namespace ome::reference
