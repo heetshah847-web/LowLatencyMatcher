@@ -7,6 +7,14 @@
 #include "ome/concurrency/thread_utils.hpp"
 
 namespace ome {
+// Layout only moves the cursors: the packed queue fits in one line, the
+// default keeps the shared fields and each cursor on lines of their own.
+static_assert(sizeof(SpscQueue<int, spsc_layout::Packed>) <= 64);
+static_assert(sizeof(SpscQueue<int, spsc_layout::Line64>) == 3 * 64);
+static_assert(alignof(SpscQueue<int, spsc_layout::Line64>) == 64);
+static_assert(sizeof(SpscQueue<int, spsc_layout::Line128>) == 3 * 128);
+static_assert(sizeof(SpscQueue<int>) == sizeof(SpscQueue<int, spsc_layout::Line64>));
+
 TEST(SpscTest, PublishesWholeMessagesInOrder) {
   struct Message {
     std::uint64_t seq;
