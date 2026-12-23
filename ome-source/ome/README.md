@@ -37,6 +37,7 @@ The buy fills three units at the maker's price of 995. Two units rest at 1000. T
 | `ome_replay --verify STATE_LOG JOURNAL` | Replays a server journal with the log's allocation policies and recomputes every recorded state checksum. Names the first journal record that disagrees. |
 | `ome_replay --state COUNT FILE [ALLOCATION]` | Prints the canonical book state after COUNT requests, one line per order, for diffing two copies. |
 | `ome_replica JOURNAL DIR [--once] [--snapshot-every N]` | A replica engine (P44): tails a server's journal, applies each accepted command in sequence, and checks every state checksum the server recorded. Snapshots into DIR and restarts from that snapshot plus the journal suffix. `--once` catches up and exits. See the [P44 notes](docs/experiments/P44-primary-replica.md). |
+| `ome_market_maker run\|replay\|sweep [options]` | Simulated two-sided market maker against seeded background flow, in process. Prints a per-period P&L table; `--record FILE` saves the request stream for `replay`. Run without arguments for the options. |
 | `ome_loadgen FILE [rate] [port]` | Replays at a target rate in requests/s, with up to 256 outstanding requests. Reports achieved rate, rejects and round-trip percentiles. |
 | `ome_fix_gateway [fix_port] [engine_port] [state_dir] [comp_id]` | FIX 4.4 acceptor in front of a running server. Defaults to 9878, 9000, `fix_state` and `OME`. Prints `FIX_PORT <port>` when ready. Supports Logon, Heartbeat, TestRequest, ResendRequest, SequenceReset, Logout, NewOrderSingle, OrderCancelRequest, OrderCancelReplaceRequest; see [docs/protocols/fix.md](docs/protocols/fix.md) and the [P30 notes](docs/experiments/P30-fix-gateway.md). |
 
@@ -118,6 +119,18 @@ Every frame occupies 64 bytes, little endian. Bytes 0–1 hold length 64, 2–3 
 
 Login starts at sequence 1. Increment once per client frame. Every response echoes the request sequence, ending with a heartbeat. A sequence gap yields a sequence rejection without advancing the expected number. A malformed frame closes the connection. The server supports heartbeat requests but has no idle timeout.
 
+## Simulated trading
+
+`include/ome/sim/` holds a simulated market maker and the background traders it quotes against (P39). Both see the engine only through its events. A step counter and seeded randomness drive the run, so a seed reproduces it exactly.
+
+```sh
+build/ome_market_maker run --periods balanced:1000,selling:1000,buying:1000 --take 40 --bias 90 --limit 50 --record mm.bin
+build/ome_market_maker replay mm.bin
+build/ome_market_maker sweep --take 40 --bias 90 --limit 50
+```
+
+Each table row shows a period's fills, units bought and sold, inventory and its range, spread captured against the mid, fees and mark-to-market P&L. The replay rebuilds the bot's ledger from the recorded stream and the account number alone, and prints the same rows. The bot never holds more than `--limit` units, even if every resting quote fills. See [docs/experiments/P39-market-maker.md](docs/experiments/P39-market-maker.md).
+
 ## Verification
 
 ```sh
@@ -131,7 +144,7 @@ cmake --build build-tsan -j2
 ctest --test-dir build-tsan --output-on-failure
 ```
 
-Use `-DOME_HEADER_CHECKS=ON` to compile public headers independently. Lane targets are `ome_core`, `ome_infra`, `ome_net` and `ome_verify`. Append `_tests` to build each suite. The allocation test is separate because it replaces global allocation operators. It runs in Release and ASan/UBSan builds. TSan covers the SPSC stress test for every cursor layout and concurrent server sessions. Under WSL2, run TSan binaries through `setarch x86_64 -R` if they abort with an unexpected memory mapping. GitHub Actions also checks formatting, production code with clang-tidy, and same-run benchmark changes.
+Use `-DOME_HEADER_CHECKS=ON` to compile public headers independently. Lane targets are `ome_core`, `ome_infra`, `ome_net`, `ome_sim` and `ome_verify`. Append `_tests` to build each suite. The allocation test is separate because it replaces global allocation operators. It runs in Release and ASan/UBSan builds. TSan covers the SPSC stress test for every cursor layout and concurrent server sessions. Under WSL2, run TSan binaries through `setarch x86_64 -R` if they abort with an unexpected memory mapping. GitHub Actions also checks formatting, production code with clang-tidy, and same-run benchmark changes.
 
 ## Performance
 

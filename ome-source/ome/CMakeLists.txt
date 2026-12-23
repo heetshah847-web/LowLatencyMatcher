@@ -85,6 +85,9 @@ target_link_libraries(ome_core INTERFACE ome_contracts ome_infra)
 add_library(ome_verify INTERFACE)
 target_link_libraries(ome_verify INTERFACE ome_core)
 target_include_directories(ome_verify INTERFACE .)
+# Simulated traders (P39). Header-only; drives the engine in process.
+add_library(ome_sim INTERFACE)
+target_link_libraries(ome_sim INTERFACE ome_core)
 add_compile_options(-Wall -Wextra -Wpedantic)
 
 if(BUILD_TESTING)
@@ -101,6 +104,10 @@ if(BUILD_TESTING)
   ome_tests(infra tests/unit/infra.cpp tests/stress/infra_spsc.cpp tests/unit/infra_persist.cpp
             tests/unit/hash_maps.cpp tests/unit/state_log.cpp)
   target_sources(ome_infra_tests PRIVATE tests/unit/wait.cpp)
+  ome_tests(sim tests/unit/sim_ledger.cpp tests/unit/sim_market_view.cpp
+            tests/unit/sim_quote.cpp tests/unit/sim_market_maker.cpp
+            tests/unit/sim_flow.cpp tests/unit/sim_simulation.cpp tests/unit/sim_replay.cpp
+            tests/unit/sim_report.cpp)
 endif()
 if(OME_FUZZ)
   if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
@@ -128,6 +135,8 @@ if(OME_BUILD_BENCH)
     target_link_libraries(ome_latency${suffix} PRIVATE ome_verify)
   endforeach()
   target_compile_definitions(ome_bench_baseline PRIVATE OME_BASELINE)
+  add_executable(ome_market_maker_bench bench/market_maker.cpp)
+  target_link_libraries(ome_market_maker_bench PRIVATE ome_sim benchmark::benchmark_main)
   add_executable(ome_hash_lab bench/hash_lab.cpp)
   target_link_libraries(ome_hash_lab PRIVATE ome_verify)
   add_executable(ome_false_sharing bench/false_sharing.cpp)
@@ -154,6 +163,8 @@ add_executable(ome_server apps/server.cpp)
 target_link_libraries(ome_server PRIVATE ome_net)
 add_executable(ome_client apps/client.cpp)
 target_link_libraries(ome_client PRIVATE ome::client)
+add_executable(ome_market_maker apps/market_maker.cpp)
+target_link_libraries(ome_market_maker PRIVATE ome_sim)
 add_executable(ome_loadgen apps/loadgen.cpp)
 target_include_directories(ome_loadgen PRIVATE .)
 target_link_libraries(ome_loadgen PRIVATE ome::client ome_infra)
@@ -264,4 +275,22 @@ endif()
 if(OME_BUILD_BENCH)
   add_executable(ome_fix_bench bench/fix_codec.cpp)
   target_link_libraries(ome_fix_bench PRIVATE ome_fix benchmark::benchmark_main)
+endif()
+
+if(BUILD_TESTING)
+  # Record a short run with buying and selling periods, then rebuild the
+  # bot's ledger from the recording alone.
+  set(mm_stream ${CMAKE_CURRENT_BINARY_DIR}/market_maker_test.bin)
+  add_test(NAME market_maker_run
+           COMMAND ome_market_maker run --periods balanced:300,buying:300,selling:300
+                   --take 40 --bias 90 --limit 40 --record ${mm_stream})
+  add_test(NAME market_maker_replay COMMAND ome_market_maker replay ${mm_stream})
+  add_test(NAME market_maker_journal COMMAND ome_replay --journal ${mm_stream})
+  set_tests_properties(market_maker_run PROPERTIES FIXTURES_SETUP mm_stream)
+  set_tests_properties(market_maker_replay market_maker_journal PROPERTIES FIXTURES_REQUIRED mm_stream)
+  add_test(NAME market_maker_sweep
+           COMMAND ome_market_maker sweep --periods balanced:200,selling:200
+                   --spreads 1,3 --skews 0,20 --seeds 2)
+  add_test(NAME market_maker_usage COMMAND ome_market_maker run --limit 0)
+  set_tests_properties(market_maker_usage PROPERTIES WILL_FAIL TRUE)
 endif()
