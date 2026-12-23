@@ -455,5 +455,80 @@ TEST(MomentumRejects, DuplicateIdIsRejectedAndTheBotCarriesOn) {
   EXPECT_EQ(bot.orders().live(), 0U);
 }
 
+// Like Trend, but from step `turn` on the sweeps go the other way, so the
+// two markets share a past and differ only in their future.
+void script_turning(LatencySim& sim, const Trend& t, int turn) {
+  OrderId id = 1;
+  for (Price p = 100; p <= 130; ++p)
+    sim.send(0, 0, NewOrder{id++, 1, Side::Sell, OrderType::Limit, TimeInForce::GTC, p, 1000, 9});
+  for (Price p = 70; p <= 99; ++p)
+    sim.send(0, 0, NewOrder{id++, 1, Side::Buy, OrderType::Limit, TimeInForce::GTC, p, 1000, 9});
+  for (int k = 0; k < t.steps; ++k) {
+    const bool up = k < turn;
+    const Price level = up ? 100 + k : 99 - (k - turn);
+    sim.send(0, t.start + k * t.step,
+             NewOrder{id++, 1, up ? Side::Buy : Side::Sell, OrderType::Limit, TimeInForce::IOC,
+                      level, 1000, 9});
+  }
+}
+
+std::vector<Decision> run_bot(int turn, const MomentumConfig& config, const Trend& t) {
+  LatencySim sim(SimConfig{}, t.links());
+  MomentumBot bot(config);
+  sim.attach(1, bot);
+  script_turning(sim, t, turn);
+  sim.run();
+  return bot.decisions();
+}
+
+TEST(MomentumNoLookahead, DecisionsBeforeTheFutureDivergesAreIdentical) {
+  Trend t{.steps = 20};
+  auto config = bot_config();
+  config.max_position = 1000;
+  for (int turn : {4, 7, 12}) {
+    const auto straight = run_bot(t.steps, config, t);
+    const auto turned = run_bot(turn, config, t);
+    // The first differing request is sent at `cut`; the earliest the bot can
+    // hear of it is one feed delay later (the market's own link is instant).
+    const Nanos cut = t.start + turn * t.step;
+    const Nanos horizon = cut + t.feed;
+    std::vector<Decision> a, b;
+    for (const auto& d : straight)
+      if (d.decided < horizon) a.push_back(d);
+    for (const auto& d : turned)
+      if (d.decided < horizon) b.push_back(d);
+    EXPECT_FALSE(a.empty()) << "turn=" << turn;
+    EXPECT_EQ(a, b) << "turn=" << turn;
+    // The futures really differ: after the turn the bot starts selling.
+    EXPECT_NE(straight, turned) << "turn=" << turn;
+    bool sold = false;
+    for (const auto& d : turned) sold |= d.order.side == Side::Sell;
+    EXPECT_TRUE(sold) << "turn=" << turn;
+  }
+}
+
+TEST(MomentumNoLookahead, SlowerFeedDelaysEveryDecisionByTheSameAmount) {
+  // With constant links, adding D to the feed delay shifts each signal by D:
+  // the bot can only act on what it has received. Its orders are FOKs at the
+  // swept price, always rejected, so it never trades and its own prints
+  // cannot feed back into its signal.
+  Trend fast, slow{.feed = 5000 + 30'000};
+  auto config = bot_config();
+  config.tif = TimeInForce::FOK;
+  config.slippage = 0;
+  config.max_position = 1000;
+  config.cooldown = 0;
+  config.poll = 1'000'000'000;  // Only trade prints trigger decisions.
+  config.stop = 0;
+  const auto a = run_bot(fast.steps, config, fast);
+  const auto b = run_bot(slow.steps, config, slow);
+  ASSERT_FALSE(a.empty());
+  ASSERT_EQ(a.size(), b.size());
+  for (std::size_t i = 0; i < a.size(); ++i) {
+    EXPECT_EQ(b[i].decided - a[i].decided, 30'000) << i;
+    EXPECT_EQ(b[i].move, a[i].move) << i;
+  }
+}
+
 }  // namespace
 }  // namespace ome::simtime
