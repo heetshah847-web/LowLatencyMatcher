@@ -1,0 +1,107 @@
+P22 false sharing lab. GCC 13.3 Release -O3, Ryzen AI 9 HX 375 (24 vCPUs), WSL2 6.6.87.2. Other build sessions were compiling on the same host (load average ~5.5), so expect noise: medians over 11 interleaved repetitions, min/max shown.
+
+$ ome_false_sharing 20000000 11 2 4 1024
+P22 false sharing: producer CPU 2, consumer CPU 4, hardware threads 24
+
+# Memory per queue (u64 payload)
+packed    object   48 B  (cursor stride  16 B)  slots 8192 B
+line64    object  192 B  (cursor stride  64 B)  slots 8192 B
+line128   object  384 B  (cursor stride 128 B)  slots 8192 B
+
+# Throughput: 20000000 x u64, capacity 1024, 11 repetitions (Mmsg/s)
+layout      median       min       max
+packed       128.5     115.1     138.9
+line64       230.9     140.5     289.6
+line128      259.4     183.6     292.4
+
+# Handoff latency: ping-pong, 1000000 round trips x 11 repetitions, RDTSCP, timer floor 21 ns (ns)
+layout     rtt p50   p50 min   p50 max   rtt p99     p99.9 one-way p50
+packed         256       236       268      1024     14976         128
+line64         204       192       214       888     13696         102
+line128        192       192       204       864     13568          96
+
+# Control: two private counters, 20000000 increments each (ns/increment)
+apart       median       min       max
+    8 B       1.73      1.60      1.98
+   64 B       0.53      0.41      0.60
+  128 B       0.47      0.36      0.60
+
+$ ome_false_sharing 20000000 11 2 4 64
+P22 false sharing: producer CPU 2, consumer CPU 4, hardware threads 24
+
+# Memory per queue (u64 payload)
+packed    object   48 B  (cursor stride  16 B)  slots 512 B
+line64    object  192 B  (cursor stride  64 B)  slots 512 B
+line128   object  384 B  (cursor stride 128 B)  slots 512 B
+
+# Throughput: 20000000 x u64, capacity 64, 11 repetitions (Mmsg/s)
+layout      median       min       max
+packed        93.2      78.5     108.3
+line64       161.7     107.2     197.6
+line128      179.4     151.0     196.5
+
+# Handoff latency: ping-pong, 1000000 round trips x 11 repetitions, RDTSCP, timer floor 33 ns (ns)
+layout     rtt p50   p50 min   p50 max   rtt p99     p99.9 one-way p50
+packed         252       252       352      1088     16640         126
+line64         208       198       276       952     15360         104
+line128        198       176       308       920     13696          99
+
+# Control: two private counters, 20000000 increments each (ns/increment)
+apart       median       min       max
+    8 B       2.60      1.92      3.24
+   64 B       0.52      0.47      0.63
+  128 B       0.54      0.45      0.59
+
+$ ome_false_sharing 20000000 11 2 3 1024
+P22 false sharing: producer CPU 2, consumer CPU 3, hardware threads 24
+
+# Memory per queue (u64 payload)
+packed    object   48 B  (cursor stride  16 B)  slots 8192 B
+line64    object  192 B  (cursor stride  64 B)  slots 8192 B
+line128   object  384 B  (cursor stride 128 B)  slots 8192 B
+
+# Throughput: 20000000 x u64, capacity 1024, 11 repetitions (Mmsg/s)
+layout      median       min       max
+packed       114.0      97.7     134.6
+line64       219.8     187.0     280.3
+line128      220.7     146.6     279.9
+
+# Handoff latency: ping-pong, 1000000 round trips x 11 repetitions, RDTSCP, timer floor 32 ns (ns)
+layout     rtt p50   p50 min   p50 max   rtt p99     p99.9 one-way p50
+packed         248       226       248      1000     12928         124
+line64         194       172       204       808     12160          97
+line128        194       182       204       776     12288          97
+
+# Control: two private counters, 20000000 increments each (ns/increment)
+apart       median       min       max
+    8 B       2.71      2.36      3.89
+   64 B       0.54      0.46      0.86
+  128 B       0.57      0.40      0.90
+
+$ ome_false_sharing 20000000 11 2 16 1024
+P22 false sharing: producer CPU 2, consumer CPU 16, hardware threads 24
+
+# Memory per queue (u64 payload)
+packed    object   48 B  (cursor stride  16 B)  slots 8192 B
+line64    object  192 B  (cursor stride  64 B)  slots 8192 B
+line128   object  384 B  (cursor stride 128 B)  slots 8192 B
+
+# Throughput: 20000000 x u64, capacity 1024, 11 repetitions (Mmsg/s)
+layout      median       min       max
+packed        99.8      84.3     108.4
+line64       221.5     137.2     293.6
+line128      176.5     122.4     235.3
+
+# Handoff latency: ping-pong, 1000000 round trips x 11 repetitions, RDTSCP, timer floor 33 ns (ns)
+layout     rtt p50   p50 min   p50 max   rtt p99     p99.9 one-way p50
+packed         252       242       276      1008     13824         126
+line64         208       186       230       904     14848         104
+line128        198       186       220       880     14208          99
+
+# Control: two private counters, 20000000 increments each (ns/increment)
+apart       median       min       max
+    8 B       2.48      2.18      3.45
+   64 B       0.55      0.47      0.65
+  128 B       0.57      0.47      0.61
+
+ 12:41:04 up 1 day,  5:41,  2 users,  load average: 5.53, 5.62, 4.02
