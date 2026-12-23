@@ -45,6 +45,7 @@ The buy fills three units at the maker's price of 995. Two units rest at 1000. T
 | `ome_fix_gateway [fix_port] [engine_port] [state_dir] [comp_id]` | FIX 4.4 acceptor in front of a running server. Defaults to 9878, 9000, `fix_state` and `OME`. Prints `FIX_PORT <port>` when ready. Supports Logon, Heartbeat, TestRequest, ResendRequest, SequenceReset, Logout, NewOrderSingle, OrderCancelRequest, OrderCancelReplaceRequest; see [docs/protocols/fix.md](docs/protocols/fix.md) and the [P30 notes](docs/experiments/P30-fix-gateway.md). |
 | `ome_md_publisher [--feed HOST:PORT]... [--recovery PORT] [--requests N] [--rate R]` | Runs an engine over a generated (or `--input`) stream and publishes its book changes as a sequenced UDP multicast feed, default 239.255.29.1:29001, with a TCP snapshot/retransmit service on port 29002. `--batch`, `--drop`, `--dup` and `--reorder` set packet batching and injected faults. `--help` lists all options. |
 | `ome_md_subscriber [--feed HOST:PORT] [--recovery HOST:PORT]` | Rebuilds the level book from the feed, recovers missed packets, and prints health and top of book each second, then a final sequence and book digest. |
+| `ome_raft_sim [seeds] [ticks]` | Runs the deterministic Raft simulator over many seeds and prints election, commit-latency, message-cost and failover tables per loss rate. Defaults to 200 seeds and 2,000 ticks. See the [P47 notes](docs/experiments/P47-raft.md). |
 
 Generate a workload on a fresh book. Keep the stream, journal and event output in separate files. The generator and event writer truncate their output.
 
@@ -161,7 +162,7 @@ cmake --build build-tsan -j2
 ctest --test-dir build-tsan --output-on-failure
 ```
 
-Use `-DOME_HEADER_CHECKS=ON` to compile public headers independently. Lane targets are `ome_core`, `ome_infra`, `ome_net`, `ome_sim`, `ome_recon`, `ome_md`, `ome_md_net` and `ome_verify`. Append `_tests` to build each suite. The allocation test is separate because it replaces global allocation operators. It runs in Release and ASan/UBSan builds. TSan covers the SPSC stress test for every cursor layout and concurrent server sessions. Under WSL2, run TSan binaries through `setarch x86_64 -R` if they abort with an unexpected memory mapping. GitHub Actions also checks formatting, production code with clang-tidy, and same-run benchmark changes.
+Use `-DOME_HEADER_CHECKS=ON` to compile public headers independently. Lane targets are `ome_core`, `ome_infra`, `ome_net`, `ome_sim`, `ome_recon`, `ome_md`, `ome_md_net`, `ome_raft` and `ome_verify`. The Raft suite fuzzes 300 seeded fault schedules; set `OME_RAFT_SEEDS=N` for more, or `OME_RAFT_SEED=S` to replay a reported failing seed. Append `_tests` to build each suite. The allocation test is separate because it replaces global allocation operators. It runs in Release and ASan/UBSan builds. TSan covers the SPSC stress test for every cursor layout and concurrent server sessions. Under WSL2, run TSan binaries through `setarch x86_64 -R` if they abort with an unexpected memory mapping. GitHub Actions also checks formatting, production code with clang-tidy, and same-run benchmark changes.
 
 ## Performance
 

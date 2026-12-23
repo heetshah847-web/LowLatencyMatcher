@@ -121,6 +121,18 @@ if(BUILD_TESTING)
   ome_tests(md tests/unit/md_packet.cpp tests/unit/md_feed.cpp tests/unit/md_faults.cpp)
   target_link_libraries(ome_md_tests PRIVATE ome_core)
 endif()
+
+# P47: single-threaded Raft state machine and deterministic cluster simulator.
+add_library(ome_raft INTERFACE)
+target_link_libraries(ome_raft INTERFACE ome_infra)
+target_compile_features(ome_raft INTERFACE cxx_std_20)
+if(BUILD_TESTING)
+  ome_tests(raft tests/raft/log.cpp tests/raft/node.cpp tests/raft/commit.cpp
+            tests/raft/sim.cpp tests/raft/checker.cpp
+            tests/raft/scenarios.cpp tests/raft/fuzz.cpp tests/raft/file_storage.cpp
+            tests/raft/engine.cpp)
+  target_link_libraries(ome_raft_tests PRIVATE ome_core)
+endif()
 if(OME_FUZZ)
   if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
     message(FATAL_ERROR "OME_FUZZ requires Clang")
@@ -366,3 +378,6 @@ if(BUILD_TESTING)
      b=$($<TARGET_FILE:ome_momentum> --duration 30000000 --decisions) && \
      echo \"$a\" | grep -q '^decisions=[1-9]' && test \"$a\" = \"$b\"")
 endif()
+
+add_executable(ome_raft_sim apps/raft_sim.cpp)
+target_link_libraries(ome_raft_sim PRIVATE ome_raft)
