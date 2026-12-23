@@ -16,6 +16,7 @@ namespace ome::risk {
 // any increase over the order's reservation at check time.
 struct Hold {
   bool inserted = false;
+  bool deferred = false;  // A new order whose ID was live at check time.
   Account account = 0;
   Symbol symbol = 0;
   std::uint64_t notional = 0, buy = 0, sell = 0;
@@ -71,7 +72,10 @@ class RiskBook {
       t.symbols[hold.symbol - 1].sell -= hold.sell;
     }
     for (const auto& event : events) {
-      if (std::holds_alternative<Rejected>(event)) {
+      if (std::holds_alternative<Accepted>(event) && hold.deferred) {
+        Hold ignored;
+        add(std::get<NewOrder>(request), ignored, false);
+      } else if (std::holds_alternative<Rejected>(event)) {
         if (hold.inserted) remove(std::get<NewOrder>(request).id);
       } else if (const auto* f = std::get_if<Fill>(&event)) {
         fill(f->maker, f->qty);
@@ -86,6 +90,7 @@ class RiskBook {
 
   // Recovery: a resting order from a snapshot, or a position.
   bool restore(const NewOrder& order) {
+    if (orders_.contains(order.id)) return false;
     Hold hold;
     return !add(order, hold, false) && hold.inserted;
   }
@@ -206,8 +211,7 @@ class RiskBook {
   }
   std::optional<Reason> add(const NewOrder& n, Hold& hold, bool enforce) {
     if (!valid_symbol(n.symbol) || !n.qty || n.side > Side::Sell ||
-        n.type > OrderType::Market || (n.type == OrderType::Limit && !valid_price(n.price)) ||
-        orders_.contains(n.id))
+        n.type > OrderType::Market || (n.type == OrderType::Limit && !valid_price(n.price)))
       return std::nullopt;
     const std::uint64_t price = n.type == OrderType::Market ? kMaxPrice : n.price;
     // At most 2^16 x 2^32: no overflow.
@@ -220,10 +224,16 @@ class RiskBook {
         return Reason::Risk;
     }
     const Reservation o{n.account, n.symbol, n.side, price, n.qty};
-    orders_.emplace(n.id, o);
     change(o, static_cast<std::int64_t>(notional), static_cast<std::int64_t>(buy),
            static_cast<std::int64_t>(sell));
-    hold.inserted = true;
+    if (orders_.emplace(n.id, o).second) {
+      hold.inserted = true;
+    } else {
+      // The ID is still live here, but an earlier request in the batch may
+      // free it before this one runs. Hold the amounts and register the
+      // order only if the engine accepts it.
+      hold = {false, true, n.account, n.symbol, notional, buy, sell};
+    }
     return std::nullopt;
   }
   // Holds the increase, if any, from the order's reservation now to the one
@@ -237,6 +247,7 @@ class RiskBook {
     const auto after = static_cast<std::uint64_t>(m.price) * m.qty;
     const std::uint64_t more = m.qty > o.qty ? m.qty - o.qty : 0;
     Hold h{false,
+           false,
            o.account,
            o.symbol,
            after > before ? after - before : 0,

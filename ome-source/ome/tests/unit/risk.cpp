@@ -1,6 +1,9 @@
 #include <gtest/gtest.h>
 
 #include <climits>
+#include <map>
+#include <random>
+#include <unordered_map>
 #include <vector>
 
 #include "ome/core/matching_engine.hpp"
@@ -222,6 +225,116 @@ TEST_F(RiskTest, OverflowFailsSafely) {
   EXPECT_EQ(positions.check(limit(2, 7, Side::Buy, 10, 1), hold), Reason::Risk);
   positions.restore(Position{7, 1, INT64_MIN + 1});
   EXPECT_EQ(positions.check(limit(3, 7, Side::Sell, 10, 1), hold), Reason::Risk);
+}
+}  // namespace
+}  // namespace ome
+
+namespace ome {
+namespace {
+// Random batches of requests from four accounts, two of them limited, on two
+// symbols that also go through call phases. After each batch the risk book
+// must reconcile with the engine: reserved notional and open units equal the
+// resting orders, positions equal the fills, and no limit is exceeded.
+TEST(RiskReconcile, RandomBatchesMatchTheBookAndTheFills) {
+  std::mt19937_64 rng(1616);
+  auto pick = [&](std::uint64_t n) { return rng() % n; };
+  RecordingSink sink;
+  MatchingEngine<RecordingSink> engine(sink, 256);
+  risk::RiskBook risk;
+  const RiskLimits tight{.max_order_qty = 40,
+                         .max_order_notional = 3000,
+                         .max_open_notional = 6000,
+                         .max_position = 60};
+  risk.set_limits(1, tight);
+  risk.set_limits(2, RiskLimits{.max_open_notional = 2500, .max_position = 25});
+  std::unordered_map<OrderId, std::pair<Account, Side>> owner;
+  std::map<std::pair<Account, Symbol>, std::int64_t> position;
+  std::uint64_t accepted = 0, refused = 0;
+  for (int batch = 0; batch < 6000; ++batch) {
+    std::vector<std::pair<Request, risk::Hold>> jobs;
+    for (auto n = 1 + pick(4); n > 0; --n) {
+      const OrderId id = 1 + pick(60);
+      const Symbol symbol = 1 + static_cast<Symbol>(pick(2));
+      const auto account = static_cast<Account>(pick(4));
+      const Price price = 45 + static_cast<Price>(pick(10));
+      const auto qty = static_cast<Quantity>(1 + pick(50));
+      Request request;
+      switch (pick(10)) {
+        case 0:
+        case 1:
+          request = CancelOrder{id, symbol, account};
+          break;
+        case 2:
+        case 3:
+          if (auto o = engine.find(id)) {
+            request = ModifyOrder{id, o->symbol, price, qty, o->account};
+            break;
+          }
+          [[fallthrough]];
+        case 4:
+          request = SetPhase{symbol, pick(2) ? Phase::Auction : Phase::Continuous, 50};
+          break;
+        default:
+          const bool at_market = pick(6) == 0;
+          request = NewOrder{id,
+                             symbol,
+                             pick(2) ? Side::Buy : Side::Sell,
+                             at_market ? OrderType::Market : OrderType::Limit,
+                             at_market ? TimeInForce::IOC : TimeInForce::GTC,
+                             at_market ? 0 : price,
+                             at_market ? 1 + qty / 10 : qty,
+                             account};
+      }
+      risk::Hold hold;
+      if (risk.check(request, hold)) {
+        ++refused;
+        continue;
+      }
+      jobs.emplace_back(request, hold);
+    }
+    for (const auto& [request, hold] : jobs) {
+      sink.events.clear();
+      engine.process(request);
+      risk.settle(request, hold, sink.events);
+      for (const auto& e : sink.events) {
+        if (const auto* a = std::get_if<Accepted>(&e)) {
+          const auto& n = std::get<NewOrder>(request);
+          owner[a->id] = {n.account, n.side};
+          ++accepted;
+        } else if (const auto* f = std::get_if<Fill>(&e)) {
+          for (auto id : {f->maker, f->taker}) {
+            const auto [account, side] = owner.at(id);
+            position[{account, f->symbol}] += side == Side::Buy ? f->qty : -std::int64_t{f->qty};
+          }
+        }
+      }
+    }
+    ASSERT_TRUE(risk.valid()) << "batch " << batch;
+    for (Account account = 0; account < 4; ++account) {
+      std::uint64_t notional = 0;
+      std::array<std::array<std::uint64_t, 2>, 2> open{};
+      for (const auto& [o, shown] : engine.snapshot()) {
+        if (o.account != account) continue;
+        notional += static_cast<std::uint64_t>(o.price) * o.qty;
+        open[o.symbol - 1][o.side == Side::Buy ? 0 : 1] += o.qty;
+      }
+      ASSERT_EQ(risk.open_notional(account), notional) << "batch " << batch;
+      ASSERT_LE(notional, risk.limits(account).max_open_notional);
+      for (Symbol s = 1; s <= 2; ++s) {
+        const auto held = position[{account, s}];
+        ASSERT_EQ(risk.position(account, s), held);
+        ASSERT_EQ(risk.open_qty(account, s, Side::Buy), open[s - 1][0]);
+        ASSERT_EQ(risk.open_qty(account, s, Side::Sell), open[s - 1][1]);
+        const auto limit = static_cast<std::int64_t>(
+            std::min<std::uint64_t>(risk.limits(account).max_position, INT64_MAX / 2));
+        ASSERT_LE(held + static_cast<std::int64_t>(open[s - 1][0]), limit);
+        ASSERT_LE(static_cast<std::int64_t>(open[s - 1][1]) - held, limit);
+      }
+    }
+  }
+  // Both outcomes must be common for the run to mean anything.
+  EXPECT_GT(accepted, 2000u);
+  EXPECT_GT(refused, 1000u);
 }
 }  // namespace
 }  // namespace ome
