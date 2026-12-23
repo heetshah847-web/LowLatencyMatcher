@@ -163,6 +163,8 @@ Google Benchmark measured ten repetitions on the same host with a 25 ms minimum 
 | Sweep 64 levels | 6,674.59 ns | 1,285.01 ns |
 | Mixed flow | 166.13 ns | 32.15 ns |
 
+`build-rel/ome_hash_lab` compares the order-ID index against identity hashing, Robin Hood, Swiss-table-style and `std::unordered_map` tables. See the [P21 experiment](docs/experiments/P21-hash-tables.md).
+
 The [infrastructure results](bench/results/p4_baseline.json) include pool versus new, flat versus unordered lookup, two pinned queue threads and the price index experiment. At 1,024 levels the flat index measured 3.07 ns per insert/erase pair, the tree 198 ns and the sorted vector 486 ns. This isolated test excludes order matching.
 
 ### End-to-end TCP measurements

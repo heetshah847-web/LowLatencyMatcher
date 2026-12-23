@@ -10,10 +10,12 @@
 #include <type_traits>
 #include <utility>
 
+#include "ome/memory/hash_detail.hpp"
+
 namespace ome {
 
-// Fixed capacity, single owner. At most half the buckets are occupied,
-// so probing always reaches an empty slot. Erase may relocate other values.
+// Fixed capacity, single owner. By default at most half the buckets are
+// occupied; probing always reaches an empty slot. Erase may relocate values.
 template <typename K, typename V, typename Hash = std::hash<K>>
 class FlatHashMap {
   using Entry = std::pair<K, V>;
@@ -21,9 +23,9 @@ class FlatHashMap {
   static_assert(std::is_nothrow_move_constructible_v<Entry>);
 
  public:
-  explicit FlatHashMap(std::size_t max_entries)
+  explicit FlatHashMap(std::size_t max_entries, unsigned max_load_percent = 50)
       : limit_(max_entries),
-        mask_(bucket_count(max_entries) - 1),
+        mask_(hash_detail::buckets_for(max_entries, max_load_percent) - 1),
         slots_(std::make_unique<Bucket[]>(mask_ + 1)) {}
 
   [[nodiscard]] const V* find(const K& key) const {
@@ -63,6 +65,17 @@ class FlatHashMap {
     return true;
   }
 
+  // Diagnostics, off the hot path: buckets erase(key) would read, including
+  // the empty bucket that ends its shift scan. Zero when the key is absent.
+  [[nodiscard]] std::size_t erase_cost(const K& key) const {
+    auto i = hash_(key) & mask_;
+    std::size_t cost = 1;
+    for (; slots_[i] && slots_[i]->first != key; i = next(i)) ++cost;
+    if (!slots_[i]) return 0;
+    for (i = next(i); slots_[i]; i = next(i)) ++cost;
+    return cost + 1;
+  }
+
   template <typename Fn>
   void for_each(Fn&& visit) const {
     for (std::size_t i = 0; i <= mask_; ++i) {
@@ -75,12 +88,6 @@ class FlatHashMap {
   [[nodiscard]] std::size_t capacity() const noexcept { return limit_; }
 
  private:
-  static std::size_t bucket_count(std::size_t count) {
-    if (count > (std::size_t{1} << (std::numeric_limits<std::size_t>::digits - 2))) {
-      throw std::length_error("flat hash map too large");
-    }
-    return std::bit_ceil(2 * count);
-  }
   [[nodiscard]] std::size_t next(std::size_t i) const noexcept { return (i + 1) & mask_; }
   [[nodiscard]] std::size_t probe(const K& key) const {
     auto i = hash_(key) & mask_;

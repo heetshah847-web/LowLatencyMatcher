@@ -145,6 +145,15 @@ class FlatLevels {
   std::unique_ptr<PriceLevel[]> slots_ = std::make_unique_for_overwrite<PriceLevel[]>(end);
 };
 
+// Fibonacci hashing: multiply by 2^64/phi and keep high bits, so IDs whose
+// low bits are constant or sequential still spread across the table.
+// Measured against an identity hash in docs/experiments/P21-hash-tables.md.
+struct OrderIdHash {
+  std::size_t operator()(OrderId id) const noexcept {
+    return (id * 0x9e3779b97f4a7c15ULL) >> 32;
+  }
+};
+
 class FlatOrders {
  public:
   explicit FlatOrders(std::size_t n) : pool_(n), index_(n) {}
@@ -169,12 +178,6 @@ class FlatOrders {
 
  private:
   ObjectPool<Order> pool_;
-  // Sequential order IDs otherwise form long, contiguous probe chains.
-  struct IdHash {
-    std::size_t operator()(OrderId id) const noexcept {
-      return (id * 0x9e3779b97f4a7c15ULL) >> 32;
-    }
-  };
-  FlatHashMap<OrderId, Order*, IdHash> index_;
+  FlatHashMap<OrderId, Order*, OrderIdHash> index_;
 };
 }  // namespace ome::detail
