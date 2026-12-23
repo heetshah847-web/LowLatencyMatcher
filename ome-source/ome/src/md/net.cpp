@@ -59,7 +59,8 @@ RecoveryServer::RecoveryServer(std::uint16_t port, Handler handler, const std::s
   net::checked(::setsockopt(listener_.get(), SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one)),
                "SO_REUSEADDR");
   auto addr = address(host, port);
-  net::checked(::bind(listener_.get(), reinterpret_cast<sockaddr*>(&addr), sizeof(addr)), "bind");
+  net::checked(::bind(listener_.get(), reinterpret_cast<sockaddr*>(&addr), sizeof(addr)),
+               "bind");
   net::checked(::listen(listener_.get(), 16), "listen");
   socklen_t size = sizeof(addr);
   net::checked(::getsockname(listener_.get(), reinterpret_cast<sockaddr*>(&addr), &size),
@@ -119,7 +120,8 @@ std::vector<Buffer> TcpRecovery::request(const RecoveryRequest& r) {
     if (s.get() < 0) return fail();
     auto addr = address(host_, port_);
     set_timeout(s.get(), timeout_ms_);
-    if (::connect(s.get(), reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) < 0) return fail();
+    if (::connect(s.get(), reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) < 0)
+      return fail();
     net::no_delay(s.get());
     socket_ = std::move(s);
   }
@@ -137,5 +139,84 @@ std::vector<Buffer> TcpRecovery::request(const RecoveryRequest& r) {
     if (!read_all(socket_.get(), packet)) return fail();
     packets.push_back(std::move(packet));
   }
+}
+
+Endpoint parse_endpoint(const std::string& text) {
+  const auto colon = text.rfind(':');
+  if (colon == std::string::npos || colon == 0)
+    throw std::invalid_argument("expected HOST:PORT");
+  const auto port = std::stoul(text.substr(colon + 1));
+  if (port > 65535) throw std::invalid_argument("port out of range");
+  Endpoint e{text.substr(0, colon), static_cast<std::uint16_t>(port)};
+  address(e.host, e.port);  // Validates the host.
+  return e;
+}
+bool is_multicast(const std::string& host) {
+  in_addr a{};
+  return ::inet_pton(AF_INET, host.c_str(), &a) == 1 && IN_MULTICAST(ntohl(a.s_addr));
+}
+
+UdpSender::UdpSender(std::vector<Endpoint> destinations, const Options& options)
+    : socket_(net::checked(::socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0), "socket")) {
+  const int fd = socket_.get();
+  if (options.sndbuf > 0)
+    ::setsockopt(fd, SOL_SOCKET, SO_SNDBUF, &options.sndbuf, sizeof(options.sndbuf));
+  bool multicast = false;
+  for (const auto& d : destinations) {
+    destinations_.push_back(address(d.host, d.port));
+    multicast = multicast || is_multicast(d.host);
+  }
+  if (multicast) {
+    const auto iface = address(options.iface, 0).sin_addr;
+    const unsigned char loop = 1;
+    const auto ttl = static_cast<unsigned char>(options.ttl);
+    net::checked(::setsockopt(fd, IPPROTO_IP, IP_MULTICAST_IF, &iface, sizeof(iface)),
+                 "IP_MULTICAST_IF");
+    net::checked(::setsockopt(fd, IPPROTO_IP, IP_MULTICAST_LOOP, &loop, sizeof(loop)),
+                 "IP_MULTICAST_LOOP");
+    net::checked(::setsockopt(fd, IPPROTO_IP, IP_MULTICAST_TTL, &ttl, sizeof(ttl)),
+                 "IP_MULTICAST_TTL");
+  }
+}
+void UdpSender::send(std::span<const std::byte> bytes) noexcept {
+  for (const auto& d : destinations_) {
+    const auto n = ::sendto(socket_.get(), bytes.data(), bytes.size(), 0,
+                            reinterpret_cast<const sockaddr*>(&d), sizeof(d));
+    if (n == static_cast<ssize_t>(bytes.size()))
+      ++sent_;
+    else
+      ++errors_;
+  }
+}
+
+UdpReceiver::UdpReceiver(const std::string& host, std::uint16_t port, const std::string& iface,
+                         int rcvbuf)
+    : socket_(net::checked(::socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0), "socket")) {
+  const int fd = socket_.get();
+  constexpr int one = 1;
+  if (rcvbuf > 0) ::setsockopt(fd, SOL_SOCKET, SO_RCVBUF, &rcvbuf, sizeof(rcvbuf));
+  auto addr = address(host, port);
+  const bool multicast = is_multicast(host);
+  if (multicast)
+    net::checked(::setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one)),
+                 "SO_REUSEADDR");
+  net::checked(::bind(fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)), "bind");
+  if (multicast) {
+    ip_mreq join{};
+    join.imr_multiaddr = addr.sin_addr;
+    join.imr_interface = address(iface, 0).sin_addr;
+    net::checked(::setsockopt(fd, IPPROTO_IP, IP_ADD_MEMBERSHIP, &join, sizeof(join)),
+                 "IP_ADD_MEMBERSHIP");
+  }
+  socklen_t size = sizeof(addr);
+  net::checked(::getsockname(fd, reinterpret_cast<sockaddr*>(&addr), &size), "getsockname");
+  port_ = ntohs(addr.sin_port);
+}
+std::span<const std::byte> UdpReceiver::receive(int timeout_ms) {
+  pollfd desc{socket_.get(), POLLIN, 0};
+  if (::poll(&desc, 1, timeout_ms) <= 0) return {};
+  const auto n = ::recv(socket_.get(), buffer_.data(), buffer_.size(), MSG_DONTWAIT);
+  if (n <= 0) return {};
+  return std::span(buffer_).first(static_cast<std::size_t>(n));
 }
 }  // namespace ome::md
