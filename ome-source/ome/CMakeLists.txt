@@ -94,6 +94,10 @@ if(OME_BUILD_BENCH)
   add_executable(ome_hash_lab bench/hash_lab.cpp)
   target_link_libraries(ome_hash_lab PRIVATE ome_verify)
   target_compile_definitions(ome_latency_baseline PRIVATE OME_BASELINE)
+  # P28: wait-policy scheduling lab.
+  add_executable(ome_sched_lab bench/sched_lab.cpp)
+  target_include_directories(ome_sched_lab PRIVATE .)
+  target_link_libraries(ome_sched_lab PRIVATE ome_core)
 endif()
 
 add_library(ome_client_lib src/net/client.cpp)
