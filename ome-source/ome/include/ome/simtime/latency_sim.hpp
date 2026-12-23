@@ -63,6 +63,7 @@ struct RequestRecord {
   Request request;
   Nanos sent{}, arrived{}, started{}, done{};
   std::uint32_t events{};
+  bool published{};  // The matcher has finished it and sent its events.
   bool operator==(const RequestRecord&) const = default;
 };
 
@@ -203,7 +204,7 @@ class LatencySim {
 
   void handle(ParticipantId p, SendItem& s) {
     const auto index = requests_.size();
-    requests_.push_back(RequestRecord{p, s.request, now_, 0, 0, 0, 0});
+    requests_.push_back(RequestRecord{p, s.request, now_, 0, 0, 0, 0, false});
     const auto arrive = participants_[p].entry.deliver(now_);
     requests_[index].arrived = arrive;
     queue_.push(arrive, Stage::Arrive, p, ArriveItem{index});
@@ -231,6 +232,7 @@ class LatencySim {
     queue_.push(done, Stage::Done, record.participant, DoneItem{index, std::move(events)});
   }
   void handle(ParticipantId submitter, DoneItem& d) {
+    requests_[d.request].published = true;
     for (auto& e : d.events) publish(d.request, submitter, e);
     busy_ = false;
     start_next();

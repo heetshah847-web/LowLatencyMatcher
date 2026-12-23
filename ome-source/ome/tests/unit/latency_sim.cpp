@@ -1,9 +1,12 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <memory>
 #include <string>
 #include <vector>
 
 #include "ome/simtime/latency_sim.hpp"
+#include "ome/simtime/trace.hpp"
 
 namespace ome::simtime {
 namespace {
@@ -207,6 +210,142 @@ TEST(LatencySim, DeliveryAtTheSameInstantPrecedesAWakeup) {
   const std::vector<std::string> expected{"wake 0 @0", "private @1500", "wake 1 @1500",
                                           "public @1700"};
   EXPECT_EQ(probe.log, expected);
+}
+
+// A busy scenario: four participants with jittery, spiky links, a shared
+// slowdown regime, a noisy matcher and random crossing flow.
+struct Scenario {
+  std::uint64_t seed;
+  std::uint64_t flow_seed = 99;
+  int orders = 3000;
+
+  std::unique_ptr<LatencySim> build() const {
+    const DelayModel link{.base = 2000, .jitter = 1500, .spike_ppm = 20'000, .spike = 20'000};
+    std::vector<Links> links(4, Links{.entry = link, .response = link, .feed = link});
+    links[3].feed.fifo = false;  // One subscriber on a datagram feed.
+    SimConfig config{.seed = seed,
+                     .matching = DelayModel{.base = 300, .jitter = 400},
+                     .per_event = 25,
+                     .regime = RegimeModel{.normal_min = 50'000,
+                                           .normal_max = 200'000,
+                                           .slow_min = 5'000,
+                                           .slow_max = 40'000,
+                                           .slow_percent = 300}};
+    auto sim = std::make_unique<LatencySim>(config, links);
+    Rng flow(flow_seed);
+    for (int i = 0; i < orders; ++i) {
+      const auto p = static_cast<ParticipantId>(flow.below(4));
+      const auto side = flow.below(2) ? Side::Buy : Side::Sell;
+      const auto price = static_cast<Price>(flow.between(95, 105));
+      const auto qty = static_cast<Quantity>(flow.between(1, 20));
+      sim->send(p, static_cast<Nanos>(i) * 700,
+               limit(static_cast<OrderId>(i + 1), side, price, qty, p));
+    }
+    return sim;
+  }
+};
+
+std::vector<Fill> fills(const LatencySim& sim) {
+  std::vector<Fill> out;
+  for (const auto& d : sim.deliveries())
+    if (d.route == Route::Public)
+      if (const auto* f = std::get_if<Fill>(&d.event)) out.push_back(*f);
+  return out;
+}
+
+TEST(LatencySimDeterminism, SameSeedReproducesTimelineAndFills) {
+  auto a = Scenario{.seed = 7}.build();
+  auto b = Scenario{.seed = 7}.build();
+  a->run();
+  b->run();
+  EXPECT_EQ(fingerprint(*a), fingerprint(*b));
+  EXPECT_EQ(a->requests(), b->requests());
+  EXPECT_EQ(a->deliveries(), b->deliveries());
+  EXPECT_GT(fills(*a).size(), 500U);
+  EXPECT_TRUE(a->engine().valid());
+}
+
+TEST(LatencySimDeterminism, DifferentSeedChangesTimingNotRules) {
+  auto a = Scenario{.seed = 7}.build();
+  auto b = Scenario{.seed = 8}.build();
+  a->run();
+  b->run();
+  EXPECT_NE(fingerprint(*a), fingerprint(*b));
+  // Different link timing reorders arrivals, so fills can differ, but every
+  // run must still conserve quantity per order and leave a valid book.
+  EXPECT_TRUE(b->engine().valid());
+}
+
+TEST(LatencySimDeterminism, SteppingInPiecesMatchesOneRun) {
+  auto whole = Scenario{.seed = 3, .orders = 800}.build();
+  auto pieces = Scenario{.seed = 3, .orders = 800}.build();
+  whole->run();
+  while (pieces->step()) {
+  }
+  EXPECT_EQ(fingerprint(*whole), fingerprint(*pieces));
+  auto partial = Scenario{.seed = 3, .orders = 800}.build();
+  partial->run(100'000);
+  partial->run(250'000);
+  partial->run();
+  EXPECT_EQ(fingerprint(*whole), fingerprint(*partial));
+}
+
+TEST(LatencySimDeterminism, TimelinesAreCausal) {
+  auto owned = Scenario{.seed = 11}.build();
+  auto& sim = *owned;
+  sim.run();
+  Nanos last_done = 0;
+  std::vector<const RequestRecord*> by_start;
+  for (const auto& r : sim.requests()) {
+    ASSERT_TRUE(r.published);
+    EXPECT_GE(r.arrived, r.sent + 2000);  // Never faster than the base delay.
+    EXPECT_GE(r.started, r.arrived);
+    EXPECT_GE(r.done, r.started + 300);
+    by_start.push_back(&r);
+  }
+  std::sort(by_start.begin(), by_start.end(),
+            [](auto* x, auto* y) { return x->started < y->started; });
+  for (const auto* r : by_start) {
+    EXPECT_GE(r->started, last_done);  // One request at a time.
+    last_done = r->done;
+  }
+  for (const auto& d : sim.deliveries()) {
+    EXPECT_EQ(d.published, sim.requests()[d.request].done);
+    EXPECT_GE(d.at, d.published + 2000);
+  }
+}
+
+TEST(LatencySimTrace, PercentilesUseNearestRank) {
+  std::vector<Nanos> v;
+  for (Nanos i = 1000; i >= 1; --i) v.push_back(i);
+  const auto p = Percentiles::of(v);
+  EXPECT_EQ(p.count, 1000U);
+  EXPECT_EQ(p.min, 1);
+  EXPECT_EQ(p.p50, 500);
+  EXPECT_EQ(p.p90, 900);
+  EXPECT_EQ(p.p99, 990);
+  EXPECT_EQ(p.p999, 999);
+  EXPECT_EQ(p.max, 1000);
+  std::vector<Nanos> one{42};
+  EXPECT_EQ(Percentiles::of(one).p999, 42);
+  std::vector<Nanos> none;
+  EXPECT_EQ(Percentiles::of(none).count, 0U);
+}
+
+TEST(LatencySimTrace, StageReportOfKnownDelays) {
+  LatencySim sim(SimConfig{.matching = DelayModel::constant(200)}, {fixed(1000, 300, 500)});
+  sim.send(0, 0, limit(1, Side::Buy, 100, 1, 1));
+  sim.send(0, 0, limit(2, Side::Buy, 101, 1, 1));
+  sim.run();
+  const auto r = stage_report(sim);
+  EXPECT_EQ(r.entry.max, 1000);
+  EXPECT_EQ(r.queue.min, 0);
+  EXPECT_EQ(r.queue.max, 200);  // The second waits for the first.
+  EXPECT_EQ(r.service.p50, 200);
+  EXPECT_EQ(r.response.max, 300);
+  EXPECT_EQ(r.feed.min, 500);
+  EXPECT_EQ(r.ack.min, 1500);
+  EXPECT_EQ(r.ack.max, 1700);
 }
 
 }  // namespace
