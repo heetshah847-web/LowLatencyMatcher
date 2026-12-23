@@ -138,3 +138,11 @@ if(OME_HEADER_CHECKS)
     target_sources(ome_header_checks PRIVATE "${source}")
   endforeach()
 endif()
+
+# P30: FIX 4.4 order entry. Header-only codec and session; the gateway process
+# forwards to ome_server over the binary protocol. See docs/protocols/fix.md.
+add_library(ome_fix INTERFACE)
+target_link_libraries(ome_fix INTERFACE ome_contracts)
+if(BUILD_TESTING)
+  ome_tests(fix tests/unit/fix_codec.cpp)
+endif()
