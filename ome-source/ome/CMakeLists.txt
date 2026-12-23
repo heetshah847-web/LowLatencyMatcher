@@ -67,6 +67,14 @@ if(BUILD_TESTING)
   ome_tests(infra tests/unit/infra.cpp tests/stress/infra_spsc.cpp tests/unit/infra_persist.cpp
             tests/unit/hash_maps.cpp)
 endif()
+
+# P47: single-threaded Raft state machine and deterministic cluster simulator.
+add_library(ome_raft INTERFACE)
+target_link_libraries(ome_raft INTERFACE ome_infra)
+target_compile_features(ome_raft INTERFACE cxx_std_20)
+if(BUILD_TESTING)
+  ome_tests(raft tests/raft/log.cpp)
+endif()
 if(OME_FUZZ)
   if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
     message(FATAL_ERROR "OME_FUZZ requires Clang")
