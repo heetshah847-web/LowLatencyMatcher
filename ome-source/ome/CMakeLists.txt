@@ -138,3 +138,12 @@ if(OME_HEADER_CHECKS)
     target_sources(ome_header_checks PRIVATE "${source}")
   endforeach()
 endif()
+
+if(BUILD_TESTING)
+  # P45: checkpoint checksums are identical across fresh processes and pinned.
+  add_test(NAME state_checksum
+           COMMAND ${CMAKE_COMMAND} -DREPLAY=$<TARGET_FILE:ome_replay>
+                   -DWORK=${CMAKE_CURRENT_BINARY_DIR}/state_checksum
+                   -DGOLDEN=${PROJECT_SOURCE_DIR}/tests/golden/p45_flow_seed42.state
+                   -P ${PROJECT_SOURCE_DIR}/tests/scripts/state_checksum.cmake)
+endif()
