@@ -1,7 +1,10 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <tuple>
 #include <vector>
 
+#include "ome/core/matching_engine.hpp"
 #include "ome/sim/generator.hpp"
 
 namespace ome::sim {
@@ -67,6 +70,53 @@ TEST(SimGenerator, OrdersAreWellFormedAndOnTheirSideOfTheMid) {
     ASSERT_LE(n->price, kMaxPrice);
   }
   EXPECT_GT(last_time, 0u);
+}
+
+// Closed loop: with every engine event fed back, cancels and modifies always
+// find their order and the generator's view equals the engine's book.
+TEST(SimGenerator, ClosedLoopBeliefMatchesTheEngineAndNothingIsRejected) {
+  for (auto s : kPresets) {
+    s.symbols = 3;
+    s.max_live = 2'000;
+    RecordingSink sink;
+    MatchingEngine<RecordingSink> engine(sink, 4'096);
+    Generator g(s, 99);
+    std::array<int, 4> kinds{};
+    for (int i = 1; i <= 60'000; ++i) {
+      const auto a = g.next();
+      ++kinds[static_cast<int>(a.kind)];
+      sink.events.clear();
+      engine.process(a.request);
+      for (const auto& e : sink.events) {
+        ASSERT_FALSE(std::holds_alternative<Rejected>(e)) << s.name << " request " << i;
+        g.observe(e);
+      }
+      if (i % 10'000) continue;
+      using Key = std::tuple<OrderId, Price, Quantity>;
+      std::vector<Key> mine, book;
+      for (const auto& o : g.believed()) mine.emplace_back(o.id, o.price, o.qty);
+      for (const auto& r : engine.snapshot())
+        book.emplace_back(r.order.id, r.order.price, r.order.qty);
+      std::sort(mine.begin(), mine.end());
+      std::sort(book.begin(), book.end());
+      ASSERT_EQ(mine, book) << s.name << " request " << i;
+      ASSERT_EQ(g.live(), engine.size());
+    }
+    for (int k = 0; k < 4; ++k) EXPECT_GT(kinds[k], 0) << s.name << " kind " << k;
+    EXPECT_TRUE(engine.valid());
+  }
+}
+
+// Open loop: the stream is a pure function of scenario and seed, and the
+// generator never exceeds its live-order budget.
+TEST(SimGenerator, OpenLoopRespectsTheLiveBudget) {
+  Scenario s = *preset("calm");
+  s.max_live = 50;
+  Generator g(s, 5);
+  for (int i = 0; i < 20'000; ++i) {
+    g.next();
+    ASSERT_LE(g.live(), 50u);
+  }
 }
 
 }  // namespace
