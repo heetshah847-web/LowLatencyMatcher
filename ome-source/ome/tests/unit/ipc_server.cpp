@@ -54,5 +54,46 @@ TEST_F(ShmServer, SessionRulesMatchTcp) {
   again.ping();
 }
 
+// TCP client -> ome_shm_gateway -> shared memory -> ome_shm_server: the
+// gateway relays frames unparsed, so clients see what ome_server sends.
+TEST_F(ShmServer, GatewayProcessRelaysTcpSessionsUnchanged) {
+  const auto requests = stream(3000, 21);
+  const auto expected = model_events(requests);
+  auto shm = start_shm(root_ / "j", {"--capacity=16"});
+  Process gateway(OME_SHM_GATEWAY_PATH, {"0", name_});
+  ASSERT_TRUE(gateway.first_line().starts_with("PORT "));
+  const auto port = static_cast<std::uint16_t>(std::stoi(gateway.first_line().substr(5)));
+  {
+    Client first(port);
+    EXPECT_EQ(pipelined(first, requests), expected);
+    // A second session interleaves with the first through the same rings.
+    Client second(port, true);
+    NewOrder far{900001, 2, Side::Buy, OrderType::Limit, TimeInForce::GTC, 5, 1, 9};
+    EXPECT_TRUE(std::holds_alternative<Accepted>(second.execute(far).at(0)));
+    first.ping();
+  }
+  // The second session asked for cancel-on-disconnect: its order is gone.
+  Client third(port);
+  NewOrder again{900001, 2, Side::Buy, OrderType::Limit, TimeInForce::GTC, 5, 1, 9};
+  bool accepted = false;
+  for (int i = 0; i < 100 && !accepted; ++i) {
+    accepted = std::holds_alternative<Accepted>(third.execute(again).at(0));
+    if (!accepted) std::this_thread::sleep_for(5ms);
+  }
+  EXPECT_TRUE(accepted);
+  // An unauthenticated request makes the matcher close that TCP connection.
+  net::Fd raw(::socket(AF_INET, SOCK_STREAM, 0));
+  sockaddr_in addr{};
+  addr.sin_family = AF_INET;
+  addr.sin_port = htons(port);
+  addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  ASSERT_EQ(::connect(raw.get(), reinterpret_cast<sockaddr*>(&addr), sizeof(addr)), 0);
+  const auto frame = encode(frame_of(1, Request{again}));
+  ASSERT_EQ(::send(raw.get(), frame.data(), frame.size(), MSG_NOSIGNAL), 64);
+  std::byte byte{};
+  EXPECT_EQ(::recv(raw.get(), &byte, 1, 0), 0);
+  EXPECT_EQ(gateway.stop(), 0);
+  EXPECT_EQ(shm->stop(), 0);
+}
 }  // namespace
 }  // namespace ome::ipc_test
