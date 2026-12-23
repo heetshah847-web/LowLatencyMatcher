@@ -197,8 +197,13 @@ class Pipeline {
       execute(std::span(jobs).first(count), session);
     }
   }
+  // Symbols in a call phase come first as SetPhase records, so their crossed
+  // resting orders are restored into an auction, not a continuous book.
   void checkpoint() {
     std::vector<Bytes> records;
+    for (Symbol s = 1; s <= kMaxSymbol; ++s)
+      if (shards_[route(s)]->engine.phase(s) == Phase::Auction)
+        records.push_back(encode({records.size() + 1, SetPhase{s, Phase::Auction, 0}}));
     for (auto& shard : shards_)
       for (auto order : shard->engine.snapshot())
         records.push_back(encode({records.size() + 1, order}));
@@ -240,8 +245,9 @@ class Pipeline {
     std::uint64_t offset = 0;
     std::uint64_t expected_seq = 0;
     // Snapshots hold RestingOrder records, which keep an iceberg's visible and
-    // hidden quantities. Snapshots written before icebergs hold NewOrder
-    // records, which replay as ordinary requests.
+    // hidden quantities, after a SetPhase record for each symbol in a call
+    // phase. Snapshots written before icebergs hold NewOrder records, which
+    // replay as ordinary requests.
     auto apply = [&](const Bytes& bytes, bool snapshot) {
       auto frame = decode(bytes);
       if (!frame || frame->seq != ++expected_seq)
@@ -255,8 +261,10 @@ class Pipeline {
         owners_[order.id] = {0, order.symbol, order.account, order.qty};
         return;
       }
+      const auto* phase = std::get_if<SetPhase>(&frame->message);
       if (!request_of(*frame) ||
-          (snapshot && !std::holds_alternative<NewOrder>(frame->message)))
+          (snapshot && !std::holds_alternative<NewOrder>(frame->message) &&
+           !(phase && phase->phase == Phase::Auction)))
         throw std::runtime_error("invalid recovery record");
       job.reset(frame->seq, *request_of(*frame));
       if (auto* add = std::get_if<NewOrder>(&job.request); add && owners_.contains(add->id))
