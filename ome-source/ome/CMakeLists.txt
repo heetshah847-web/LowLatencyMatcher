@@ -137,6 +137,14 @@ if(BUILD_TESTING)
   set_tests_properties(sched PROPERTIES TIMEOUT 120)
 endif()
 
+# P34: gateway and matcher in separate processes over a shared-memory ring.
+if(BUILD_TESTING)
+  add_executable(ome_ipc_tests tests/unit/ipc_ring.cpp)
+  target_link_libraries(ome_ipc_tests PRIVATE ome_contracts ome_infra GTest::gtest_main)
+  add_test(NAME ipc COMMAND ome_ipc_tests)
+  set_tests_properties(ipc PROPERTIES TIMEOUT 180)
+endif()
+
 # Each public header must provide its own includes.
 option(OME_HEADER_CHECKS "Compile public headers individually" OFF)
 if(OME_HEADER_CHECKS)

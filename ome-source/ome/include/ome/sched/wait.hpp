@@ -142,10 +142,13 @@ class EventCount {
 // Polls `ready` until it returns true, idling between polls as the policy
 // says. `ready` is the consumer's non-blocking take (e.g. a queue pop) and
 // may also test a stop flag; whoever sets that flag must call notify() too.
+// With a `slice`, a blocked consumer also wakes at least that often to poll
+// `ready` again, for conditions nobody notifies (a peer process dying).
 // Returns the number of times the consumer slept or blocked.
 template <class Ready>
 unsigned wait_until(const WaitPolicy& policy, EventCount& events, Ready&& ready,
-                    bool shared = false) {
+                    bool shared = false,
+                    std::optional<std::chrono::nanoseconds> slice = std::nullopt) {
   unsigned sleeps = 0;
   for (unsigned n = 0;; ++n) {
     if (ready()) return sleeps;
@@ -163,7 +166,7 @@ unsigned wait_until(const WaitPolicy& policy, EventCount& events, Ready&& ready,
       events.cancel();
       return sleeps;
     }
-    events.wait(key, shared);
+    events.wait(key, shared, slice);
   }
 }
 
