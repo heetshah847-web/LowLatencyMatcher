@@ -9,7 +9,7 @@
 
 namespace {
 template <bool Optimized>
-void exercise(std::size_t capacity, std::size_t steps, std::uint64_t seed) {
+std::uint64_t exercise(std::size_t capacity, std::size_t steps, std::uint64_t seed) {
   SCOPED_TRACE("seed " + std::to_string(seed));
   std::mt19937_64 rng(seed);
   ome::reference::Differential<Optimized> diff(capacity);
@@ -17,10 +17,13 @@ void exercise(std::size_t capacity, std::size_t steps, std::uint64_t seed) {
   diff.check();
   diff.reset();
   diff.check();
+  return diff.uncrosses();
 }
 TEST(Differential, SeededFlow) {
   const auto* value = std::getenv("OME_STEPS");
-  exercise<true>(48, value ? std::stoull(value) : 50000, 0x51ded);
+  const auto steps = value ? std::stoull(value) : 50000;
+  // Roughly one request in 128 uncrosses a symbol; make sure many trade.
+  EXPECT_GT(exercise<true>(48, steps, 0x51ded), steps / 500);
 }
 TEST(Differential, TinyCapacity) { exercise<true>(3, 5000, 13); }
 TEST(Differential, BaselineFlow) { exercise<false>(32, 10000, 610); }
