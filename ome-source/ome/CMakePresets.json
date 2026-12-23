@@ -1,0 +1,45 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 22, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "gcc-base",
+      "hidden": true,
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_CXX_COMPILER": "g++",
+        "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG"
+      }
+    },
+    { "name": "gcc-o2", "inherits": "gcc-base", "displayName": "GCC -O2",
+      "cacheVariables": { "CMAKE_CXX_FLAGS_RELEASE": "-O2 -DNDEBUG" } },
+    { "name": "gcc-o3", "inherits": "gcc-base", "displayName": "GCC -O3" },
+    { "name": "gcc-o3-lto", "inherits": "gcc-base", "displayName": "GCC -O3 + LTO",
+      "cacheVariables": { "OME_LTO": "ON" } },
+    {
+      "name": "gcc-pgo-generate", "inherits": "gcc-base",
+      "displayName": "GCC -O3, PGO instrumented (train with: ome_engine_stream random 7)",
+      "cacheVariables": { "OME_PGO": "generate", "OME_PGO_DIR": "${sourceDir}/build/pgo-profile" }
+    },
+    {
+      "name": "gcc-o3-pgo", "inherits": "gcc-base", "displayName": "GCC -O3 + PGO",
+      "cacheVariables": { "OME_PGO": "use", "OME_PGO_DIR": "${sourceDir}/build/pgo-profile" }
+    },
+    {
+      "name": "gcc-o3-lto-pgo", "inherits": "gcc-base", "displayName": "GCC -O3 + LTO + PGO",
+      "cacheVariables": { "OME_LTO": "ON", "OME_PGO": "use",
+                          "OME_PGO_DIR": "${sourceDir}/build/pgo-profile" }
+    },
+    {
+      "name": "clang-o3", "inherits": "gcc-base",
+      "displayName": "Clang -O3 (untested: no Clang on the P27 host)",
+      "cacheVariables": { "CMAKE_CXX_COMPILER": "clang++" }
+    },
+    {
+      "name": "clang-o3-lto", "inherits": "clang-o3",
+      "displayName": "Clang -O3 + LTO (untested: no Clang on the P27 host)",
+      "cacheVariables": { "OME_LTO": "ON" }
+    }
+  ]
+}

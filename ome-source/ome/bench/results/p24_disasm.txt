@@ -1,0 +1,412 @@
+P24 disassembly: output of bench/scripts/p24_disasm.sh ~/ome-build/laneB-rel (GCC 13.3, binutils objdump). The -O2 and -O3 kernels are instruction-for-instruction identical.
+
+### measured binary: build-rel/ome_branch_lab
+0000000000004050 <ome::bench::route_branchy(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)>:
+    4050:	endbr64
+    4054:	test   %rsi,%rsi
+    4057:	je     40b8 <ome::bench::route_branchy(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)+0x68>
+    4059:	push   %rbx
+    405a:	mov    %rdi,%rax
+    405d:	mov    %rdx,%rbx
+    4060:	mov    %rsi,%r11
+    4063:	xor    %edi,%edi
+    4065:	xor    %edx,%edx
+    4067:	xor    %r10d,%r10d
+    406a:	jmp    408a <ome::bench::route_branchy(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)+0x3a>
+    406c:	nopl   0x0(%rax)
+    4070:	cmp    %rbx,%rsi
+    4073:	jg     4098 <ome::bench::route_branchy(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)+0x48>
+    4075:	mov    %edx,(%r8,%r10,4)
+    4079:	add    $0x1,%rdx
+    407d:	add    $0x1,%r10
+    4081:	add    $0x10,%rax
+    4085:	cmp    %r11,%rdx
+    4088:	je     40ad <ome::bench::route_branchy(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)+0x5d>
+    408a:	cmpb   $0x0,0xc(%rax)
+    408e:	mov    (%rax),%rsi
+    4091:	jne    4070 <ome::bench::route_branchy(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)+0x20>
+    4093:	cmp    %rcx,%rsi
+    4096:	jge    4075 <ome::bench::route_branchy(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)+0x25>
+    4098:	mov    %edx,(%r9,%rdi,4)
+    409c:	add    $0x1,%rdx
+    40a0:	add    $0x1,%rdi
+    40a4:	add    $0x10,%rax
+    40a8:	cmp    %r11,%rdx
+    40ab:	jne    408a <ome::bench::route_branchy(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)+0x3a>
+    40ad:	mov    %r10,%rax
+    40b0:	mov    %rdi,%rdx
+    40b3:	pop    %rbx
+    40b4:	ret
+    40b5:	nopl   (%rax)
+    40b8:	xor    %edi,%edi
+    40ba:	xor    %eax,%eax
+    40bc:	mov    %rdi,%rdx
+    40bf:	ret
+
+00000000000040c0 <ome::bench::route_branchless(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)>:
+    40c0:	endbr64
+    40c4:	test   %rsi,%rsi
+    40c7:	je     4140 <ome::bench::route_branchless(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)+0x80>
+    40c9:	push   %r13
+    40cb:	mov    %rsi,%r11
+    40ce:	xor    %r10d,%r10d
+    40d1:	mov    %rdi,%rsi
+    40d4:	push   %r12
+    40d6:	push   %rbp
+    40d7:	mov    %rcx,%rbp
+    40da:	push   %rbx
+    40db:	mov    %rdx,%rbx
+    40de:	xor    %edx,%edx
+    40e0:	xor    %rcx,%rbx
+    40e3:	xor    %ecx,%ecx
+    40e5:	nopl   (%rax)
+    40e8:	movzbl 0xc(%rsi),%r13d
+    40ed:	mov    (%rsi),%rax
+    40f0:	mov    %ecx,(%r8,%r10,4)
+    40f4:	add    $0x10,%rsi
+    40f8:	mov    %ecx,(%r9,%rdx,4)
+    40fc:	add    $0x1,%rcx
+    4100:	mov    %r13,%r12
+    4103:	neg    %r12
+    4106:	mov    %r12,%rdi
+    4109:	and    %rbx,%rdi
+    410c:	xor    %rbp,%rdi
+    410f:	sub    %rdi,%rax
+    4112:	sub    %r13,%rax
+    4115:	xor    %r12,%rax
+    4118:	not    %rax
+    411b:	shr    $0x3f,%rax
+    411f:	add    %rax,%r10
+    4122:	xor    $0x1,%rax
+    4126:	add    %rax,%rdx
+    4129:	cmp    %rcx,%r11
+    412c:	jne    40e8 <ome::bench::route_branchless(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)+0x28>
+    412e:	pop    %rbx
+    412f:	mov    %r10,%rax
+    4132:	pop    %rbp
+    4133:	pop    %r12
+    4135:	pop    %r13
+    4137:	ret
+    4138:	nopl   0x0(%rax,%rax,1)
+    4140:	xor    %r10d,%r10d
+    4143:	xor    %edx,%edx
+    4145:	mov    %r10,%rax
+    4148:	ret
+    4149:	nopl   0x0(%rax)
+
+### g++ -O2 -gdwarf-4  (source interleaved)
+0000000000003d70 <ome::bench::route_branchy(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)>:
+  return o.price <= best_bid;
+}
+
+[[gnu::noinline]] inline Routed route_branchy(std::span<const Incoming> in, Price best_bid,
+                                              Price best_ask, std::uint32_t* marketable,
+                                              std::uint32_t* resting) {
+    3d70:	endbr64
+  Routed n;
+  for (std::size_t i = 0; i < in.size(); ++i) {
+    3d74:	test   %rsi,%rsi
+    3d77:	je     3dd8 <ome::bench::route_branchy(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)+0x68>
+                                              std::uint32_t* resting) {
+    3d79:	push   %rbx
+    3d7a:	mov    %rdi,%rax
+    3d7d:	mov    %rdx,%rbx
+    3d80:	mov    %rsi,%r11
+  Routed n;
+    3d83:	xor    %edi,%edi
+  for (std::size_t i = 0; i < in.size(); ++i) {
+    3d85:	xor    %edx,%edx
+  Routed n;
+    3d87:	xor    %r10d,%r10d
+    3d8a:	jmp    3daa <ome::bench::route_branchy(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)+0x3a>
+    3d8c:	nopl   0x0(%rax)
+    if (crosses(in[i], best_bid, best_ask)) {
+    3d90:	cmp    %rbx,%rsi
+    3d93:	jg     3db8 <ome::bench::route_branchy(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)+0x48>
+      marketable[n.marketable++] = static_cast<std::uint32_t>(i);
+    3d95:	mov    %edx,(%r8,%r10,4)
+  for (std::size_t i = 0; i < in.size(); ++i) {
+    3d99:	add    $0x1,%rdx
+      marketable[n.marketable++] = static_cast<std::uint32_t>(i);
+    3d9d:	add    $0x1,%r10
+  for (std::size_t i = 0; i < in.size(); ++i) {
+    3da1:	add    $0x10,%rax
+    3da5:	cmp    %r11,%rdx
+    3da8:	je     3dcd <ome::bench::route_branchy(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)+0x5d>
+  if (o.side == Side::Buy) return o.price >= best_ask;
+    3daa:	cmpb   $0x0,0xc(%rax)
+    3dae:	mov    (%rax),%rsi
+    3db1:	jne    3d90 <ome::bench::route_branchy(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)+0x20>
+    if (crosses(in[i], best_bid, best_ask)) {
+    3db3:	cmp    %rcx,%rsi
+    3db6:	jge    3d95 <ome::bench::route_branchy(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)+0x25>
+    } else {
+      resting[n.resting++] = static_cast<std::uint32_t>(i);
+    3db8:	mov    %edx,(%r9,%rdi,4)
+  for (std::size_t i = 0; i < in.size(); ++i) {
+    3dbc:	add    $0x1,%rdx
+      resting[n.resting++] = static_cast<std::uint32_t>(i);
+    3dc0:	add    $0x1,%rdi
+  for (std::size_t i = 0; i < in.size(); ++i) {
+    3dc4:	add    $0x10,%rax
+    3dc8:	cmp    %r11,%rdx
+    3dcb:	jne    3daa <ome::bench::route_branchy(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)+0x3a>
+    }
+  }
+  return n;
+}
+    3dcd:	mov    %r10,%rax
+    3dd0:	mov    %rdi,%rdx
+    3dd3:	pop    %rbx
+    3dd4:	ret
+    3dd5:	nopl   (%rax)
+  Routed n;
+    3dd8:	xor    %edi,%edi
+}
+    3dda:	xor    %eax,%eax
+    3ddc:	mov    %rdi,%rdx
+    3ddf:	ret
+
+0000000000003de0 <ome::bench::route_branchless(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)>:
+  return static_cast<std::uint32_t>(static_cast<std::uint64_t>(~d) >> 63);  // d >= 0
+}
+
+[[gnu::noinline]] inline Routed route_branchless(std::span<const Incoming> in, Price best_bid,
+                                                 Price best_ask, std::uint32_t* marketable,
+                                                 std::uint32_t* resting) {
+    3de0:	endbr64
+  Routed n;
+  for (std::size_t i = 0; i < in.size(); ++i) {
+    3de4:	test   %rsi,%rsi
+    3de7:	je     3e60 <ome::bench::route_branchless(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)+0x80>
+                                                 std::uint32_t* resting) {
+    3de9:	push   %r13
+    3deb:	mov    %rsi,%r11
+  Routed n;
+    3dee:	xor    %r10d,%r10d
+    3df1:	mov    %rdi,%rsi
+                                                 std::uint32_t* resting) {
+    3df4:	push   %r12
+    3df6:	push   %rbp
+    3df7:	mov    %rcx,%rbp
+    3dfa:	push   %rbx
+  const Price edge = best_ask ^ ((best_ask ^ best_bid) & mask);
+    3dfb:	mov    %rdx,%rbx
+  Routed n;
+    3dfe:	xor    %edx,%edx
+  const Price edge = best_ask ^ ((best_ask ^ best_bid) & mask);
+    3e00:	xor    %rcx,%rbx
+  for (std::size_t i = 0; i < in.size(); ++i) {
+    3e03:	xor    %ecx,%ecx
+    3e05:	nopl   (%rax)
+  const auto sell = static_cast<Price>(o.side);  // Buy = 0, Sell = 1
+    3e08:	movzbl 0xc(%rsi),%r13d
+  const Price d = (o.price - edge - sell) ^ mask;
+    3e0d:	mov    (%rsi),%rax
+    const auto c = crosses_bit(in[i], best_bid, best_ask);
+    marketable[n.marketable] = static_cast<std::uint32_t>(i);
+    3e10:	mov    %ecx,(%r8,%r10,4)
+  for (std::size_t i = 0; i < in.size(); ++i) {
+    3e14:	add    $0x10,%rsi
+    resting[n.resting] = static_cast<std::uint32_t>(i);
+    3e18:	mov    %ecx,(%r9,%rdx,4)
+  for (std::size_t i = 0; i < in.size(); ++i) {
+    3e1c:	add    $0x1,%rcx
+  const Price mask = -sell;                       // 0 for a buy, all ones for a sell
+    3e20:	mov    %r13,%r12
+    3e23:	neg    %r12
+  const Price edge = best_ask ^ ((best_ask ^ best_bid) & mask);
+    3e26:	mov    %r12,%rdi
+    3e29:	and    %rbx,%rdi
+    3e2c:	xor    %rbp,%rdi
+  const Price d = (o.price - edge - sell) ^ mask;
+    3e2f:	sub    %rdi,%rax
+    3e32:	sub    %r13,%rax
+  return static_cast<std::uint32_t>(static_cast<std::uint64_t>(~d) >> 63);  // d >= 0
+    3e35:	xor    %r12,%rax
+    3e38:	not    %rax
+    3e3b:	shr    $0x3f,%rax
+    n.marketable += c;
+    3e3f:	add    %rax,%r10
+    n.resting += 1 - c;
+    3e42:	xor    $0x1,%rax
+    3e46:	add    %rax,%rdx
+  for (std::size_t i = 0; i < in.size(); ++i) {
+    3e49:	cmp    %rcx,%r11
+    3e4c:	jne    3e08 <ome::bench::route_branchless(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)+0x28>
+  }
+  return n;
+}
+    3e4e:	pop    %rbx
+    3e4f:	mov    %r10,%rax
+    3e52:	pop    %rbp
+    3e53:	pop    %r12
+    3e55:	pop    %r13
+    3e57:	ret
+    3e58:	nopl   0x0(%rax,%rax,1)
+  Routed n;
+    3e60:	xor    %r10d,%r10d
+    3e63:	xor    %edx,%edx
+}
+    3e65:	mov    %r10,%rax
+    3e68:	ret
+    3e69:	nopl   0x0(%rax)
+
+### g++ -O3 -gdwarf-4  (source interleaved)
+0000000000004050 <ome::bench::route_branchy(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)>:
+  return o.price <= best_bid;
+}
+
+[[gnu::noinline]] inline Routed route_branchy(std::span<const Incoming> in, Price best_bid,
+                                              Price best_ask, std::uint32_t* marketable,
+                                              std::uint32_t* resting) {
+    4050:	endbr64
+  Routed n;
+  for (std::size_t i = 0; i < in.size(); ++i) {
+    4054:	test   %rsi,%rsi
+    4057:	je     40b8 <ome::bench::route_branchy(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)+0x68>
+                                              std::uint32_t* resting) {
+    4059:	push   %rbx
+    405a:	mov    %rdi,%rax
+    405d:	mov    %rdx,%rbx
+    4060:	mov    %rsi,%r11
+  Routed n;
+    4063:	xor    %edi,%edi
+  for (std::size_t i = 0; i < in.size(); ++i) {
+    4065:	xor    %edx,%edx
+  Routed n;
+    4067:	xor    %r10d,%r10d
+    406a:	jmp    408a <ome::bench::route_branchy(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)+0x3a>
+    406c:	nopl   0x0(%rax)
+    if (crosses(in[i], best_bid, best_ask)) {
+    4070:	cmp    %rbx,%rsi
+    4073:	jg     4098 <ome::bench::route_branchy(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)+0x48>
+      marketable[n.marketable++] = static_cast<std::uint32_t>(i);
+    4075:	mov    %edx,(%r8,%r10,4)
+  for (std::size_t i = 0; i < in.size(); ++i) {
+    4079:	add    $0x1,%rdx
+      marketable[n.marketable++] = static_cast<std::uint32_t>(i);
+    407d:	add    $0x1,%r10
+  for (std::size_t i = 0; i < in.size(); ++i) {
+    4081:	add    $0x10,%rax
+    4085:	cmp    %r11,%rdx
+    4088:	je     40ad <ome::bench::route_branchy(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)+0x5d>
+  if (o.side == Side::Buy) return o.price >= best_ask;
+    408a:	cmpb   $0x0,0xc(%rax)
+    408e:	mov    (%rax),%rsi
+    4091:	jne    4070 <ome::bench::route_branchy(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)+0x20>
+    if (crosses(in[i], best_bid, best_ask)) {
+    4093:	cmp    %rcx,%rsi
+    4096:	jge    4075 <ome::bench::route_branchy(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)+0x25>
+    } else {
+      resting[n.resting++] = static_cast<std::uint32_t>(i);
+    4098:	mov    %edx,(%r9,%rdi,4)
+  for (std::size_t i = 0; i < in.size(); ++i) {
+    409c:	add    $0x1,%rdx
+      resting[n.resting++] = static_cast<std::uint32_t>(i);
+    40a0:	add    $0x1,%rdi
+  for (std::size_t i = 0; i < in.size(); ++i) {
+    40a4:	add    $0x10,%rax
+    40a8:	cmp    %r11,%rdx
+    40ab:	jne    408a <ome::bench::route_branchy(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)+0x3a>
+    }
+  }
+  return n;
+}
+    40ad:	mov    %r10,%rax
+    40b0:	mov    %rdi,%rdx
+    40b3:	pop    %rbx
+    40b4:	ret
+    40b5:	nopl   (%rax)
+  Routed n;
+    40b8:	xor    %edi,%edi
+}
+    40ba:	xor    %eax,%eax
+    40bc:	mov    %rdi,%rdx
+    40bf:	ret
+
+00000000000040c0 <ome::bench::route_branchless(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)>:
+  return static_cast<std::uint32_t>(static_cast<std::uint64_t>(~d) >> 63);  // d >= 0
+}
+
+[[gnu::noinline]] inline Routed route_branchless(std::span<const Incoming> in, Price best_bid,
+                                                 Price best_ask, std::uint32_t* marketable,
+                                                 std::uint32_t* resting) {
+    40c0:	endbr64
+  Routed n;
+  for (std::size_t i = 0; i < in.size(); ++i) {
+    40c4:	test   %rsi,%rsi
+    40c7:	je     4140 <ome::bench::route_branchless(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)+0x80>
+                                                 std::uint32_t* resting) {
+    40c9:	push   %r13
+    40cb:	mov    %rsi,%r11
+  Routed n;
+    40ce:	xor    %r10d,%r10d
+    40d1:	mov    %rdi,%rsi
+                                                 std::uint32_t* resting) {
+    40d4:	push   %r12
+    40d6:	push   %rbp
+    40d7:	mov    %rcx,%rbp
+    40da:	push   %rbx
+  const Price edge = best_ask ^ ((best_ask ^ best_bid) & mask);
+    40db:	mov    %rdx,%rbx
+  Routed n;
+    40de:	xor    %edx,%edx
+  const Price edge = best_ask ^ ((best_ask ^ best_bid) & mask);
+    40e0:	xor    %rcx,%rbx
+  for (std::size_t i = 0; i < in.size(); ++i) {
+    40e3:	xor    %ecx,%ecx
+    40e5:	nopl   (%rax)
+  const auto sell = static_cast<Price>(o.side);  // Buy = 0, Sell = 1
+    40e8:	movzbl 0xc(%rsi),%r13d
+  const Price d = (o.price - edge - sell) ^ mask;
+    40ed:	mov    (%rsi),%rax
+    const auto c = crosses_bit(in[i], best_bid, best_ask);
+    marketable[n.marketable] = static_cast<std::uint32_t>(i);
+    40f0:	mov    %ecx,(%r8,%r10,4)
+  for (std::size_t i = 0; i < in.size(); ++i) {
+    40f4:	add    $0x10,%rsi
+    resting[n.resting] = static_cast<std::uint32_t>(i);
+    40f8:	mov    %ecx,(%r9,%rdx,4)
+  for (std::size_t i = 0; i < in.size(); ++i) {
+    40fc:	add    $0x1,%rcx
+  const Price mask = -sell;                       // 0 for a buy, all ones for a sell
+    4100:	mov    %r13,%r12
+    4103:	neg    %r12
+  const Price edge = best_ask ^ ((best_ask ^ best_bid) & mask);
+    4106:	mov    %r12,%rdi
+    4109:	and    %rbx,%rdi
+    410c:	xor    %rbp,%rdi
+  const Price d = (o.price - edge - sell) ^ mask;
+    410f:	sub    %rdi,%rax
+    4112:	sub    %r13,%rax
+  return static_cast<std::uint32_t>(static_cast<std::uint64_t>(~d) >> 63);  // d >= 0
+    4115:	xor    %r12,%rax
+    4118:	not    %rax
+    411b:	shr    $0x3f,%rax
+    n.marketable += c;
+    411f:	add    %rax,%r10
+    n.resting += 1 - c;
+    4122:	xor    $0x1,%rax
+    4126:	add    %rax,%rdx
+  for (std::size_t i = 0; i < in.size(); ++i) {
+    4129:	cmp    %rcx,%r11
+    412c:	jne    40e8 <ome::bench::route_branchless(std::span<ome::bench::Incoming const, 18446744073709551615ul>, long, long, unsigned int*, unsigned int*)+0x28>
+  }
+  return n;
+}
+    412e:	pop    %rbx
+    412f:	mov    %r10,%rax
+    4132:	pop    %rbp
+    4133:	pop    %r12
+    4135:	pop    %r13
+    4137:	ret
+    4138:	nopl   0x0(%rax,%rax,1)
+  Routed n;
+    4140:	xor    %r10d,%r10d
+    4143:	xor    %edx,%edx
+}
+    4145:	mov    %r10,%rax
+    4148:	ret
+    4149:	nopl   0x0(%rax)
+

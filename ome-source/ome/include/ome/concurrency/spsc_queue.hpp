@@ -9,18 +9,38 @@
 
 namespace ome {
 
+// Where the producer and consumer cursors live relative to each other. The
+// algorithm is identical for every layout; only the alignment of each cursor
+// (its index plus its cached copy of the other side's index) changes. See P22.
+namespace spsc_layout {
+// Both cursors, the mask and the slot pointer share one 64-byte line.
+struct Packed {
+  static constexpr std::size_t align = alignof(std::size_t);
+};
+// Each cursor owns a 64-byte line (the default).
+struct Line64 {
+  static constexpr std::size_t align = 64;
+};
+// Each cursor owns a 128-byte pair of lines, out of reach of an adjacent-line
+// prefetcher.
+struct Line128 {
+  static constexpr std::size_t align = 128;
+};
+}  // namespace spsc_layout
+
 // Exactly one producer, exactly one consumer. Join both before destruction.
 // A release of write_ publishes the constructed element. A release of read_
 // publishes destruction, permitting that slot to be reused on the next lap.
-template <typename T>
+template <typename T, typename Layout = spsc_layout::Line64>
 class SpscQueue {
   union Slot {
     T value;
     Slot() noexcept {}
     ~Slot() {}
   };
-  // Stable across translation units compiled with different CPU tuning flags.
-  struct alignas(64) Cursor {
+  // A literal rather than hardware_destructive_interference_size keeps the
+  // layout stable across translation units compiled with different CPU flags.
+  struct alignas(Layout::align) Cursor {
     std::atomic<std::size_t> index{0};
     std::size_t cached_opposite{};
   };
