@@ -1,0 +1,23 @@
+P39 market maker benchmark. GCC 13.3 Release (-O3), AMD Ryzen AI 9 HX 375, WSL2. 5 repetitions, medians and standard deviations.
+Load average was 18-19 during the run (other builds running in parallel): treat absolute times as noisy, compare rows with each other.
+Scenario for BM_Simulate/BM_FlowOnly: balanced 2000, selling 1000, buying 1000 steps; 4 background requests per step; take 30%; seed 42.
+Reproduce: build/ome_market_maker_bench --benchmark_repetitions=5 --benchmark_report_aggregates_only=true --benchmark_min_time=0.3s
+
+BM_Quote_median                       10.5 ns         9.62 ns            5
+BM_Quote_stddev                       1.06 ns        0.936 ns            5
+BM_ViewUpdate/levels:8_median         9.86 ns         9.00 ns            5
+BM_ViewUpdate/levels:8_stddev         1.17 ns         1.07 ns            5
+BM_ViewUpdate/levels:64_median        14.8 ns         13.5 ns            5
+BM_ViewUpdate/levels:64_stddev       0.994 ns        0.908 ns            5
+BM_ViewUpdate/levels:512_median       22.5 ns         20.8 ns            5
+BM_ViewUpdate/levels:512_stddev       1.94 ns         1.78 ns            5
+BM_RequoteAndModify_median             494 ns          456 ns            5 bot_requests=2
+BM_RequoteAndModify_stddev            45.1 ns         41.6 ns            5 bot_requests=0
+BM_Simulate/requote:1_median          6.53 ms         6.01 ms            5 bot_share=0.261072 fills=2.978k items_per_second=3.60345M/s pnl_ticks=26.3975k
+BM_Simulate/requote:1_stddev         0.661 ms        0.611 ms            5 bot_share=0 fills=0 items_per_second=347.352k/s pnl_ticks=0
+BM_Simulate/requote:4_median          5.00 ms         4.60 ms            5 bot_share=0.106894 fills=1.949k items_per_second=3.89252M/s pnl_ticks=14.95k
+BM_Simulate/requote:4_stddev         0.756 ms        0.693 ms            5 bot_share=0 fills=0 items_per_second=541.559k/s pnl_ticks=0
+BM_Simulate/requote:16_median         4.34 ms         3.87 ms            5 bot_share=0.0302443 fills=727 items_per_second=4.26108M/s pnl_ticks=6.857k
+BM_Simulate/requote:16_stddev        0.169 ms        0.173 ms            5 bot_share=368.138p fills=0 items_per_second=181.53k/s pnl_ticks=0
+BM_FlowOnly_median                    2.51 ms         2.27 ms            5 items_per_second=7.04821M/s
+BM_FlowOnly_stddev                   0.079 ms        0.053 ms            5 items_per_second=163.478k/s
