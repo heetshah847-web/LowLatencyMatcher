@@ -34,6 +34,7 @@ The buy fills three units at the maker's price of 995. Two units rest at 1000. T
 | `ome_replay FILE [EVENTS]` | Runs requests through one engine and optionally writes every event in binary form. |
 | `ome_replay --journal FILE [EVENTS]` | Validates a closed server journal's sequence numbers and rejects inconsistent records. Allows up to 16 shards' worth of live orders. |
 | `ome_loadgen FILE [rate] [port]` | Replays at a target rate in requests/s, with up to 256 outstanding requests. Reports achieved rate, rejects and round-trip percentiles. |
+| `ome_fix_gateway [fix_port] [engine_port] [state_dir] [comp_id]` | FIX 4.4 acceptor in front of a running server. Defaults to 9878, 9000, `fix_state` and `OME`. Prints `FIX_PORT <port>` when ready. Supports Logon, Heartbeat, TestRequest, ResendRequest, SequenceReset, Logout, NewOrderSingle, OrderCancelRequest, OrderCancelReplaceRequest; see [docs/protocols/fix.md](docs/protocols/fix.md) and the [P30 notes](docs/experiments/P30-fix-gateway.md). |
 
 Generate a workload on a fresh book. Keep the stream, journal and event output in separate files. The generator and event writer truncate their output.
 
