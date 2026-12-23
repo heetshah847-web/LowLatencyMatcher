@@ -87,7 +87,7 @@ if(OME_BUILD_BENCH)
   add_executable(ome_bench_compare bench/compare.cpp)
   foreach(suffix "" "_baseline")
     add_executable(ome_bench${suffix} bench/order_book_bench.cpp bench/infra.cpp bench/levels.cpp
-                   bench/state_digest.cpp)
+                   bench/state_digest.cpp bench/replica.cpp)
     target_link_libraries(ome_bench${suffix} PRIVATE ome_verify benchmark::benchmark_main)
     add_executable(ome_latency${suffix} bench/latency.cpp)
     target_link_libraries(ome_latency${suffix} PRIVATE ome_verify)
