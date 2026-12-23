@@ -22,9 +22,11 @@ struct Heartbeat {
 
 // The variant order is the wire type number minus one. Append new types at the end.
 // RestingOrder (12) appears only in snapshot files, never on a client session.
+// SetPhase (13) is a request; PhaseChanged (14) its event.
 using Message =
     std::variant<Login, NewOrder, CancelOrder, ModifyOrder, Accepted, Fill, Rejected,
-                 Heartbeat, Cancelled, Modified, BookUpdate, RestingOrder>;
+                 Heartbeat, Cancelled, Modified, BookUpdate, RestingOrder, SetPhase,
+                 PhaseChanged>;
 struct Frame {
   std::uint64_t seq;
   Message message;
@@ -109,6 +111,12 @@ bool body(Codec& codec, T& m) {
   else if constexpr (std::same_as<T, BookUpdate>) {
     fields(m.symbol, m.side, m.price, m.total, m.best, m.best_total);
     return m.side <= Side::Sell;
+  } else if constexpr (std::same_as<T, SetPhase>) {
+    fields(m.symbol, m.phase, m.reference);
+    return m.phase <= Phase::Auction;
+  } else if constexpr (std::same_as<T, PhaseChanged>) {
+    fields(m.symbol, m.phase, m.price, m.volume, m.imbalance);
+    return m.phase <= Phase::Auction;
   } else
     static_assert(std::same_as<T, Heartbeat>);
   return true;

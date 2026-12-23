@@ -51,19 +51,25 @@ class MatchingEngine {
   [[nodiscard]] Phase phase(Symbol symbol) const { return phase_.at(symbol - 1); }
   // Starts a call phase: limit orders rest without matching, so the book may
   // cross, until uncross(). Market, IOC and FOK orders are rejected meanwhile.
+  // Emits PhaseChanged. The request form is SetPhase{symbol, Auction}.
   bool start_auction(Symbol symbol) {
     if (!symbol || symbol > kMaxSymbol || phase_[symbol - 1] != Phase::Continuous)
       return false;
     phase_[symbol - 1] = Phase::Auction;
+    sink_.on(PhaseChanged{symbol, Phase::Auction, 0, 0, 0});
     return true;
   }
   // Executes the call phase at a single price (see indicative()) and returns
-  // the symbol to continuous trading. `reference` is 0 for none.
+  // the symbol to continuous trading. `reference` is 0 for none. Emits
+  // PhaseChanged with the result, then the fills. The request form is
+  // SetPhase{symbol, Continuous, reference}.
   std::optional<Clearing> uncross(Symbol symbol, Price reference) {
     if (!symbol || symbol > kMaxSymbol || phase_[symbol - 1] != Phase::Auction ||
         reference < 0 || reference > kMaxPrice)
       return std::nullopt;
     const auto result = indicative(symbol, reference);
+    sink_.on(
+        PhaseChanged{symbol, Phase::Continuous, result.price, result.volume, result.imbalance});
     cross(symbol, result);
     phase_[symbol - 1] = Phase::Continuous;
     return result;
@@ -553,6 +559,17 @@ class MatchingEngine {
       else
         enter(d);
     }
+  }
+  // Rejections carry order ID 0: a phase change names no order.
+  void apply(const SetPhase& p) {
+    if (!p.symbol || p.symbol > kMaxSymbol || p.phase > Phase::Auction || p.reference < 0 ||
+        p.reference > kMaxPrice)
+      return sink_.on(Rejected{0, p.symbol, Reason::Invalid});
+    if (phase_[p.symbol - 1] == p.phase) return sink_.on(Rejected{0, p.symbol, Reason::Phase});
+    if (p.phase == Phase::Auction)
+      start_auction(p.symbol);
+    else
+      uncross(p.symbol, p.reference);
   }
   Sink& sink_;
   std::size_t capacity_;

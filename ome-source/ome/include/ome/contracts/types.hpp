@@ -69,7 +69,17 @@ struct ModifyOrder {
   Account account = 0;
   bool operator==(const ModifyOrder&) const = default;
 };
-using Request = std::variant<NewOrder, CancelOrder, ModifyOrder>;
+// Moves a symbol between trading phases. Entering Auction starts a call
+// phase. Leaving it (phase = Continuous) uncrosses the book at one price,
+// using `reference` (0 for none) as the third tie-breaker; see Clearing.
+// Rejected with Phase if the symbol is already in the requested phase.
+struct SetPhase {
+  Symbol symbol{};
+  Phase phase{};
+  Price reference{};
+  bool operator==(const SetPhase&) const = default;
+};
+using Request = std::variant<NewOrder, CancelOrder, ModifyOrder, SetPhase>;
 struct Accepted {
   OrderId id;
   Symbol symbol;
@@ -111,7 +121,19 @@ struct BookUpdate {
   std::uint64_t best_total;
   bool operator==(const BookUpdate&) const = default;
 };
-using Event = std::variant<Accepted, Rejected, Fill, Cancelled, Modified, BookUpdate>;
+// First event of a successful SetPhase. Leaving an auction also reports the
+// clearing price, volume and imbalance (all zero if nothing could trade); the
+// uncross fills and book updates follow it.
+struct PhaseChanged {
+  Symbol symbol;
+  Phase phase;
+  Price price;
+  std::uint64_t volume;
+  std::int64_t imbalance;
+  bool operator==(const PhaseChanged&) const = default;
+};
+using Event =
+    std::variant<Accepted, Rejected, Fill, Cancelled, Modified, BookUpdate, PhaseChanged>;
 
 // How a price level shares an aggressive order among its makers. Configured
 // per symbol; it is engine configuration, not book state, so a restarted

@@ -137,7 +137,8 @@ TYPED_TEST(AuctionTest, EmptyOrUncrossedBooksTradeNothing) {
   ASSERT_TRUE(this->engine.start_auction(1));
   this->send(ask(2, 100, 10));
   EXPECT_EQ(this->uncross(100), Clearing{});
-  EXPECT_TRUE(this->sink.events.empty());
+  EXPECT_EQ(this->sink.events,
+            (std::vector<Event>{PhaseChanged{1, Phase::Continuous, 0, 0, 0}}));
   EXPECT_EQ(this->engine.size(), 2u);
 }
 
@@ -173,6 +174,41 @@ TYPED_TEST(AuctionTest, PhaseTransitionsAreChecked) {
   EXPECT_FALSE(this->engine.uncross(2, 0));
   EXPECT_TRUE(this->engine.uncross(1, 0));
   EXPECT_FALSE(this->engine.uncross(1, 0));
+}
+
+// The request form: PhaseChanged first (with the clearing result), then the
+// uncross fills and book updates, so a client sees the auction print before
+// the executions it explains.
+TYPED_TEST(AuctionTest, SetPhaseReportsTheClearingBeforeTheFills) {
+  this->send(bid(1, 101, 30));
+  this->send(ask(2, 99, 10));
+  this->send(SetPhase{1, Phase::Continuous, 100});
+  EXPECT_EQ(this->sink.events, (std::vector<Event>{
+                                   PhaseChanged{1, Phase::Continuous, 100, 10, 20},
+                                   Fill{1, 2, 1, 100, 10},
+                                   BookUpdate{1, Side::Buy, 101, 20, 101, 20},
+                                   BookUpdate{1, Side::Sell, 99, 0, 0, 0},
+                               }));
+  EXPECT_EQ(this->engine.phase(1), Phase::Continuous);
+  this->send(SetPhase{1, Phase::Auction, 0});
+  EXPECT_EQ(this->sink.events, (std::vector<Event>{PhaseChanged{1, Phase::Auction, 0, 0, 0}}));
+  EXPECT_EQ(this->engine.phase(1), Phase::Auction);
+}
+
+TYPED_TEST(AuctionTest, SetPhaseRejectsBadOrRedundantRequests) {
+  auto rejected = [&](const SetPhase& p, Reason why) {
+    this->send(p);
+    EXPECT_EQ(this->sink.events, (std::vector<Event>{Rejected{0, p.symbol, why}}));
+  };
+  rejected({1, Phase::Auction, 0}, Reason::Phase);
+  rejected({2, Phase::Continuous, 0}, Reason::Phase);
+  rejected({0, Phase::Auction, 0}, Reason::Invalid);
+  rejected({kMaxSymbol + 1, Phase::Auction, 0}, Reason::Invalid);
+  rejected({1, static_cast<Phase>(2), 0}, Reason::Invalid);
+  rejected({1, Phase::Continuous, -1}, Reason::Invalid);
+  rejected({1, Phase::Continuous, kMaxPrice + 1}, Reason::Invalid);
+  EXPECT_EQ(this->engine.phase(1), Phase::Auction);
+  EXPECT_EQ(this->engine.phase(2), Phase::Continuous);
 }
 
 TYPED_TEST(AuctionTest, RestoreAcceptsACrossedBookOnlyDuringTheCall) {

@@ -57,6 +57,15 @@ void show(const Fill& e) {
   std::cout << "fill maker " << e.maker << " taker " << e.taker << " qty " << e.qty << " @ "
             << e.price;
 }
+void show(const PhaseChanged& e) {
+  std::cout << "symbol " << e.symbol;
+  if (e.phase == Phase::Auction) {
+    std::cout << " auction";
+  } else {
+    std::cout << " continuous uncross " << e.volume << " @ " << e.price << " imbalance "
+              << e.imbalance;
+  }
+}
 void show(const BookUpdate& e) {
   std::cout << "symbol " << e.symbol << (e.side == Side::Buy ? " bid " : " ask ") << e.total
             << " @ " << e.price << " best " << e.best_total << " @ " << e.best;
