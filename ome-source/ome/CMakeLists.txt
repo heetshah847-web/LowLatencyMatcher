@@ -142,6 +142,14 @@ endif()
 # P42 latency simulator: deterministic discrete-event timing around the engine.
 add_library(ome_simtime INTERFACE)
 target_link_libraries(ome_simtime INTERFACE ome_core)
+add_executable(ome_latency_sim apps/latency_sim.cpp)
+target_link_libraries(ome_latency_sim PRIVATE ome_simtime)
 if(BUILD_TESTING)
   ome_tests(simtime tests/unit/simtime.cpp tests/unit/latency_sim.cpp)
+  # Same stream and seed twice must print the same fingerprint.
+  add_test(NAME latency_sim_cli COMMAND sh -c
+    "$<TARGET_FILE:ome_replay> --generate sim_flow.bin 5000 42 >/dev/null && \
+     a=$($<TARGET_FILE:ome_latency_sim> sim_flow.bin --entry 3000:2000 --slow 20000:90000:4000:15000:300 | grep -o 'fingerprint=[0-9a-f]*') && \
+     b=$($<TARGET_FILE:ome_latency_sim> sim_flow.bin --entry 3000:2000 --slow 20000:90000:4000:15000:300 | grep -o 'fingerprint=[0-9a-f]*') && \
+     test -n \"$a\" && test \"$a\" = \"$b\"")
 endif()
