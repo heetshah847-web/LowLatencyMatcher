@@ -1,8 +1,10 @@
 #pragma once
+#include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -78,4 +80,50 @@ class Replica {
   std::unique_ptr<Engine> engine_;
   std::uint64_t applied_ = 0;
 };
+
+// The single sequencer in front of the primary's engine, with its replication
+// log in memory: the in-process model of the server pipeline, whose journal
+// plays the same role. Only accepted commands get a sequence number.
+class Primary {
+ public:
+  explicit Primary(const Allocations& policies = {}, std::size_t capacity = 65536)
+      : engine_(std::make_unique<Engine>(sink_, capacity)) {
+    for (Symbol s = 1; s <= kMaxSymbol; ++s)
+      if (!engine_->set_allocation(s, policies[s - 1]))
+        throw std::invalid_argument("invalid allocation policy");
+  }
+  // Returns the request's events. It is sequenced iff the first isn't Rejected.
+  const std::vector<Event>& submit(const Request& request) {
+    sink_.events.clear();
+    engine_->process(request);
+    if (!sink_.events.empty() && !std::holds_alternative<Rejected>(sink_.events.front()))
+      log_.push_back(encode(frame_of(log_.size() + 1, request)));
+    return sink_.events;
+  }
+  [[nodiscard]] std::uint64_t sequence() const { return log_.size(); }
+  // Frames with sequence `from` (1-based) onwards; empty past the end.
+  [[nodiscard]] std::span<const Bytes> since(std::uint64_t from) const {
+    const auto skip = std::min<std::uint64_t>(from ? from - 1 : 0, log_.size());
+    return std::span<const Bytes>(log_).subspan(skip);
+  }
+  [[nodiscard]] std::uint64_t checksum() const { return ome::checksum(*engine_); }
+
+ private:
+  using Engine = MatchingEngine<RecordingSink>;
+  RecordingSink sink_;
+  std::unique_ptr<Engine> engine_;
+  std::vector<Bytes> log_;
+};
+
+// Applies frames until one is not the next command. Returns how many were
+// applied; on a gap the caller should resend from replica.applied() + 1.
+inline std::size_t catch_up(Replica& replica, std::span<const Bytes> frames) {
+  std::size_t applied = 0;
+  for (const auto& frame : frames) {
+    const auto result = replica.apply(frame);
+    if (result == Replica::Result::Gap) break;
+    applied += result == Replica::Result::Applied;
+  }
+  return applied;
+}
 }  // namespace ome::replica
