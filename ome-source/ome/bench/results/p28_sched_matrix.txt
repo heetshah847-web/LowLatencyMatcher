@@ -1,0 +1,533 @@
+# 2026-12-23T12:49:43+00:00 6.6.87.2-microsoft-standard-WSL2 24 CPUs, load: 16.91 11.18 7.41
+# model name	: AMD Ryzen AI 9 HX 375 w/ Radeon 890M
+rep=1 config=dedicated mode=pipeline cpus=12-23 scenario=idle policy=spin/spin shards=4 cores=5.485002 vcsw_per_s=0 ivcsw_per_s=14
+rep=1 config=dedicated mode=pipeline cpus=12-23 scenario=single_hot policy=spin/spin n=61168 p50_ns=2944 p99_ns=109568 p999_ns=925696 max_ns=20324411 shards=4
+rep=1 config=dedicated mode=pipeline cpus=12-23 scenario=quiet_1ms policy=spin/spin n=1092 p50_ns=30208 p99_ns=925696 p999_ns=3145728 max_ns=6676644 shards=4 cores=5.569377 vcsw_per_s=727 ivcsw_per_s=2 wake_est_ns=27264
+rep=1 config=dedicated mode=pipeline cpus=12-23 scenario=burst policy=spin/spin n=5980 p50_ns=91136 p99_ns=630784 p999_ns=1179648 max_ns=2356567 shards=4 in_burst_req_per_s=492838
+rep=1 config=dedicated mode=pipeline cpus=12-23 scenario=sustained policy=spin/spin n=10988 p50_ns=87040 p99_ns=720896 p999_ns=2654208 max_ns=9343273 shards=4 req_per_s=468532 cores=6.459076 vcsw_per_s=0 ivcsw_per_s=13
+rep=1 config=dedicated mode=pipeline cpus=12-23 scenario=idle policy=spin/block:0 shards=4 cores=3.702874 vcsw_per_s=0 ivcsw_per_s=15
+rep=1 config=dedicated mode=pipeline cpus=12-23 scenario=single_hot policy=spin/block:0 n=45245 p50_ns=10240 p99_ns=116736 p999_ns=761856 max_ns=6827607 shards=4
+rep=1 config=dedicated mode=pipeline cpus=12-23 scenario=quiet_1ms policy=spin/block:0 n=886 p50_ns=63488 p99_ns=4128768 p999_ns=5636096 max_ns=5687852 shards=4 cores=3.791569 vcsw_per_s=2268 ivcsw_per_s=508 wake_est_ns=53248
+rep=1 config=dedicated mode=pipeline cpus=12-23 scenario=burst policy=spin/block:0 n=3580 p50_ns=294912 p99_ns=1146880 p999_ns=5308416 max_ns=20653126 shards=4 in_burst_req_per_s=214060
+rep=1 config=dedicated mode=pipeline cpus=12-23 scenario=sustained policy=spin/block:0 n=4388 p50_ns=331776 p99_ns=548864 p999_ns=860160 max_ns=964421 shards=4 req_per_s=187180 cores=4.519843 vcsw_per_s=8766 ivcsw_per_s=8
+rep=1 config=dedicated mode=pipeline cpus=12-23 scenario=idle policy=adaptive:512:10/block:0 shards=4 cores=0.580353 vcsw_per_s=30133 ivcsw_per_s=1
+rep=1 config=dedicated mode=pipeline cpus=12-23 scenario=single_hot policy=adaptive:512:10/block:0 n=2302 p50_ns=278528 p99_ns=614400 p999_ns=4325376 max_ns=6669255 shards=4
+rep=1 config=dedicated mode=pipeline cpus=12-23 scenario=quiet_1ms policy=adaptive:512:10/block:0 n=945 p50_ns=307200 p99_ns=712704 p999_ns=5242880 max_ns=5264126 shards=4 cores=0.809197 vcsw_per_s=32195 ivcsw_per_s=1 wake_est_ns=28672
+rep=1 config=dedicated mode=pipeline cpus=12-23 scenario=burst policy=adaptive:512:10/block:0 n=2520 p50_ns=442368 p99_ns=1007616 p999_ns=4915200 max_ns=6339509 shards=4 in_burst_req_per_s=133535
+rep=1 config=dedicated mode=pipeline cpus=12-23 scenario=sustained policy=adaptive:512:10/block:0 n=3361 p50_ns=434176 p99_ns=753664 p999_ns=1458176 max_ns=3714798 shards=4 req_per_s=143392 cores=1.519665 vcsw_per_s=33960 ivcsw_per_s=13
+rep=1 config=dedicated mode=pipeline cpus=12-23 scenario=idle policy=block:0/block:0 shards=4 cores=0.000091 vcsw_per_s=0 ivcsw_per_s=0
+rep=1 config=dedicated mode=pipeline cpus=12-23 scenario=single_hot policy=block:0/block:0 n=3054 p50_ns=233472 p99_ns=438272 p999_ns=3047424 max_ns=3525626 shards=4
+rep=1 config=dedicated mode=pipeline cpus=12-23 scenario=quiet_1ms policy=block:0/block:0 n=1028 p50_ns=247808 p99_ns=368640 p999_ns=696320 max_ns=913772 shards=4 cores=0.166695 vcsw_per_s=3447 ivcsw_per_s=0 wake_est_ns=14336
+rep=1 config=dedicated mode=pipeline cpus=12-23 scenario=burst policy=block:0/block:0 n=2940 p50_ns=356352 p99_ns=729088 p999_ns=4096000 max_ns=4278878 shards=4 in_burst_req_per_s=161892
+rep=1 config=dedicated mode=pipeline cpus=12-23 scenario=sustained policy=block:0/block:0 n=4098 p50_ns=335872 p99_ns=753664 p999_ns=3244032 max_ns=6679559 shards=4 req_per_s=174833 cores=0.970175 vcsw_per_s=16267 ivcsw_per_s=0
+rep=1 config=dedicated mode=pipeline cpus=12-23 scenario=idle policy=block:20000/block:20000 shards=4 cores=0.000105 vcsw_per_s=0 ivcsw_per_s=0
+rep=1 config=dedicated mode=pipeline cpus=12-23 scenario=single_hot policy=block:20000/block:20000 n=134164 p50_ns=3424 p99_ns=49664 p999_ns=169984 max_ns=6407190 shards=4
+rep=1 config=dedicated mode=pipeline cpus=12-23 scenario=quiet_1ms policy=block:20000/block:20000 n=963 p50_ns=237568 p99_ns=2162688 p999_ns=6750208 max_ns=6783692 shards=4 cores=2.146233 vcsw_per_s=2554 ivcsw_per_s=5 wake_est_ns=234144
+rep=1 config=dedicated mode=pipeline cpus=12-23 scenario=burst policy=block:20000/block:20000 n=5240 p50_ns=94208 p99_ns=1343488 p999_ns=3997696 max_ns=7623355 shards=4 in_burst_req_per_s=379821
+rep=1 config=dedicated mode=pipeline cpus=12-23 scenario=sustained policy=block:20000/block:20000 n=9087 p50_ns=91136 p99_ns=1507328 p999_ns=2981888 max_ns=5172257 shards=4 req_per_s=387698 cores=5.979276 vcsw_per_s=441 ivcsw_per_s=10
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=idle policy=spin cores=0.912393 vcsw_per_s=0 ivcsw_per_s=0
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10us policy=spin n=2000 p50_ns=784 p99_ns=42496 p999_ns=331776 max_ns=448808 sleeps=0
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=quiet_100us policy=spin n=2000 p50_ns=888 p99_ns=3964928 p999_ns=4096000 max_ns=4119132 sleeps=0
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=quiet_1000us policy=spin n=1000 p50_ns=2112 p99_ns=3276800 p999_ns=7077888 max_ns=7128887 sleeps=0
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10000us policy=spin n=100 p50_ns=111616 p99_ns=3473408 p999_ns=3866624 max_ns=3899077 sleeps=0
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=burst policy=spin n=50000 p50_ns=25600 p99_ns=7929856 p999_ns=7995392 max_ns=8008193 
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=sustained policy=spin n=4253184 p50_ns=103424 p99_ns=4194304 p999_ns=4325376 max_ns=8059157 items_per_s=4252882 cores=1.425017 vcsw_per_s=0 ivcsw_per_s=113
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=idle policy=adaptive:512:10 cores=0.092857 vcsw_per_s=11885 ivcsw_per_s=0
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10us policy=adaptive:512:10 n=2000 p50_ns=37376 p99_ns=2260992 p999_ns=5701632 max_ns=6125587 sleeps=17199
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=quiet_100us policy=adaptive:512:10 n=2000 p50_ns=35840 p99_ns=3309568 p999_ns=5308416 max_ns=5913895 sleeps=6784
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=quiet_1000us policy=adaptive:512:10 n=1000 p50_ns=49152 p99_ns=4390912 p999_ns=6684672 max_ns=6713990 sleeps=14557
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10000us policy=adaptive:512:10 n=100 p50_ns=48128 p99_ns=1949696 p999_ns=2195456 max_ns=2205585 sleeps=11944
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=burst policy=adaptive:512:10 n=50000 p50_ns=72704 p99_ns=6881280 p999_ns=6881280 max_ns=6914873 
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=sustained policy=adaptive:512:10 n=3224064 p50_ns=139264 p99_ns=4325376 p999_ns=8257536 max_ns=8473453 items_per_s=3219494 cores=1.380778 vcsw_per_s=97 ivcsw_per_s=88
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=idle policy=block:0 cores=0.000087 vcsw_per_s=0 ivcsw_per_s=0
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10us policy=block:0 n=2000 p50_ns=17920 p99_ns=319488 p999_ns=4915200 max_ns=5713661 sleeps=2000
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=quiet_100us policy=block:0 n=2000 p50_ns=53760 p99_ns=286720 p999_ns=6029312 max_ns=7111114 sleeps=2000
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=quiet_1000us policy=block:0 n=1000 p50_ns=80896 p99_ns=151552 p999_ns=958464 max_ns=961544 sleeps=1000
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10000us policy=block:0 n=100 p50_ns=80896 p99_ns=120832 p999_ns=139264 max_ns=140590 sleeps=100
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=burst policy=block:0 n=50000 p50_ns=23808 p99_ns=108544 p999_ns=118784 max_ns=123075 
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=sustained policy=block:0 n=9512960 p50_ns=62464 p99_ns=294912 p999_ns=376832 max_ns=910248 items_per_s=9511493 cores=1.822441 vcsw_per_s=1282 ivcsw_per_s=2
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=idle policy=block:20000 cores=0.000117 vcsw_per_s=0 ivcsw_per_s=0
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10us policy=block:20000 n=2000 p50_ns=744 p99_ns=54272 p999_ns=344064 max_ns=954016 sleeps=1
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=quiet_100us policy=block:20000 n=2000 p50_ns=720 p99_ns=52736 p999_ns=274432 max_ns=432201 sleeps=0
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=quiet_1000us policy=block:20000 n=1000 p50_ns=56832 p99_ns=217088 p999_ns=1032192 max_ns=1034785 sleeps=991
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10000us policy=block:20000 n=100 p50_ns=64000 p99_ns=106496 p999_ns=155648 max_ns=157508 sleeps=100
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=burst policy=block:20000 n=50000 p50_ns=16896 p99_ns=266240 p999_ns=311296 max_ns=315208 
+rep=1 config=dedicated mode=handoff cpus=12,13 scenario=sustained policy=block:20000 n=10092032 p50_ns=54272 p99_ns=286720 p999_ns=425984 max_ns=790967 items_per_s=10089612 cores=1.837889 vcsw_per_s=0 ivcsw_per_s=2
+rep=1 config=constrained mode=pipeline cpus=12,13 scenario=idle policy=spin/spin shards=4 cores=1.838946 vcsw_per_s=0 ivcsw_per_s=499
+rep=1 config=constrained mode=pipeline cpus=12,13 scenario=single_hot policy=spin/spin n=37 p50_ns=23855104 p99_ns=35651584 p999_ns=35651584 max_ns=36018270 shards=4
+rep=1 config=constrained mode=pipeline cpus=12,13 scenario=quiet_1ms policy=spin/spin n=54 p50_ns=26738688 p99_ns=39845888 p999_ns=39845888 max_ns=40118882 shards=4 cores=1.839162 vcsw_per_s=35 ivcsw_per_s=495 wake_est_ns=2883584
+rep=1 config=constrained mode=pipeline cpus=12,13 scenario=burst policy=spin/spin n=60 p50_ns=29622272 p99_ns=39845888 p999_ns=39845888 max_ns=40038753 shards=4 in_burst_req_per_s=2238
+rep=1 config=constrained mode=pipeline cpus=12,13 scenario=sustained policy=spin/spin n=58 p50_ns=28049408 p99_ns=43515904 p999_ns=43515904 max_ns=43993826 shards=4 req_per_s=2435 cores=1.839105 vcsw_per_s=0 ivcsw_per_s=500
+rep=1 config=constrained mode=pipeline cpus=12,13 scenario=idle policy=spin/block:0 shards=4 cores=1.837605 vcsw_per_s=0 ivcsw_per_s=493
+rep=1 config=constrained mode=pipeline cpus=12,13 scenario=single_hot policy=spin/block:0 n=146 p50_ns=37376 p99_ns=23855104 p999_ns=27262976 max_ns=27330746 shards=4
+rep=1 config=constrained mode=pipeline cpus=12,13 scenario=quiet_1ms policy=spin/block:0 n=131 p50_ns=7864320 p99_ns=31719424 p999_ns=41943040 max_ns=42368422 shards=4 cores=1.837761 vcsw_per_s=346 ivcsw_per_s=535 wake_est_ns=7826944
+rep=1 config=constrained mode=pipeline cpus=12,13 scenario=burst policy=spin/block:0 n=120 p50_ns=15728640 p99_ns=23855104 p999_ns=24117248 max_ns=24128054 shards=4 in_burst_req_per_s=4373
+rep=1 config=constrained mode=pipeline cpus=12,13 scenario=sustained policy=spin/block:0 n=100 p50_ns=15859712 p99_ns=23855104 p999_ns=23855104 max_ns=24063864 shards=4 req_per_s=4250 cores=1.839165 vcsw_per_s=199 ivcsw_per_s=540
+rep=1 config=constrained mode=pipeline cpus=12,13 scenario=idle policy=adaptive:512:10/block:0 shards=4 cores=0.363345 vcsw_per_s=27550 ivcsw_per_s=3
+rep=1 config=constrained mode=pipeline cpus=12,13 scenario=single_hot policy=adaptive:512:10/block:0 n=2793 p50_ns=266240 p99_ns=589824 p999_ns=917504 max_ns=969531 shards=4
+rep=1 config=constrained mode=pipeline cpus=12,13 scenario=quiet_1ms policy=adaptive:512:10/block:0 n=1067 p50_ns=303104 p99_ns=581632 p999_ns=761856 max_ns=831639 shards=4 cores=0.440094 vcsw_per_s=32898 ivcsw_per_s=89 wake_est_ns=36864
+rep=1 config=constrained mode=pipeline cpus=12,13 scenario=burst policy=adaptive:512:10/block:0 n=2320 p50_ns=466944 p99_ns=2097152 p999_ns=5439488 max_ns=8423396 shards=4 in_burst_req_per_s=119962
+rep=1 config=constrained mode=pipeline cpus=12,13 scenario=sustained policy=adaptive:512:10/block:0 n=2971 p50_ns=352256 p99_ns=2949120 p999_ns=6619136 max_ns=7490940 shards=4 req_per_s=126751 cores=0.910673 vcsw_per_s=28660 ivcsw_per_s=3092
+rep=1 config=constrained mode=pipeline cpus=12,13 scenario=idle policy=block:0/block:0 shards=4 cores=0.000135 vcsw_per_s=0 ivcsw_per_s=0
+rep=1 config=constrained mode=pipeline cpus=12,13 scenario=single_hot policy=block:0/block:0 n=6444 p50_ns=21248 p99_ns=3047424 p999_ns=6160384 max_ns=11269252 shards=4
+rep=1 config=constrained mode=pipeline cpus=12,13 scenario=quiet_1ms policy=block:0/block:0 n=880 p50_ns=99328 p99_ns=4390912 p999_ns=7340032 max_ns=7383718 shards=4 cores=0.129559 vcsw_per_s=3241 ivcsw_per_s=710 wake_est_ns=78080
+rep=1 config=constrained mode=pipeline cpus=12,13 scenario=burst policy=block:0/block:0 n=2360 p50_ns=393216 p99_ns=3407872 p999_ns=9568256 max_ns=11599925 shards=4 in_burst_req_per_s=124064
+rep=1 config=constrained mode=pipeline cpus=12,13 scenario=sustained policy=block:0/block:0 n=2482 p50_ns=442368 p99_ns=3112960 p999_ns=5963776 max_ns=7712430 shards=4 req_per_s=105839 cores=0.845600 vcsw_per_s=13891 ivcsw_per_s=1321
+rep=1 config=constrained mode=pipeline cpus=12,13 scenario=idle policy=block:20000/block:20000 shards=4 cores=0.000140 vcsw_per_s=0 ivcsw_per_s=0
+rep=1 config=constrained mode=pipeline cpus=12,13 scenario=single_hot policy=block:20000/block:20000 n=229 p50_ns=2588672 p99_ns=9043968 p999_ns=10354688 max_ns=10388875 shards=4
+rep=1 config=constrained mode=pipeline cpus=12,13 scenario=quiet_1ms policy=block:20000/block:20000 n=400 p50_ns=2392064 p99_ns=5898240 p999_ns=9699328 max_ns=9791075 shards=4 cores=1.235903 vcsw_per_s=1344 ivcsw_per_s=71 wake_est_ns=-196608
+rep=1 config=constrained mode=pipeline cpus=12,13 scenario=burst policy=block:20000/block:20000 n=400 p50_ns=3538944 p99_ns=5898240 p999_ns=8519680 max_ns=8632099 shards=4 in_burst_req_per_s=17234
+rep=1 config=constrained mode=pipeline cpus=12,13 scenario=sustained policy=block:20000/block:20000 n=382 p50_ns=3702784 p99_ns=9699328 p999_ns=12058624 max_ns=12072798 shards=4 req_per_s=16272 cores=1.654617 vcsw_per_s=1581 ivcsw_per_s=123
+rep=1 config=constrained mode=handoff cpus=12 scenario=idle policy=spin cores=0.927877 vcsw_per_s=0 ivcsw_per_s=1
+rep=1 config=constrained mode=handoff cpus=12 scenario=quiet_10us policy=spin n=2000 p50_ns=3899392 p99_ns=7864320 p999_ns=19136512 max_ns=37556864 sleeps=0
+rep=1 config=constrained mode=handoff cpus=12 scenario=quiet_100us policy=spin n=2000 p50_ns=3801088 p99_ns=9306112 p999_ns=13369344 max_ns=14454774 sleeps=0
+rep=1 config=constrained mode=handoff cpus=12 scenario=quiet_1000us policy=spin n=1000 p50_ns=6750208 p99_ns=11403264 p999_ns=20447232 max_ns=20585690 sleeps=0
+rep=1 config=constrained mode=handoff cpus=12 scenario=quiet_10000us policy=spin n=100 p50_ns=5701632 p99_ns=7077888 p999_ns=7340032 max_ns=7380696 sleeps=0
+rep=1 config=constrained mode=handoff cpus=12 scenario=burst policy=spin n=50000 p50_ns=6815744 p99_ns=7012352 p999_ns=7012352 max_ns=7069436 
+rep=1 config=constrained mode=handoff cpus=12 scenario=sustained policy=spin n=121088 p50_ns=3997696 p99_ns=7012352 p999_ns=24379392 max_ns=50453301 items_per_s=119800 cores=0.925699 vcsw_per_s=0 ivcsw_per_s=235
+rep=1 config=constrained mode=handoff cpus=12 scenario=idle policy=adaptive:512:10 cores=0.160280 vcsw_per_s=7195 ivcsw_per_s=0
+rep=1 config=constrained mode=handoff cpus=12 scenario=quiet_10us policy=adaptive:512:10 n=2000 p50_ns=3801088 p99_ns=6619136 p999_ns=7929856 max_ns=8291439 sleeps=11951
+rep=1 config=constrained mode=handoff cpus=12 scenario=quiet_100us policy=adaptive:512:10 n=2000 p50_ns=3768320 p99_ns=7208960 p999_ns=17039360 max_ns=17635015 sleeps=4065
+rep=1 config=constrained mode=handoff cpus=12 scenario=quiet_1000us policy=adaptive:512:10 n=1000 p50_ns=6881280 p99_ns=7012352 p999_ns=8257536 max_ns=8269880 sleeps=10185
+rep=1 config=constrained mode=handoff cpus=12 scenario=quiet_10000us policy=adaptive:512:10 n=100 p50_ns=5898240 p99_ns=10354688 p999_ns=12976128 max_ns=13087760 sleeps=8860
+rep=1 config=constrained mode=handoff cpus=12 scenario=burst policy=adaptive:512:10 n=50000 p50_ns=6815744 p99_ns=7077888 p999_ns=7077888 max_ns=7101048 
+rep=1 config=constrained mode=handoff cpus=12 scenario=sustained policy=adaptive:512:10 n=5627904 p50_ns=70656 p99_ns=2818048 p999_ns=6094848 max_ns=8720075 items_per_s=5611046 cores=0.929896 vcsw_per_s=5513 ivcsw_per_s=5513
+rep=1 config=constrained mode=handoff cpus=12 scenario=idle policy=block:0 cores=0.000076 vcsw_per_s=0 ivcsw_per_s=0
+rep=1 config=constrained mode=handoff cpus=12 scenario=quiet_10us policy=block:0 n=2000 p50_ns=4864 p99_ns=16128 p999_ns=3276800 max_ns=5258490 sleeps=2000
+rep=1 config=constrained mode=handoff cpus=12 scenario=quiet_100us policy=block:0 n=2000 p50_ns=5120 p99_ns=15744 p999_ns=4980736 max_ns=5541638 sleeps=2000
+rep=1 config=constrained mode=handoff cpus=12 scenario=quiet_1000us policy=block:0 n=1000 p50_ns=5696 p99_ns=23040 p999_ns=5898240 max_ns=5905489 sleeps=1000
+rep=1 config=constrained mode=handoff cpus=12 scenario=quiet_10000us policy=block:0 n=100 p50_ns=9984 p99_ns=23808 p999_ns=6094848 max_ns=6112713 sleeps=100
+rep=1 config=constrained mode=handoff cpus=12 scenario=burst policy=block:0 n=50000 p50_ns=960 p99_ns=5373952 p999_ns=5373952 max_ns=5398991 
+rep=1 config=constrained mode=handoff cpus=12 scenario=sustained policy=block:0 n=414976 p50_ns=984 p99_ns=5832704 p999_ns=6225920 max_ns=6304898 items_per_s=414876 cores=0.923924 vcsw_per_s=314645 ivcsw_per_s=314646
+rep=1 config=constrained mode=handoff cpus=12 scenario=idle policy=block:20000 cores=0.000075 vcsw_per_s=0 ivcsw_per_s=0
+rep=1 config=constrained mode=handoff cpus=12 scenario=quiet_10us policy=block:20000 n=2000 p50_ns=5184 p99_ns=7143424 p999_ns=7340032 max_ns=16135293 sleeps=2000
+rep=1 config=constrained mode=handoff cpus=12 scenario=quiet_100us policy=block:20000 n=2000 p50_ns=5120 p99_ns=7077888 p999_ns=7340032 max_ns=7354223 sleeps=2000
+rep=1 config=constrained mode=handoff cpus=12 scenario=quiet_1000us policy=block:20000 n=1000 p50_ns=5632 p99_ns=6946816 p999_ns=7274496 max_ns=7331751 sleeps=1000
+rep=1 config=constrained mode=handoff cpus=12 scenario=quiet_10000us policy=block:20000 n=100 p50_ns=8960 p99_ns=6619136 p999_ns=7077888 max_ns=7098508 sleeps=100
+rep=1 config=constrained mode=handoff cpus=12 scenario=burst policy=block:20000 n=50000 p50_ns=5177344 p99_ns=6946816 p999_ns=6946816 max_ns=7016597 
+rep=1 config=constrained mode=handoff cpus=12 scenario=sustained policy=block:20000 n=106240 p50_ns=4521984 p99_ns=7143424 p999_ns=7208960 max_ns=8916937 items_per_s=105535 cores=0.910905 vcsw_per_s=741 ivcsw_per_s=741
+rep=2 config=dedicated mode=pipeline cpus=12-23 scenario=idle policy=spin/spin shards=4 cores=5.475280 vcsw_per_s=0 ivcsw_per_s=6
+rep=2 config=dedicated mode=pipeline cpus=12-23 scenario=single_hot policy=spin/spin n=244479 p50_ns=2368 p99_ns=20480 p999_ns=51712 max_ns=958561 shards=4
+rep=2 config=dedicated mode=pipeline cpus=12-23 scenario=quiet_1ms policy=spin/spin n=1223 p50_ns=11648 p99_ns=212992 p999_ns=520192 max_ns=571390 shards=4 cores=5.554630 vcsw_per_s=814 ivcsw_per_s=7 wake_est_ns=9280
+rep=2 config=dedicated mode=pipeline cpus=12-23 scenario=burst policy=spin/spin n=8100 p50_ns=59904 p99_ns=221184 p999_ns=520192 max_ns=816400 shards=4 in_burst_req_per_s=937328
+rep=2 config=dedicated mode=pipeline cpus=12-23 scenario=sustained policy=spin/spin n=25034 p50_ns=50688 p99_ns=178176 p999_ns=475136 max_ns=6671634 shards=4 req_per_s=1068081 cores=6.470849 vcsw_per_s=0 ivcsw_per_s=7
+rep=2 config=dedicated mode=pipeline cpus=12-23 scenario=idle policy=spin/block:0 shards=4 cores=3.700019 vcsw_per_s=0 ivcsw_per_s=8
+rep=2 config=dedicated mode=pipeline cpus=12-23 scenario=single_hot policy=spin/block:0 n=4363 p50_ns=165888 p99_ns=299008 p999_ns=532480 max_ns=846192 shards=4
+rep=2 config=dedicated mode=pipeline cpus=12-23 scenario=quiet_1ms policy=spin/block:0 n=1089 p50_ns=176128 p99_ns=364544 p999_ns=532480 max_ns=864233 shards=4 cores=3.813377 vcsw_per_s=2902 ivcsw_per_s=7 wake_est_ns=10240
+rep=2 config=dedicated mode=pipeline cpus=12-23 scenario=burst policy=spin/block:0 n=4360 p50_ns=217088 p99_ns=434176 p999_ns=638976 max_ns=1220226 shards=4 in_burst_req_per_s=282249
+rep=2 config=dedicated mode=pipeline cpus=12-23 scenario=sustained policy=spin/block:0 n=5546 p50_ns=249856 p99_ns=512000 p999_ns=1441792 max_ns=17563624 shards=4 req_per_s=236599 cores=4.512782 vcsw_per_s=11072 ivcsw_per_s=1
+rep=2 config=dedicated mode=pipeline cpus=12-23 scenario=idle policy=adaptive:512:10/block:0 shards=4 cores=0.572304 vcsw_per_s=32774 ivcsw_per_s=0
+rep=2 config=dedicated mode=pipeline cpus=12-23 scenario=single_hot policy=adaptive:512:10/block:0 n=2738 p50_ns=241664 p99_ns=487424 p999_ns=1024000 max_ns=1056166 shards=4
+rep=2 config=dedicated mode=pipeline cpus=12-23 scenario=quiet_1ms policy=adaptive:512:10/block:0 n=1012 p50_ns=253952 p99_ns=565248 p999_ns=802816 max_ns=949427 shards=4 cores=0.746040 vcsw_per_s=34617 ivcsw_per_s=1 wake_est_ns=12288
+rep=2 config=dedicated mode=pipeline cpus=12-23 scenario=burst policy=adaptive:512:10/block:0 n=3120 p50_ns=360448 p99_ns=606208 p999_ns=966656 max_ns=5751734 shards=4 in_burst_req_per_s=174951
+rep=2 config=dedicated mode=pipeline cpus=12-23 scenario=sustained policy=adaptive:512:10/block:0 n=4122 p50_ns=360448 p99_ns=622592 p999_ns=901120 max_ns=2741960 shards=4 req_per_s=175861 cores=1.433232 vcsw_per_s=40015 ivcsw_per_s=7
+rep=2 config=dedicated mode=pipeline cpus=12-23 scenario=idle policy=block:0/block:0 shards=4 cores=0.000098 vcsw_per_s=0 ivcsw_per_s=0
+rep=2 config=dedicated mode=pipeline cpus=12-23 scenario=single_hot policy=block:0/block:0 n=3875 p50_ns=186368 p99_ns=348160 p999_ns=614400 max_ns=796397 shards=4
+rep=2 config=dedicated mode=pipeline cpus=12-23 scenario=quiet_1ms policy=block:0/block:0 n=1079 p50_ns=192512 p99_ns=352256 p999_ns=671744 max_ns=790538 shards=4 cores=0.136420 vcsw_per_s=3607 ivcsw_per_s=0 wake_est_ns=6144
+rep=2 config=dedicated mode=pipeline cpus=12-23 scenario=burst policy=block:0/block:0 n=3500 p50_ns=299008 p99_ns=581632 p999_ns=819200 max_ns=2492038 shards=4 in_burst_req_per_s=204663
+rep=2 config=dedicated mode=pipeline cpus=12-23 scenario=sustained policy=block:0/block:0 n=5275 p50_ns=266240 p99_ns=565248 p999_ns=868352 max_ns=1473429 shards=4 req_per_s=225054 cores=1.016839 vcsw_per_s=21171 ivcsw_per_s=1
+rep=2 config=dedicated mode=pipeline cpus=12-23 scenario=idle policy=block:20000/block:20000 shards=4 cores=0.000082 vcsw_per_s=0 ivcsw_per_s=0
+rep=2 config=dedicated mode=pipeline cpus=12-23 scenario=single_hot policy=block:20000/block:20000 n=216360 p50_ns=2528 p99_ns=25344 p999_ns=88064 max_ns=956266 shards=4
+rep=2 config=dedicated mode=pipeline cpus=12-23 scenario=quiet_1ms policy=block:20000/block:20000 n=1058 p50_ns=161792 p99_ns=958464 p999_ns=4849664 max_ns=6052410 shards=4 cores=1.712550 vcsw_per_s=2825 ivcsw_per_s=3 wake_est_ns=159264
+rep=2 config=dedicated mode=pipeline cpus=12-23 scenario=burst policy=block:20000/block:20000 n=6700 p50_ns=77824 p99_ns=425984 p999_ns=1081344 max_ns=3317970 shards=4 in_burst_req_per_s=606419
+rep=2 config=dedicated mode=pipeline cpus=12-23 scenario=sustained policy=block:20000/block:20000 n=17645 p50_ns=72704 p99_ns=249856 p999_ns=655360 max_ns=3011964 shards=4 req_per_s=752825 cores=6.362529 vcsw_per_s=30 ivcsw_per_s=5
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=idle policy=spin cores=0.911208 vcsw_per_s=0 ivcsw_per_s=0
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10us policy=spin n=2000 p50_ns=656 p99_ns=48128 p999_ns=221184 max_ns=294290 sleeps=0
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=quiet_100us policy=spin n=2000 p50_ns=656 p99_ns=29440 p999_ns=233472 max_ns=238456 sleeps=0
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=quiet_1000us policy=spin n=1000 p50_ns=728 p99_ns=89088 p999_ns=1064960 max_ns=1066847 sleeps=0
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10000us policy=spin n=100 p50_ns=1984 p99_ns=14208 p999_ns=215040 max_ns=216883 sleeps=0
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=burst policy=spin n=50000 p50_ns=6912 p99_ns=163840 p999_ns=219136 max_ns=222632 
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=sustained policy=spin n=10978560 p50_ns=88064 p99_ns=274432 p999_ns=364544 max_ns=659875 items_per_s=10977926 cores=1.839429 vcsw_per_s=0 ivcsw_per_s=0
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=idle policy=adaptive:512:10 cores=0.125591 vcsw_per_s=8881 ivcsw_per_s=0
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10us policy=adaptive:512:10 n=2000 p50_ns=20480 p99_ns=133120 p999_ns=331776 max_ns=446224 sleeps=12780
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=quiet_100us policy=adaptive:512:10 n=2000 p50_ns=32512 p99_ns=137216 p999_ns=327680 max_ns=404677 sleeps=4097
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=quiet_1000us policy=adaptive:512:10 n=1000 p50_ns=55808 p99_ns=176128 p999_ns=532480 max_ns=536633 sleeps=10964
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10000us policy=adaptive:512:10 n=100 p50_ns=58368 p99_ns=149504 p999_ns=581632 max_ns=583932 sleeps=9695
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=burst policy=adaptive:512:10 n=50000 p50_ns=61440 p99_ns=169984 p999_ns=206848 max_ns=214871 
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=sustained policy=adaptive:512:10 n=11511040 p50_ns=86016 p99_ns=241664 p999_ns=368640 max_ns=10457195 items_per_s=11510419 cores=1.826902 vcsw_per_s=101 ivcsw_per_s=0
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=idle policy=block:0 cores=0.000057 vcsw_per_s=0 ivcsw_per_s=0
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10us policy=block:0 n=2000 p50_ns=52224 p99_ns=114688 p999_ns=243712 max_ns=284371 sleeps=2000
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=quiet_100us policy=block:0 n=2000 p50_ns=47104 p99_ns=89088 p999_ns=260096 max_ns=277336 sleeps=2000
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=quiet_1000us policy=block:0 n=1000 p50_ns=48640 p99_ns=126976 p999_ns=303104 max_ns=304573 sleeps=1000
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10000us policy=block:0 n=100 p50_ns=56320 p99_ns=123904 p999_ns=151552 max_ns=151881 sleeps=100
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=burst policy=block:0 n=50000 p50_ns=12928 p99_ns=149504 p999_ns=167936 max_ns=171696 
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=sustained policy=block:0 n=15254272 p50_ns=48128 p99_ns=194560 p999_ns=323584 max_ns=733424 items_per_s=15253415 cores=1.831235 vcsw_per_s=1165 ivcsw_per_s=2
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=idle policy=block:20000 cores=0.000075 vcsw_per_s=0 ivcsw_per_s=0
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10us policy=block:20000 n=2000 p50_ns=416 p99_ns=36352 p999_ns=274432 max_ns=364653 sleeps=1
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=quiet_100us policy=block:20000 n=2000 p50_ns=444 p99_ns=38912 p999_ns=598016 max_ns=2007490 sleeps=0
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=quiet_1000us policy=block:20000 n=1000 p50_ns=49152 p99_ns=159744 p999_ns=835584 max_ns=838201 sleeps=994
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10000us policy=block:20000 n=100 p50_ns=78848 p99_ns=190464 p999_ns=260096 max_ns=261636 sleeps=100
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=burst policy=block:20000 n=50000 p50_ns=19712 p99_ns=303104 p999_ns=344064 max_ns=361737 
+rep=2 config=dedicated mode=handoff cpus=12,13 scenario=sustained policy=block:20000 n=9082624 p50_ns=57856 p99_ns=299008 p999_ns=405504 max_ns=1607750 items_per_s=9080815 cores=1.847494 vcsw_per_s=0 ivcsw_per_s=1
+rep=2 config=constrained mode=pipeline cpus=12,13 scenario=idle policy=spin/spin shards=4 cores=1.831885 vcsw_per_s=0 ivcsw_per_s=500
+rep=2 config=constrained mode=pipeline cpus=12,13 scenario=single_hot policy=spin/spin n=33 p50_ns=23855104 p99_ns=43515904 p999_ns=43515904 max_ns=43890113 shards=4
+rep=2 config=constrained mode=pipeline cpus=12,13 scenario=quiet_1ms policy=spin/spin n=55 p50_ns=26738688 p99_ns=44040192 p999_ns=44040192 max_ns=44165044 shards=4 cores=1.832044 vcsw_per_s=36 ivcsw_per_s=493 wake_est_ns=2883584
+rep=2 config=constrained mode=pipeline cpus=12,13 scenario=burst policy=spin/spin n=60 p50_ns=27787264 p99_ns=39845888 p999_ns=39845888 max_ns=40015126 shards=4 in_burst_req_per_s=2469
+rep=2 config=constrained mode=pipeline cpus=12,13 scenario=sustained policy=spin/spin n=60 p50_ns=23855104 p99_ns=43515904 p999_ns=43515904 max_ns=43972433 shards=4 req_per_s=2523 cores=1.833447 vcsw_per_s=0 ivcsw_per_s=501
+rep=2 config=constrained mode=pipeline cpus=12,13 scenario=idle policy=spin/block:0 shards=4 cores=1.831942 vcsw_per_s=0 ivcsw_per_s=500
+rep=2 config=constrained mode=pipeline cpus=12,13 scenario=single_hot policy=spin/block:0 n=94 p50_ns=7929856 p99_ns=23855104 p999_ns=23855104 max_ns=24005663 shards=4
+rep=2 config=constrained mode=pipeline cpus=12,13 scenario=quiet_1ms policy=spin/block:0 n=174 p50_ns=6750208 p99_ns=23068672 p999_ns=23068672 max_ns=23179688 shards=4 cores=1.833657 vcsw_per_s=458 ivcsw_per_s=643 wake_est_ns=-1179648
+rep=2 config=constrained mode=pipeline cpus=12,13 scenario=burst policy=spin/block:0 n=100 p50_ns=15990784 p99_ns=23855104 p999_ns=27787264 max_ns=27924507 shards=4 in_burst_req_per_s=3925
+rep=2 config=constrained mode=pipeline cpus=12,13 scenario=sustained policy=spin/block:0 n=99 p50_ns=15859712 p99_ns=24117248 p999_ns=24117248 max_ns=24122266 shards=4 req_per_s=4219 cores=1.835066 vcsw_per_s=197 ivcsw_per_s=548
+rep=2 config=constrained mode=pipeline cpus=12,13 scenario=idle policy=adaptive:512:10/block:0 shards=4 cores=0.352262 vcsw_per_s=29538 ivcsw_per_s=1
+rep=2 config=constrained mode=pipeline cpus=12,13 scenario=single_hot policy=adaptive:512:10/block:0 n=2895 p50_ns=251904 p99_ns=565248 p999_ns=958464 max_ns=1587003 shards=4
+rep=2 config=constrained mode=pipeline cpus=12,13 scenario=quiet_1ms policy=adaptive:512:10/block:0 n=1032 p50_ns=323584 p99_ns=614400 p999_ns=917504 max_ns=970958 shards=4 cores=0.479937 vcsw_per_s=30719 ivcsw_per_s=110 wake_est_ns=71680
+rep=2 config=constrained mode=pipeline cpus=12,13 scenario=burst policy=adaptive:512:10/block:0 n=2620 p50_ns=458752 p99_ns=860160 p999_ns=2228224 max_ns=4613344 shards=4 in_burst_req_per_s=137963
+rep=2 config=constrained mode=pipeline cpus=12,13 scenario=sustained policy=adaptive:512:10/block:0 n=3285 p50_ns=458752 p99_ns=720896 p999_ns=1032192 max_ns=1257156 shards=4 req_per_s=140138 cores=0.997304 vcsw_per_s=32688 ivcsw_per_s=891
+rep=2 config=constrained mode=pipeline cpus=12,13 scenario=idle policy=block:0/block:0 shards=4 cores=0.000121 vcsw_per_s=0 ivcsw_per_s=0
+rep=2 config=constrained mode=pipeline cpus=12,13 scenario=single_hot policy=block:0/block:0 n=2758 p50_ns=274432 p99_ns=417792 p999_ns=3375104 max_ns=4107149 shards=4
+rep=2 config=constrained mode=pipeline cpus=12,13 scenario=quiet_1ms policy=block:0/block:0 n=968 p50_ns=315392 p99_ns=475136 p999_ns=696320 max_ns=702236 shards=4 cores=0.190631 vcsw_per_s=3821 ivcsw_per_s=1 wake_est_ns=40960
+rep=2 config=constrained mode=pipeline cpus=12,13 scenario=burst policy=block:0/block:0 n=3020 p50_ns=364544 p99_ns=598016 p999_ns=991232 max_ns=2824319 shards=4 in_burst_req_per_s=169422
+rep=2 config=constrained mode=pipeline cpus=12,13 scenario=sustained policy=block:0/block:0 n=3941 p50_ns=364544 p99_ns=622592 p999_ns=1032192 max_ns=4380810 shards=4 req_per_s=168123 cores=0.944788 vcsw_per_s=20874 ivcsw_per_s=1235
+rep=2 config=constrained mode=pipeline cpus=12,13 scenario=idle policy=block:20000/block:20000 shards=4 cores=0.000115 vcsw_per_s=0 ivcsw_per_s=0
+rep=2 config=constrained mode=pipeline cpus=12,13 scenario=single_hot policy=block:20000/block:20000 n=358 p50_ns=2097152 p99_ns=3506176 p999_ns=7733248 max_ns=7752118 shards=4
+rep=2 config=constrained mode=pipeline cpus=12,13 scenario=quiet_1ms policy=block:20000/block:20000 n=463 p50_ns=2097152 p99_ns=4259840 p999_ns=13500416 max_ns=13578158 shards=4 cores=1.242427 vcsw_per_s=1513 ivcsw_per_s=87 wake_est_ns=0
+rep=2 config=constrained mode=pipeline cpus=12,13 scenario=burst policy=block:20000/block:20000 n=420 p50_ns=3407872 p99_ns=5242880 p999_ns=5701632 max_ns=5720588 shards=4 in_burst_req_per_s=17969
+rep=2 config=constrained mode=pipeline cpus=12,13 scenario=sustained policy=block:20000/block:20000 n=404 p50_ns=3571712 p99_ns=5373952 p999_ns=5898240 max_ns=5899595 shards=4 req_per_s=17197 cores=1.656003 vcsw_per_s=1681 ivcsw_per_s=81
+rep=2 config=constrained mode=handoff cpus=12 scenario=idle policy=spin cores=0.923646 vcsw_per_s=0 ivcsw_per_s=1
+rep=2 config=constrained mode=handoff cpus=12 scenario=quiet_10us policy=spin n=2000 p50_ns=3899392 p99_ns=7864320 p999_ns=8060928 max_ns=14040793 sleeps=0
+rep=2 config=constrained mode=handoff cpus=12 scenario=quiet_100us policy=spin n=2000 p50_ns=3801088 p99_ns=7798784 p999_ns=8519680 max_ns=19235833 sleeps=0
+rep=2 config=constrained mode=handoff cpus=12 scenario=quiet_1000us policy=spin n=1000 p50_ns=6815744 p99_ns=7077888 p999_ns=14942208 max_ns=14974461 sleeps=0
+rep=2 config=constrained mode=handoff cpus=12 scenario=quiet_10000us policy=spin n=100 p50_ns=5701632 p99_ns=5898240 p999_ns=5963776 max_ns=6012086 sleeps=0
+rep=2 config=constrained mode=handoff cpus=12 scenario=burst policy=spin n=50000 p50_ns=6815744 p99_ns=6946816 p999_ns=6946816 max_ns=6967638 
+rep=2 config=constrained mode=handoff cpus=12 scenario=sustained policy=spin n=125184 p50_ns=3997696 p99_ns=10092544 p999_ns=10354688 max_ns=35998160 items_per_s=123358 cores=0.914187 vcsw_per_s=0 ivcsw_per_s=242
+rep=2 config=constrained mode=handoff cpus=12 scenario=idle policy=adaptive:512:10 cores=0.127784 vcsw_per_s=8785 ivcsw_per_s=0
+rep=2 config=constrained mode=handoff cpus=12 scenario=quiet_10us policy=adaptive:512:10 n=2000 p50_ns=3833856 p99_ns=4096000 p999_ns=7143424 max_ns=7262024 sleeps=13664
+rep=2 config=constrained mode=handoff cpus=12 scenario=quiet_100us policy=adaptive:512:10 n=2000 p50_ns=3768320 p99_ns=3997696 p999_ns=7340032 max_ns=7439267 sleeps=4089
+rep=2 config=constrained mode=handoff cpus=12 scenario=quiet_1000us policy=adaptive:512:10 n=1000 p50_ns=6815744 p99_ns=7012352 p999_ns=7340032 max_ns=7371921 sleeps=9151
+rep=2 config=constrained mode=handoff cpus=12 scenario=quiet_10000us policy=adaptive:512:10 n=100 p50_ns=5832704 p99_ns=6160384 p999_ns=6356992 max_ns=6389134 sleeps=7473
+rep=2 config=constrained mode=handoff cpus=12 scenario=burst policy=adaptive:512:10 n=50000 p50_ns=6815744 p99_ns=6946816 p999_ns=6946816 max_ns=7004715 
+rep=2 config=constrained mode=handoff cpus=12 scenario=sustained policy=adaptive:512:10 n=4061952 p50_ns=75776 p99_ns=4259840 p999_ns=6553600 max_ns=7016987 items_per_s=4050312 cores=0.927531 vcsw_per_s=4074 ivcsw_per_s=4074
+rep=2 config=constrained mode=handoff cpus=12 scenario=idle policy=block:0 cores=0.000076 vcsw_per_s=0 ivcsw_per_s=0
+rep=2 config=constrained mode=handoff cpus=12 scenario=quiet_10us policy=block:0 n=2000 p50_ns=8960 p99_ns=51200 p999_ns=5636096 max_ns=6245420 sleeps=2000
+rep=2 config=constrained mode=handoff cpus=12 scenario=quiet_100us policy=block:0 n=2000 p50_ns=9472 p99_ns=45056 p999_ns=6619136 max_ns=7102786 sleeps=2000
+rep=2 config=constrained mode=handoff cpus=12 scenario=quiet_1000us policy=block:0 n=1000 p50_ns=14720 p99_ns=88064 p999_ns=4456448 max_ns=4507364 sleeps=1000
+rep=2 config=constrained mode=handoff cpus=12 scenario=quiet_10000us policy=block:0 n=100 p50_ns=17152 p99_ns=3866624 p999_ns=3997696 max_ns=4002096 sleeps=100
+rep=2 config=constrained mode=handoff cpus=12 scenario=burst policy=block:0 n=50000 p50_ns=2048 p99_ns=6356992 p999_ns=6422528 max_ns=6455225 
+rep=2 config=constrained mode=handoff cpus=12 scenario=sustained policy=block:0 n=243968 p50_ns=2240 p99_ns=6225920 p999_ns=6422528 max_ns=6515608 items_per_s=243744 cores=0.926418 vcsw_per_s=141489 ivcsw_per_s=141492
+rep=2 config=constrained mode=handoff cpus=12 scenario=idle policy=block:20000 cores=0.000093 vcsw_per_s=0 ivcsw_per_s=0
+rep=2 config=constrained mode=handoff cpus=12 scenario=quiet_10us policy=block:20000 n=2000 p50_ns=16640 p99_ns=7602176 p999_ns=17039360 max_ns=18484446 sleeps=1928
+rep=2 config=constrained mode=handoff cpus=12 scenario=quiet_100us policy=block:20000 n=2000 p50_ns=14976 p99_ns=7208960 p999_ns=9437184 max_ns=27694833 sleeps=1990
+rep=2 config=constrained mode=handoff cpus=12 scenario=quiet_1000us policy=block:20000 n=1000 p50_ns=15744 p99_ns=6946816 p999_ns=9175040 max_ns=9229956 sleeps=1000
+rep=2 config=constrained mode=handoff cpus=12 scenario=quiet_10000us policy=block:20000 n=100 p50_ns=17920 p99_ns=7208960 p999_ns=7340032 max_ns=7390709 sleeps=100
+rep=2 config=constrained mode=handoff cpus=12 scenario=burst policy=block:20000 n=50000 p50_ns=4653056 p99_ns=7077888 p999_ns=7143424 max_ns=7157213 
+rep=2 config=constrained mode=handoff cpus=12 scenario=sustained policy=block:20000 n=94720 p50_ns=5570560 p99_ns=7143424 p999_ns=7143424 max_ns=8189918 items_per_s=93729 cores=0.924281 vcsw_per_s=549 ivcsw_per_s=549
+rep=3 config=dedicated mode=pipeline cpus=12-23 scenario=idle policy=spin/spin shards=4 cores=5.560877 vcsw_per_s=0 ivcsw_per_s=12
+rep=3 config=dedicated mode=pipeline cpus=12-23 scenario=single_hot policy=spin/spin n=185304 p50_ns=2944 p99_ns=30464 p999_ns=84992 max_ns=1056420 shards=4
+rep=3 config=dedicated mode=pipeline cpus=12-23 scenario=quiet_1ms policy=spin/spin n=1186 p50_ns=18176 p99_ns=258048 p999_ns=1212416 max_ns=1804784 shards=4 cores=5.589122 vcsw_per_s=790 ivcsw_per_s=1 wake_est_ns=15232
+rep=3 config=dedicated mode=pipeline cpus=12-23 scenario=burst policy=spin/spin n=7520 p50_ns=73728 p99_ns=217088 p999_ns=380928 max_ns=735855 shards=4 in_burst_req_per_s=783141
+rep=3 config=dedicated mode=pipeline cpus=12-23 scenario=sustained policy=spin/spin n=17913 p50_ns=70656 p99_ns=219136 p999_ns=1261568 max_ns=5444061 shards=4 req_per_s=764172 cores=6.483923 vcsw_per_s=0 ivcsw_per_s=5
+rep=3 config=dedicated mode=pipeline cpus=12-23 scenario=idle policy=spin/block:0 shards=4 cores=3.695193 vcsw_per_s=0 ivcsw_per_s=7
+rep=3 config=dedicated mode=pipeline cpus=12-23 scenario=single_hot policy=spin/block:0 n=3432 p50_ns=208896 p99_ns=385024 p999_ns=753664 max_ns=18442975 shards=4
+rep=3 config=dedicated mode=pipeline cpus=12-23 scenario=quiet_1ms policy=spin/block:0 n=1063 p50_ns=70656 p99_ns=720896 p999_ns=3571712 max_ns=23775297 shards=4 cores=3.805206 vcsw_per_s=2795 ivcsw_per_s=526 wake_est_ns=-138240
+rep=3 config=dedicated mode=pipeline cpus=12-23 scenario=burst policy=spin/block:0 n=3400 p50_ns=286720 p99_ns=1007616 p999_ns=3702784 max_ns=5330423 shards=4 in_burst_req_per_s=196602
+rep=3 config=dedicated mode=pipeline cpus=12-23 scenario=sustained policy=spin/block:0 n=5666 p50_ns=256000 p99_ns=397312 p999_ns=671744 max_ns=867787 shards=4 req_per_s=241704 cores=4.523795 vcsw_per_s=11323 ivcsw_per_s=9
+rep=3 config=dedicated mode=pipeline cpus=12-23 scenario=idle policy=adaptive:512:10/block:0 shards=4 cores=0.546970 vcsw_per_s=33911 ivcsw_per_s=0
+rep=3 config=dedicated mode=pipeline cpus=12-23 scenario=single_hot policy=adaptive:512:10/block:0 n=3085 p50_ns=210944 p99_ns=405504 p999_ns=606208 max_ns=764219 shards=4
+rep=3 config=dedicated mode=pipeline cpus=12-23 scenario=quiet_1ms policy=adaptive:512:10/block:0 n=1041 p50_ns=223232 p99_ns=401408 p999_ns=524288 max_ns=532567 shards=4 cores=0.677934 vcsw_per_s=37017 ivcsw_per_s=0 wake_est_ns=12288
+rep=3 config=dedicated mode=pipeline cpus=12-23 scenario=burst policy=adaptive:512:10/block:0 n=3340 p50_ns=331776 p99_ns=524288 p999_ns=794624 max_ns=1102524 shards=4 in_burst_req_per_s=191748
+rep=3 config=dedicated mode=pipeline cpus=12-23 scenario=sustained policy=adaptive:512:10/block:0 n=4703 p50_ns=319488 p99_ns=512000 p999_ns=786432 max_ns=1378189 shards=4 req_per_s=200617 cores=1.385694 vcsw_per_s=43956 ivcsw_per_s=0
+rep=3 config=dedicated mode=pipeline cpus=12-23 scenario=idle policy=block:0/block:0 shards=4 cores=0.000092 vcsw_per_s=0 ivcsw_per_s=0
+rep=3 config=dedicated mode=pipeline cpus=12-23 scenario=single_hot policy=block:0/block:0 n=4552 p50_ns=155648 p99_ns=266240 p999_ns=434176 max_ns=500781 shards=4
+rep=3 config=dedicated mode=pipeline cpus=12-23 scenario=quiet_1ms policy=block:0/block:0 n=1095 p50_ns=176128 p99_ns=327680 p999_ns=520192 max_ns=590314 shards=4 cores=0.127763 vcsw_per_s=3668 ivcsw_per_s=0 wake_est_ns=20480
+rep=3 config=dedicated mode=pipeline cpus=12-23 scenario=burst policy=block:0/block:0 n=4120 p50_ns=237568 p99_ns=434176 p999_ns=606208 max_ns=859662 shards=4 in_burst_req_per_s=256887
+rep=3 config=dedicated mode=pipeline cpus=12-23 scenario=sustained policy=block:0/block:0 n=6172 p50_ns=231424 p99_ns=397312 p999_ns=565248 max_ns=781706 shards=4 req_per_s=263324 cores=1.008888 vcsw_per_s=24459 ivcsw_per_s=0
+rep=3 config=dedicated mode=pipeline cpus=12-23 scenario=idle policy=block:20000/block:20000 shards=4 cores=0.000088 vcsw_per_s=0 ivcsw_per_s=0
+rep=3 config=dedicated mode=pipeline cpus=12-23 scenario=single_hot policy=block:20000/block:20000 n=300852 p50_ns=1680 p99_ns=15104 p999_ns=52736 max_ns=681460 shards=4
+rep=3 config=dedicated mode=pipeline cpus=12-23 scenario=quiet_1ms policy=block:20000/block:20000 n=1124 p50_ns=124928 p99_ns=331776 p999_ns=491520 max_ns=559738 shards=4 cores=1.552972 vcsw_per_s=2994 ivcsw_per_s=0 wake_est_ns=123248
+rep=3 config=dedicated mode=pipeline cpus=12-23 scenario=burst policy=block:20000/block:20000 n=7620 p50_ns=61952 p99_ns=315392 p999_ns=434176 max_ns=572552 shards=4 in_burst_req_per_s=799306
+rep=3 config=dedicated mode=pipeline cpus=12-23 scenario=sustained policy=block:20000/block:20000 n=26532 p50_ns=50176 p99_ns=120832 p999_ns=315392 max_ns=568389 shards=4 req_per_s=1131996 cores=6.401272 vcsw_per_s=3 ivcsw_per_s=3
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=idle policy=spin cores=0.920085 vcsw_per_s=0 ivcsw_per_s=0
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10us policy=spin n=2000 p50_ns=492 p99_ns=19200 p999_ns=105472 max_ns=275198 sleeps=0
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=quiet_100us policy=spin n=2000 p50_ns=400 p99_ns=18176 p999_ns=327680 max_ns=407821 sleeps=0
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=quiet_1000us policy=spin n=1000 p50_ns=640 p99_ns=76800 p999_ns=802816 max_ns=803941 sleeps=0
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10000us policy=spin n=100 p50_ns=1296 p99_ns=82944 p999_ns=84992 max_ns=85971 sleeps=0
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=burst policy=spin n=50000 p50_ns=4800 p99_ns=589824 p999_ns=606208 max_ns=610156 
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=sustained policy=spin n=12272384 p50_ns=87040 p99_ns=215040 p999_ns=348160 max_ns=1111695 items_per_s=12271813 cores=1.837638 vcsw_per_s=0 ivcsw_per_s=4
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=idle policy=adaptive:512:10 cores=0.128866 vcsw_per_s=8918 ivcsw_per_s=0
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10us policy=adaptive:512:10 n=2000 p50_ns=18944 p99_ns=123904 p999_ns=360448 max_ns=533382 sleeps=12180
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=quiet_100us policy=adaptive:512:10 n=2000 p50_ns=26112 p99_ns=120832 p999_ns=331776 max_ns=365347 sleeps=4136
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=quiet_1000us policy=adaptive:512:10 n=1000 p50_ns=60928 p99_ns=128000 p999_ns=638976 max_ns=645676 sleeps=11237
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10000us policy=adaptive:512:10 n=100 p50_ns=65536 p99_ns=145408 p999_ns=147456 max_ns=149223 sleeps=9868
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=burst policy=adaptive:512:10 n=50000 p50_ns=83968 p99_ns=194560 p999_ns=243712 max_ns=251660 
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=sustained policy=adaptive:512:10 n=12851712 p50_ns=80896 p99_ns=229376 p999_ns=299008 max_ns=526560 items_per_s=12850967 cores=1.843848 vcsw_per_s=50 ivcsw_per_s=4
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=idle policy=block:0 cores=0.000061 vcsw_per_s=0 ivcsw_per_s=0
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10us policy=block:0 n=2000 p50_ns=46080 p99_ns=92160 p999_ns=282624 max_ns=322819 sleeps=2000
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=quiet_100us policy=block:0 n=2000 p50_ns=41984 p99_ns=79872 p999_ns=270336 max_ns=328110 sleeps=2000
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=quiet_1000us policy=block:0 n=1000 p50_ns=49664 p99_ns=103424 p999_ns=438272 max_ns=440479 sleeps=1000
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10000us policy=block:0 n=100 p50_ns=55808 p99_ns=98304 p999_ns=299008 max_ns=301955 sleeps=100
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=burst policy=block:0 n=50000 p50_ns=16128 p99_ns=133120 p999_ns=163840 max_ns=170104 
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=sustained policy=block:0 n=15849472 p50_ns=47616 p99_ns=126976 p999_ns=307200 max_ns=610775 items_per_s=15849397 cores=1.837203 vcsw_per_s=1431 ivcsw_per_s=0
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=idle policy=block:20000 cores=0.000101 vcsw_per_s=0 ivcsw_per_s=0
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10us policy=block:20000 n=2000 p50_ns=396 p99_ns=11776 p999_ns=107520 max_ns=279948 sleeps=1
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=quiet_100us policy=block:20000 n=2000 p50_ns=416 p99_ns=26880 p999_ns=335872 max_ns=434339 sleeps=0
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=quiet_1000us policy=block:20000 n=1000 p50_ns=46080 p99_ns=118784 p999_ns=696320 max_ns=700310 sleeps=997
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10000us policy=block:20000 n=100 p50_ns=57344 p99_ns=278528 p999_ns=323584 max_ns=326670 sleeps=100
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=burst policy=block:20000 n=50000 p50_ns=12032 p99_ns=368640 p999_ns=372736 max_ns=377613 
+rep=3 config=dedicated mode=handoff cpus=12,13 scenario=sustained policy=block:20000 n=15355392 p50_ns=44544 p99_ns=118784 p999_ns=278528 max_ns=620799 items_per_s=15354883 cores=1.828741 vcsw_per_s=0 ivcsw_per_s=7
+rep=3 config=constrained mode=pipeline cpus=12,13 scenario=idle policy=spin/spin shards=4 cores=1.832376 vcsw_per_s=0 ivcsw_per_s=501
+rep=3 config=constrained mode=pipeline cpus=12,13 scenario=single_hot policy=spin/spin n=31 p50_ns=23855104 p99_ns=35651584 p999_ns=35651584 max_ns=36007871 shards=4
+rep=3 config=constrained mode=pipeline cpus=12,13 scenario=quiet_1ms policy=spin/spin n=54 p50_ns=23855104 p99_ns=46661632 p999_ns=46661632 max_ns=46786584 shards=4 cores=1.832403 vcsw_per_s=35 ivcsw_per_s=490 wake_est_ns=0
+rep=3 config=constrained mode=pipeline cpus=12,13 scenario=burst policy=spin/spin n=60 p50_ns=23855104 p99_ns=43515904 p999_ns=43515904 max_ns=44016786 shards=4 in_burst_req_per_s=2520
+rep=3 config=constrained mode=pipeline cpus=12,13 scenario=sustained policy=spin/spin n=55 p50_ns=31719424 p99_ns=39845888 p999_ns=39845888 max_ns=39977727 shards=4 req_per_s=2319 cores=1.819468 vcsw_per_s=0 ivcsw_per_s=498
+rep=3 config=constrained mode=pipeline cpus=12,13 scenario=idle policy=spin/block:0 shards=4 cores=1.817964 vcsw_per_s=0 ivcsw_per_s=500
+rep=3 config=constrained mode=pipeline cpus=12,13 scenario=single_hot policy=spin/block:0 n=85 p50_ns=7995392 p99_ns=23855104 p999_ns=23855104 max_ns=24020750 shards=4
+rep=3 config=constrained mode=pipeline cpus=12,13 scenario=quiet_1ms policy=spin/block:0 n=151 p50_ns=6815744 p99_ns=26738688 p999_ns=26738688 max_ns=26848938 shards=4 cores=1.818086 vcsw_per_s=397 ivcsw_per_s=612 wake_est_ns=-1179648
+rep=3 config=constrained mode=pipeline cpus=12,13 scenario=burst policy=spin/block:0 n=100 p50_ns=15859712 p99_ns=23855104 p999_ns=23855104 max_ns=24045791 shards=4 in_burst_req_per_s=4095
+rep=3 config=constrained mode=pipeline cpus=12,13 scenario=sustained policy=spin/block:0 n=99 p50_ns=15859712 p99_ns=26738688 p999_ns=26738688 max_ns=26769402 shards=4 req_per_s=4174 cores=1.849419 vcsw_per_s=194 ivcsw_per_s=535
+rep=3 config=constrained mode=pipeline cpus=12,13 scenario=idle policy=adaptive:512:10/block:0 shards=4 cores=0.306657 vcsw_per_s=35541 ivcsw_per_s=0
+rep=3 config=constrained mode=pipeline cpus=12,13 scenario=single_hot policy=adaptive:512:10/block:0 n=4202 p50_ns=182272 p99_ns=372736 p999_ns=638976 max_ns=881149 shards=4
+rep=3 config=constrained mode=pipeline cpus=12,13 scenario=quiet_1ms policy=adaptive:512:10/block:0 n=1155 p50_ns=227328 p99_ns=442368 p999_ns=778240 max_ns=850689 shards=4 cores=0.386317 vcsw_per_s=38777 ivcsw_per_s=113 wake_est_ns=45056
+rep=3 config=constrained mode=pipeline cpus=12,13 scenario=burst policy=adaptive:512:10/block:0 n=3640 p50_ns=303104 p99_ns=524288 p999_ns=1392640 max_ns=2326424 shards=4 in_burst_req_per_s=209511
+rep=3 config=constrained mode=pipeline cpus=12,13 scenario=sustained policy=adaptive:512:10/block:0 n=4967 p50_ns=299008 p99_ns=507904 p999_ns=999424 max_ns=2240530 shards=4 req_per_s=211922 cores=0.927808 vcsw_per_s=44830 ivcsw_per_s=1831
+rep=3 config=constrained mode=pipeline cpus=12,13 scenario=idle policy=block:0/block:0 shards=4 cores=0.000108 vcsw_per_s=0 ivcsw_per_s=0
+rep=3 config=constrained mode=pipeline cpus=12,13 scenario=single_hot policy=block:0/block:0 n=4138 p50_ns=176128 p99_ns=278528 p999_ns=512000 max_ns=787046 shards=4
+rep=3 config=constrained mode=pipeline cpus=12,13 scenario=quiet_1ms policy=block:0/block:0 n=1071 p50_ns=210944 p99_ns=327680 p999_ns=532480 max_ns=595503 shards=4 cores=0.136218 vcsw_per_s=4229 ivcsw_per_s=0 wake_est_ns=34816
+rep=3 config=constrained mode=pipeline cpus=12,13 scenario=burst policy=block:0/block:0 n=4380 p50_ns=212992 p99_ns=438272 p999_ns=663552 max_ns=821124 shards=4 in_burst_req_per_s=279992
+rep=3 config=constrained mode=pipeline cpus=12,13 scenario=sustained policy=block:0/block:0 n=6835 p50_ns=204800 p99_ns=409600 p999_ns=663552 max_ns=953495 shards=4 req_per_s=291624 cores=0.934200 vcsw_per_s=35206 ivcsw_per_s=2201
+rep=3 config=constrained mode=pipeline cpus=12,13 scenario=idle policy=block:20000/block:20000 shards=4 cores=0.000126 vcsw_per_s=0 ivcsw_per_s=0
+rep=3 config=constrained mode=pipeline cpus=12,13 scenario=single_hot policy=block:20000/block:20000 n=541 p50_ns=1310720 p99_ns=2359296 p999_ns=3506176 max_ns=3523529 shards=4
+rep=3 config=constrained mode=pipeline cpus=12,13 scenario=quiet_1ms policy=block:20000/block:20000 n=606 p50_ns=1294336 p99_ns=2162688 p999_ns=3440640 max_ns=3444958 shards=4 cores=1.035535 vcsw_per_s=1983 ivcsw_per_s=109 wake_est_ns=-16384
+rep=3 config=constrained mode=pipeline cpus=12,13 scenario=burst policy=block:20000/block:20000 n=600 p50_ns=2490368 p99_ns=3604480 p999_ns=4030464 max_ns=4058377 shards=4 in_burst_req_per_s=26271
+rep=3 config=constrained mode=pipeline cpus=12,13 scenario=sustained policy=block:20000/block:20000 n=611 p50_ns=2523136 p99_ns=3801088 p999_ns=4259840 max_ns=4295664 shards=4 req_per_s=26046 cores=1.639632 vcsw_per_s=2611 ivcsw_per_s=175
+rep=3 config=constrained mode=handoff cpus=12 scenario=idle policy=spin cores=0.909519 vcsw_per_s=0 ivcsw_per_s=4
+rep=3 config=constrained mode=handoff cpus=12 scenario=quiet_10us policy=spin n=2000 p50_ns=3899392 p99_ns=7864320 p999_ns=7929856 max_ns=8021298 sleeps=0
+rep=3 config=constrained mode=handoff cpus=12 scenario=quiet_100us policy=spin n=2000 p50_ns=3801088 p99_ns=7798784 p999_ns=7864320 max_ns=15983307 sleeps=0
+rep=3 config=constrained mode=handoff cpus=12 scenario=quiet_1000us policy=spin n=1000 p50_ns=6815744 p99_ns=6946816 p999_ns=7208960 max_ns=7216944 sleeps=0
+rep=3 config=constrained mode=handoff cpus=12 scenario=quiet_10000us policy=spin n=100 p50_ns=5767168 p99_ns=5963776 p999_ns=6488064 max_ns=6489894 sleeps=0
+rep=3 config=constrained mode=handoff cpus=12 scenario=burst policy=spin n=50000 p50_ns=6815744 p99_ns=7143424 p999_ns=7143424 max_ns=7170300 
+rep=3 config=constrained mode=handoff cpus=12 scenario=sustained policy=spin n=128256 p50_ns=3997696 p99_ns=4325376 p999_ns=6750208 max_ns=18763710 items_per_s=126386 cores=0.926597 vcsw_per_s=0 ivcsw_per_s=248
+rep=3 config=constrained mode=handoff cpus=12 scenario=idle policy=adaptive:512:10 cores=0.128703 vcsw_per_s=8998 ivcsw_per_s=0
+rep=3 config=constrained mode=handoff cpus=12 scenario=quiet_10us policy=adaptive:512:10 n=2000 p50_ns=3833856 p99_ns=3932160 p999_ns=6619136 max_ns=7292688 sleeps=13936
+rep=3 config=constrained mode=handoff cpus=12 scenario=quiet_100us policy=adaptive:512:10 n=2000 p50_ns=3768320 p99_ns=3964928 p999_ns=7274496 max_ns=7349112 sleeps=4031
+rep=3 config=constrained mode=handoff cpus=12 scenario=quiet_1000us policy=adaptive:512:10 n=1000 p50_ns=6881280 p99_ns=7012352 p999_ns=12713984 max_ns=12799742 sleeps=10489
+rep=3 config=constrained mode=handoff cpus=12 scenario=quiet_10000us policy=adaptive:512:10 n=100 p50_ns=5832704 p99_ns=6094848 p999_ns=6356992 max_ns=6391812 sleeps=9152
+rep=3 config=constrained mode=handoff cpus=12 scenario=burst policy=adaptive:512:10 n=50000 p50_ns=6815744 p99_ns=7012352 p999_ns=7077888 max_ns=7101148 
+rep=3 config=constrained mode=handoff cpus=12 scenario=sustained policy=adaptive:512:10 n=5681408 p50_ns=70656 p99_ns=3440640 p999_ns=5898240 max_ns=6903021 items_per_s=5680381 cores=0.931164 vcsw_per_s=5563 ivcsw_per_s=5563
+rep=3 config=constrained mode=handoff cpus=12 scenario=idle policy=block:0 cores=0.000071 vcsw_per_s=0 ivcsw_per_s=0
+rep=3 config=constrained mode=handoff cpus=12 scenario=quiet_10us policy=block:0 n=2000 p50_ns=5056 p99_ns=12928 p999_ns=3637248 max_ns=6224775 sleeps=2000
+rep=3 config=constrained mode=handoff cpus=12 scenario=quiet_100us policy=block:0 n=2000 p50_ns=4800 p99_ns=11904 p999_ns=5767168 max_ns=6831314 sleeps=2000
+rep=3 config=constrained mode=handoff cpus=12 scenario=quiet_1000us policy=block:0 n=1000 p50_ns=5440 p99_ns=17152 p999_ns=3538944 max_ns=3570723 sleeps=1000
+rep=3 config=constrained mode=handoff cpus=12 scenario=quiet_10000us policy=block:0 n=100 p50_ns=5504 p99_ns=16000 p999_ns=17920 max_ns=17978 sleeps=100
+rep=3 config=constrained mode=handoff cpus=12 scenario=burst policy=block:0 n=50000 p50_ns=968 p99_ns=6356992 p999_ns=6422528 max_ns=6439415 
+rep=3 config=constrained mode=handoff cpus=12 scenario=sustained policy=block:0 n=430848 p50_ns=968 p99_ns=6094848 p999_ns=6291456 max_ns=6356052 items_per_s=430755 cores=0.931186 vcsw_per_s=323362 ivcsw_per_s=323362
+rep=3 config=constrained mode=handoff cpus=12 scenario=idle policy=block:20000 cores=0.000078 vcsw_per_s=0 ivcsw_per_s=0
+rep=3 config=constrained mode=handoff cpus=12 scenario=quiet_10us policy=block:20000 n=2000 p50_ns=4992 p99_ns=6881280 p999_ns=7274496 max_ns=7373280 sleeps=1999
+rep=3 config=constrained mode=handoff cpus=12 scenario=quiet_100us policy=block:20000 n=2000 p50_ns=4928 p99_ns=7012352 p999_ns=7274496 max_ns=7331851 sleeps=2000
+rep=3 config=constrained mode=handoff cpus=12 scenario=quiet_1000us policy=block:20000 n=1000 p50_ns=5504 p99_ns=7077888 p999_ns=15335424 max_ns=15399823 sleeps=998
+rep=3 config=constrained mode=handoff cpus=12 scenario=quiet_10000us policy=block:20000 n=100 p50_ns=7680 p99_ns=5767168 p999_ns=6094848 max_ns=6123875 sleeps=100
+rep=3 config=constrained mode=handoff cpus=12 scenario=burst policy=block:20000 n=50000 p50_ns=5177344 p99_ns=6684672 p999_ns=6750208 max_ns=6766416 
+rep=3 config=constrained mode=handoff cpus=12 scenario=sustained policy=block:20000 n=98048 p50_ns=5177344 p99_ns=7208960 p999_ns=7208960 max_ns=7830416 items_per_s=96603 cores=0.909046 vcsw_per_s=746 ivcsw_per_s=749
+rep=4 config=dedicated mode=pipeline cpus=12-23 scenario=idle policy=spin/spin shards=4 cores=5.447487 vcsw_per_s=0 ivcsw_per_s=15
+rep=4 config=dedicated mode=pipeline cpus=12-23 scenario=single_hot policy=spin/spin n=293103 p50_ns=2032 p99_ns=14080 p999_ns=39936 max_ns=557779 shards=4
+rep=4 config=dedicated mode=pipeline cpus=12-23 scenario=quiet_1ms policy=spin/spin n=1220 p50_ns=9216 p99_ns=129024 p999_ns=290816 max_ns=380541 shards=4 cores=5.493528 vcsw_per_s=813 ivcsw_per_s=7 wake_est_ns=7184
+rep=4 config=dedicated mode=pipeline cpus=12-23 scenario=burst policy=spin/spin n=8800 p50_ns=48128 p99_ns=141312 p999_ns=372736 max_ns=1616685 shards=4 in_burst_req_per_s=1182730
+rep=4 config=dedicated mode=pipeline cpus=12-23 scenario=sustained policy=spin/spin n=29161 p50_ns=45568 p99_ns=103424 p999_ns=290816 max_ns=973172 shards=4 req_per_s=1244191 cores=6.469087 vcsw_per_s=0 ivcsw_per_s=9
+rep=4 config=dedicated mode=pipeline cpus=12-23 scenario=idle policy=spin/block:0 shards=4 cores=3.705965 vcsw_per_s=0 ivcsw_per_s=11
+rep=4 config=dedicated mode=pipeline cpus=12-23 scenario=single_hot policy=spin/block:0 n=4925 p50_ns=147456 p99_ns=251904 p999_ns=417792 max_ns=767939 shards=4
+rep=4 config=dedicated mode=pipeline cpus=12-23 scenario=quiet_1ms policy=spin/block:0 n=1111 p50_ns=151552 p99_ns=278528 p999_ns=614400 max_ns=698036 shards=4 cores=3.797389 vcsw_per_s=2959 ivcsw_per_s=7 wake_est_ns=4096
+rep=4 config=dedicated mode=pipeline cpus=12-23 scenario=burst policy=spin/block:0 n=4780 p50_ns=182272 p99_ns=364544 p999_ns=589824 max_ns=3829810 shards=4 in_burst_req_per_s=321530
+rep=4 config=dedicated mode=pipeline cpus=12-23 scenario=sustained policy=spin/block:0 n=7749 p50_ns=180224 p99_ns=311296 p999_ns=495616 max_ns=815853 shards=4 req_per_s=330612 cores=4.509791 vcsw_per_s=15492 ivcsw_per_s=4
+rep=4 config=dedicated mode=pipeline cpus=12-23 scenario=idle policy=adaptive:512:10/block:0 shards=4 cores=0.508010 vcsw_per_s=36073 ivcsw_per_s=0
+rep=4 config=dedicated mode=pipeline cpus=12-23 scenario=single_hot policy=adaptive:512:10/block:0 n=3652 p50_ns=176128 p99_ns=352256 p999_ns=417792 max_ns=659028 shards=4
+rep=4 config=dedicated mode=pipeline cpus=12-23 scenario=quiet_1ms policy=adaptive:512:10/block:0 n=1057 p50_ns=204800 p99_ns=393216 p999_ns=475136 max_ns=529333 shards=4 cores=0.655459 vcsw_per_s=38601 ivcsw_per_s=0 wake_est_ns=28672
+rep=4 config=dedicated mode=pipeline cpus=12-23 scenario=burst policy=adaptive:512:10/block:0 n=3580 p50_ns=315392 p99_ns=454656 p999_ns=671744 max_ns=709913 shards=4 in_burst_req_per_s=210277
+rep=4 config=dedicated mode=pipeline cpus=12-23 scenario=sustained policy=adaptive:512:10/block:0 n=5019 p50_ns=311296 p99_ns=430080 p999_ns=581632 max_ns=635729 shards=4 req_per_s=214105 cores=1.330597 vcsw_per_s=46146 ivcsw_per_s=0
+rep=4 config=dedicated mode=pipeline cpus=12-23 scenario=idle policy=block:0/block:0 shards=4 cores=0.000103 vcsw_per_s=0 ivcsw_per_s=0
+rep=4 config=dedicated mode=pipeline cpus=12-23 scenario=single_hot policy=block:0/block:0 n=4420 p50_ns=165888 p99_ns=294912 p999_ns=450560 max_ns=566005 shards=4
+rep=4 config=dedicated mode=pipeline cpus=12-23 scenario=quiet_1ms policy=block:0/block:0 n=1077 p50_ns=196608 p99_ns=376832 p999_ns=647168 max_ns=680689 shards=4 cores=0.138078 vcsw_per_s=3606 ivcsw_per_s=0 wake_est_ns=30720
+rep=4 config=dedicated mode=pipeline cpus=12-23 scenario=burst policy=block:0/block:0 n=3540 p50_ns=294912 p99_ns=598016 p999_ns=802816 max_ns=1370927 shards=4 in_burst_req_per_s=207230
+rep=4 config=dedicated mode=pipeline cpus=12-23 scenario=sustained policy=block:0/block:0 n=6250 p50_ns=229376 p99_ns=417792 p999_ns=622592 max_ns=974031 shards=4 req_per_s=266661 cores=1.017334 vcsw_per_s=24659 ivcsw_per_s=0
+rep=4 config=dedicated mode=pipeline cpus=12-23 scenario=idle policy=block:20000/block:20000 shards=4 cores=0.000120 vcsw_per_s=0 ivcsw_per_s=0
+rep=4 config=dedicated mode=pipeline cpus=12-23 scenario=single_hot policy=block:20000/block:20000 n=321315 p50_ns=1504 p99_ns=11904 p999_ns=50176 max_ns=2381198 shards=4
+rep=4 config=dedicated mode=pipeline cpus=12-23 scenario=quiet_1ms policy=block:20000/block:20000 n=1136 p50_ns=123904 p99_ns=323584 p999_ns=704512 max_ns=776834 shards=4 cores=1.599508 vcsw_per_s=3025 ivcsw_per_s=1 wake_est_ns=122400
+rep=4 config=dedicated mode=pipeline cpus=12-23 scenario=burst policy=block:20000/block:20000 n=7780 p50_ns=57856 p99_ns=348160 p999_ns=540672 max_ns=1022230 shards=4 in_burst_req_per_s=834221
+rep=4 config=dedicated mode=pipeline cpus=12-23 scenario=sustained policy=block:20000/block:20000 n=28983 p50_ns=46080 p99_ns=100352 p999_ns=319488 max_ns=758040 shards=4 req_per_s=1236592 cores=6.373907 vcsw_per_s=7 ivcsw_per_s=15
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=idle policy=spin cores=0.910199 vcsw_per_s=0 ivcsw_per_s=0
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10us policy=spin n=2000 p50_ns=296 p99_ns=14720 p999_ns=206848 max_ns=256792 sleeps=0
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=quiet_100us policy=spin n=2000 p50_ns=528 p99_ns=28416 p999_ns=450560 max_ns=476630 sleeps=0
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=quiet_1000us policy=spin n=1000 p50_ns=544 p99_ns=50688 p999_ns=811008 max_ns=811658 sleeps=0
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10000us policy=spin n=100 p50_ns=1344 p99_ns=44544 p999_ns=2490368 max_ns=2518497 sleeps=0
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=burst policy=spin n=50000 p50_ns=6016 p99_ns=28928 p999_ns=32768 max_ns=33854 
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=sustained policy=spin n=11616000 p50_ns=84992 p99_ns=245760 p999_ns=307200 max_ns=581921 items_per_s=11615215 cores=1.824135 vcsw_per_s=0 ivcsw_per_s=2
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=idle policy=adaptive:512:10 cores=0.130663 vcsw_per_s=9167 ivcsw_per_s=0
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10us policy=adaptive:512:10 n=2000 p50_ns=23040 p99_ns=114688 p999_ns=180224 max_ns=511612 sleeps=12275
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=quiet_100us policy=adaptive:512:10 n=2000 p50_ns=22528 p99_ns=114688 p999_ns=253952 max_ns=296434 sleeps=4117
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=quiet_1000us policy=adaptive:512:10 n=1000 p50_ns=45056 p99_ns=151552 p999_ns=524288 max_ns=525466 sleeps=11606
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10000us policy=adaptive:512:10 n=100 p50_ns=64512 p99_ns=176128 p999_ns=251904 max_ns=252395 sleeps=10256
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=burst policy=adaptive:512:10 n=50000 p50_ns=89088 p99_ns=389120 p999_ns=401408 max_ns=406622 
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=sustained policy=adaptive:512:10 n=11808000 p50_ns=59904 p99_ns=253952 p999_ns=450560 max_ns=3162195 items_per_s=11807067 cores=1.830469 vcsw_per_s=61 ivcsw_per_s=0
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=idle policy=block:0 cores=0.000098 vcsw_per_s=0 ivcsw_per_s=0
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10us policy=block:0 n=2000 p50_ns=45568 p99_ns=104448 p999_ns=194560 max_ns=518192 sleeps=2000
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=quiet_100us policy=block:0 n=2000 p50_ns=47104 p99_ns=100352 p999_ns=251904 max_ns=304747 sleeps=2000
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=quiet_1000us policy=block:0 n=1000 p50_ns=50688 p99_ns=133120 p999_ns=323584 max_ns=324086 sleeps=1000
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10000us policy=block:0 n=100 p50_ns=87040 p99_ns=290816 p999_ns=720896 max_ns=721690 sleeps=100
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=burst policy=block:0 n=50000 p50_ns=19968 p99_ns=93184 p999_ns=107520 max_ns=193791 
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=sustained policy=block:0 n=14784768 p50_ns=54784 p99_ns=233472 p999_ns=397312 max_ns=917716 items_per_s=14783919 cores=1.816406 vcsw_per_s=3357 ivcsw_per_s=1
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=idle policy=block:20000 cores=0.000107 vcsw_per_s=0 ivcsw_per_s=0
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10us policy=block:20000 n=2000 p50_ns=468 p99_ns=19968 p999_ns=442368 max_ns=521936 sleeps=1
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=quiet_100us policy=block:20000 n=2000 p50_ns=520 p99_ns=19456 p999_ns=84992 max_ns=255030 sleeps=0
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=quiet_1000us policy=block:20000 n=1000 p50_ns=50176 p99_ns=206848 p999_ns=573440 max_ns=576286 sleeps=990
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10000us policy=block:20000 n=100 p50_ns=81920 p99_ns=243712 p999_ns=966656 max_ns=970080 sleeps=100
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=burst policy=block:20000 n=50000 p50_ns=19456 p99_ns=108544 p999_ns=671744 max_ns=679991 
+rep=4 config=dedicated mode=handoff cpus=12,13 scenario=sustained policy=block:20000 n=14433280 p50_ns=54272 p99_ns=137216 p999_ns=286720 max_ns=548925 items_per_s=14432495 cores=1.856945 vcsw_per_s=0 ivcsw_per_s=0
+rep=4 config=constrained mode=pipeline cpus=12,13 scenario=idle policy=spin/spin shards=4 cores=1.857376 vcsw_per_s=0 ivcsw_per_s=501
+rep=4 config=constrained mode=pipeline cpus=12,13 scenario=single_hot policy=spin/spin n=28 p50_ns=27787264 p99_ns=39845888 p999_ns=39845888 max_ns=39994013 shards=4
+rep=4 config=constrained mode=pipeline cpus=12,13 scenario=quiet_1ms policy=spin/spin n=58 p50_ns=23855104 p99_ns=38797312 p999_ns=38797312 max_ns=38822727 shards=4 cores=1.839682 vcsw_per_s=38 ivcsw_per_s=491 wake_est_ns=-3932160
+rep=4 config=constrained mode=pipeline cpus=12,13 scenario=burst policy=spin/spin n=60 p50_ns=27787264 p99_ns=39845888 p999_ns=39845888 max_ns=40020466 shards=4 in_burst_req_per_s=2371
+rep=4 config=constrained mode=pipeline cpus=12,13 scenario=sustained policy=spin/spin n=55 p50_ns=27787264 p99_ns=39845888 p999_ns=39845888 max_ns=40025139 shards=4 req_per_s=2313 cores=1.819442 vcsw_per_s=0 ivcsw_per_s=500
+rep=4 config=constrained mode=pipeline cpus=12,13 scenario=idle policy=spin/block:0 shards=4 cores=1.817972 vcsw_per_s=0 ivcsw_per_s=500
+rep=4 config=constrained mode=pipeline cpus=12,13 scenario=single_hot policy=spin/block:0 n=98 p50_ns=7929856 p99_ns=23855104 p999_ns=23855104 max_ns=24003271 shards=4
+rep=4 config=constrained mode=pipeline cpus=12,13 scenario=quiet_1ms policy=spin/block:0 n=159 p50_ns=6750208 p99_ns=22806528 p999_ns=26738688 max_ns=26825866 shards=4 cores=1.818202 vcsw_per_s=422 ivcsw_per_s=604 wake_est_ns=-1179648
+rep=4 config=constrained mode=pipeline cpus=12,13 scenario=burst policy=spin/block:0 n=100 p50_ns=15859712 p99_ns=23855104 p999_ns=27787264 max_ns=28017294 shards=4 in_burst_req_per_s=4203
+rep=4 config=constrained mode=pipeline cpus=12,13 scenario=sustained policy=spin/block:0 n=101 p50_ns=15859712 p99_ns=23855104 p999_ns=23855104 max_ns=24031655 shards=4 req_per_s=4270 cores=1.833594 vcsw_per_s=198 ivcsw_per_s=556
+rep=4 config=constrained mode=pipeline cpus=12,13 scenario=idle policy=adaptive:512:10/block:0 shards=4 cores=0.302574 vcsw_per_s=35992 ivcsw_per_s=0
+rep=4 config=constrained mode=pipeline cpus=12,13 scenario=single_hot policy=adaptive:512:10/block:0 n=4159 p50_ns=182272 p99_ns=405504 p999_ns=606208 max_ns=747687 shards=4
+rep=4 config=constrained mode=pipeline cpus=12,13 scenario=quiet_1ms policy=adaptive:512:10/block:0 n=1144 p50_ns=237568 p99_ns=430080 p999_ns=548864 max_ns=850387 shards=4 cores=0.380265 vcsw_per_s=39078 ivcsw_per_s=102 wake_est_ns=55296
+rep=4 config=constrained mode=pipeline cpus=12,13 scenario=burst policy=adaptive:512:10/block:0 n=3840 p50_ns=282624 p99_ns=520192 p999_ns=761856 max_ns=1481598 shards=4 in_burst_req_per_s=225202
+rep=4 config=constrained mode=pipeline cpus=12,13 scenario=sustained policy=adaptive:512:10/block:0 n=5106 p50_ns=286720 p99_ns=532480 p999_ns=892928 max_ns=4541712 shards=4 req_per_s=217845 cores=0.916585 vcsw_per_s=45436 ivcsw_per_s=1994
+rep=4 config=constrained mode=pipeline cpus=12,13 scenario=idle policy=block:0/block:0 shards=4 cores=0.000103 vcsw_per_s=0 ivcsw_per_s=0
+rep=4 config=constrained mode=pipeline cpus=12,13 scenario=single_hot policy=block:0/block:0 n=3925 p50_ns=190464 p99_ns=368640 p999_ns=589824 max_ns=629051 shards=4
+rep=4 config=constrained mode=pipeline cpus=12,13 scenario=quiet_1ms policy=block:0/block:0 n=1068 p50_ns=215040 p99_ns=380928 p999_ns=540672 max_ns=894495 shards=4 cores=0.140149 vcsw_per_s=4200 ivcsw_per_s=0 wake_est_ns=24576
+rep=4 config=constrained mode=pipeline cpus=12,13 scenario=burst policy=block:0/block:0 n=4100 p50_ns=229376 p99_ns=614400 p999_ns=1015808 max_ns=1475051 shards=4 in_burst_req_per_s=253641
+rep=4 config=constrained mode=pipeline cpus=12,13 scenario=sustained policy=block:0/block:0 n=7065 p50_ns=196608 p99_ns=438272 p999_ns=638976 max_ns=2373109 shards=4 req_per_s=301419 cores=0.929019 vcsw_per_s=36286 ivcsw_per_s=2459
+rep=4 config=constrained mode=pipeline cpus=12,13 scenario=idle policy=block:20000/block:20000 shards=4 cores=0.000112 vcsw_per_s=0 ivcsw_per_s=0
+rep=4 config=constrained mode=pipeline cpus=12,13 scenario=single_hot policy=block:20000/block:20000 n=537 p50_ns=1310720 p99_ns=2490368 p999_ns=2588672 max_ns=2620809 shards=4
+rep=4 config=constrained mode=pipeline cpus=12,13 scenario=quiet_1ms policy=block:20000/block:20000 n=602 p50_ns=1277952 p99_ns=2129920 p999_ns=2326528 max_ns=2340887 shards=4 cores=1.087014 vcsw_per_s=1929 ivcsw_per_s=125 wake_est_ns=-32768
+rep=4 config=constrained mode=pipeline cpus=12,13 scenario=burst policy=block:20000/block:20000 n=620 p50_ns=2326528 p99_ns=3473408 p999_ns=3899392 max_ns=3919769 shards=4 in_burst_req_per_s=27329
+rep=4 config=constrained mode=pipeline cpus=12,13 scenario=sustained policy=block:20000/block:20000 n=627 p50_ns=2457600 p99_ns=3637248 p999_ns=3997696 max_ns=4013052 shards=4 req_per_s=26746 cores=1.679812 vcsw_per_s=2663 ivcsw_per_s=198
+rep=4 config=constrained mode=handoff cpus=12 scenario=idle policy=spin cores=0.922944 vcsw_per_s=0 ivcsw_per_s=3
+rep=4 config=constrained mode=handoff cpus=12 scenario=quiet_10us policy=spin n=2000 p50_ns=3899392 p99_ns=7864320 p999_ns=8192000 max_ns=8408632 sleeps=0
+rep=4 config=constrained mode=handoff cpus=12 scenario=quiet_100us policy=spin n=2000 p50_ns=3801088 p99_ns=7798784 p999_ns=7995392 max_ns=15390882 sleeps=0
+rep=4 config=constrained mode=handoff cpus=12 scenario=quiet_1000us policy=spin n=1000 p50_ns=6815744 p99_ns=6881280 p999_ns=7995392 max_ns=8008077 sleeps=0
+rep=4 config=constrained mode=handoff cpus=12 scenario=quiet_10000us policy=spin n=100 p50_ns=5701632 p99_ns=5767168 p999_ns=5898240 max_ns=5903868 sleeps=0
+rep=4 config=constrained mode=handoff cpus=12 scenario=burst policy=spin n=50000 p50_ns=6815744 p99_ns=6881280 p999_ns=6881280 max_ns=6909595 
+rep=4 config=constrained mode=handoff cpus=12 scenario=sustained policy=spin n=128256 p50_ns=3997696 p99_ns=4063232 p999_ns=6750208 max_ns=18756169 items_per_s=126387 cores=0.918860 vcsw_per_s=0 ivcsw_per_s=248
+rep=4 config=constrained mode=handoff cpus=12 scenario=idle policy=adaptive:512:10 cores=0.128053 vcsw_per_s=9248 ivcsw_per_s=0
+rep=4 config=constrained mode=handoff cpus=12 scenario=quiet_10us policy=adaptive:512:10 n=2000 p50_ns=3866624 p99_ns=4030464 p999_ns=7274496 max_ns=7304843 sleeps=14213
+rep=4 config=constrained mode=handoff cpus=12 scenario=quiet_100us policy=adaptive:512:10 n=2000 p50_ns=3768320 p99_ns=3997696 p999_ns=7208960 max_ns=7325362 sleeps=4059
+rep=4 config=constrained mode=handoff cpus=12 scenario=quiet_1000us policy=adaptive:512:10 n=1000 p50_ns=6881280 p99_ns=7077888 p999_ns=10485760 max_ns=10516632 sleeps=10989
+rep=4 config=constrained mode=handoff cpus=12 scenario=quiet_10000us policy=adaptive:512:10 n=100 p50_ns=5832704 p99_ns=5898240 p999_ns=5963776 max_ns=5972096 sleeps=9696
+rep=4 config=constrained mode=handoff cpus=12 scenario=burst policy=adaptive:512:10 n=50000 p50_ns=6815744 p99_ns=6946816 p999_ns=6946816 max_ns=6978853 
+rep=4 config=constrained mode=handoff cpus=12 scenario=sustained policy=adaptive:512:10 n=5536768 p50_ns=71680 p99_ns=3473408 p999_ns=6160384 max_ns=7044395 items_per_s=5536094 cores=0.915315 vcsw_per_s=5434 ivcsw_per_s=5434
+rep=4 config=constrained mode=handoff cpus=12 scenario=idle policy=block:0 cores=0.000093 vcsw_per_s=0 ivcsw_per_s=0
+rep=4 config=constrained mode=handoff cpus=12 scenario=quiet_10us policy=block:0 n=2000 p50_ns=5056 p99_ns=23552 p999_ns=112640 max_ns=6769386 sleeps=2000
+rep=4 config=constrained mode=handoff cpus=12 scenario=quiet_100us policy=block:0 n=2000 p50_ns=4992 p99_ns=15616 p999_ns=4980736 max_ns=6866439 sleeps=2000
+rep=4 config=constrained mode=handoff cpus=12 scenario=quiet_1000us policy=block:0 n=1000 p50_ns=5184 p99_ns=19200 p999_ns=5636096 max_ns=5674431 sleeps=1000
+rep=4 config=constrained mode=handoff cpus=12 scenario=quiet_10000us policy=block:0 n=100 p50_ns=11008 p99_ns=23808 p999_ns=53760 max_ns=53885 sleeps=100
+rep=4 config=constrained mode=handoff cpus=12 scenario=burst policy=block:0 n=50000 p50_ns=1152 p99_ns=6815744 p999_ns=6815744 max_ns=6883262 
+rep=4 config=constrained mode=handoff cpus=12 scenario=sustained policy=block:0 n=414464 p50_ns=1152 p99_ns=5701632 p999_ns=6356992 max_ns=6384224 items_per_s=413962 cores=0.930960 vcsw_per_s=312806 ivcsw_per_s=312807
+rep=4 config=constrained mode=handoff cpus=12 scenario=idle policy=block:20000 cores=0.000107 vcsw_per_s=0 ivcsw_per_s=0
+rep=4 config=constrained mode=handoff cpus=12 scenario=quiet_10us policy=block:20000 n=2000 p50_ns=4224 p99_ns=6946816 p999_ns=7208960 max_ns=7292910 sleeps=2000
+rep=4 config=constrained mode=handoff cpus=12 scenario=quiet_100us policy=block:20000 n=2000 p50_ns=4288 p99_ns=7077888 p999_ns=7208960 max_ns=7251026 sleeps=1999
+rep=4 config=constrained mode=handoff cpus=12 scenario=quiet_1000us policy=block:20000 n=1000 p50_ns=6528 p99_ns=7012352 p999_ns=7274496 max_ns=7333023 sleeps=1000
+rep=4 config=constrained mode=handoff cpus=12 scenario=quiet_10000us policy=block:20000 n=100 p50_ns=12160 p99_ns=7077888 p999_ns=7208960 max_ns=7216244 sleeps=100
+rep=4 config=constrained mode=handoff cpus=12 scenario=burst policy=block:20000 n=50000 p50_ns=5046272 p99_ns=7077888 p999_ns=7077888 max_ns=7124946 
+rep=4 config=constrained mode=handoff cpus=12 scenario=sustained policy=block:20000 n=96000 p50_ns=5242880 p99_ns=7077888 p999_ns=7143424 max_ns=7723760 items_per_s=95356 cores=0.922153 vcsw_per_s=769 ivcsw_per_s=769
+rep=5 config=dedicated mode=pipeline cpus=12-23 scenario=idle policy=spin/spin shards=4 cores=5.529590 vcsw_per_s=0 ivcsw_per_s=10
+rep=5 config=dedicated mode=pipeline cpus=12-23 scenario=single_hot policy=spin/spin n=363266 p50_ns=1296 p99_ns=11904 p999_ns=29440 max_ns=550595 shards=4
+rep=5 config=dedicated mode=pipeline cpus=12-23 scenario=quiet_1ms policy=spin/spin n=1230 p50_ns=8000 p99_ns=65536 p999_ns=210944 max_ns=404401 shards=4 cores=5.489293 vcsw_per_s=819 ivcsw_per_s=9 wake_est_ns=6704
+rep=5 config=dedicated mode=pipeline cpus=12-23 scenario=burst policy=spin/spin n=8920 p50_ns=45568 p99_ns=118784 p999_ns=290816 max_ns=761452 shards=4 in_burst_req_per_s=1279807
+rep=5 config=dedicated mode=pipeline cpus=12-23 scenario=sustained policy=spin/spin n=31161 p50_ns=42496 p99_ns=101376 p999_ns=278528 max_ns=670357 shards=4 req_per_s=1329503 cores=6.363373 vcsw_per_s=0 ivcsw_per_s=7
+rep=5 config=dedicated mode=pipeline cpus=12-23 scenario=idle policy=spin/block:0 shards=4 cores=3.629644 vcsw_per_s=0 ivcsw_per_s=7
+rep=5 config=dedicated mode=pipeline cpus=12-23 scenario=single_hot policy=spin/block:0 n=4953 p50_ns=145408 p99_ns=233472 p999_ns=380928 max_ns=637681 shards=4
+rep=5 config=dedicated mode=pipeline cpus=12-23 scenario=quiet_1ms policy=spin/block:0 n=1093 p50_ns=157696 p99_ns=278528 p999_ns=614400 max_ns=705496 shards=4 cores=3.741278 vcsw_per_s=2912 ivcsw_per_s=9 wake_est_ns=12288
+rep=5 config=dedicated mode=pipeline cpus=12-23 scenario=burst policy=spin/block:0 n=4600 p50_ns=194560 p99_ns=376832 p999_ns=2359296 max_ns=14032344 shards=4 in_burst_req_per_s=303165
+rep=5 config=dedicated mode=pipeline cpus=12-23 scenario=sustained policy=spin/block:0 n=7540 p50_ns=188416 p99_ns=327680 p999_ns=565248 max_ns=1142740 shards=4 req_per_s=321668 cores=4.514529 vcsw_per_s=15071 ivcsw_per_s=7
+rep=5 config=dedicated mode=pipeline cpus=12-23 scenario=idle policy=adaptive:512:10/block:0 shards=4 cores=0.515602 vcsw_per_s=36007 ivcsw_per_s=0
+rep=5 config=dedicated mode=pipeline cpus=12-23 scenario=single_hot policy=adaptive:512:10/block:0 n=3691 p50_ns=172032 p99_ns=364544 p999_ns=524288 max_ns=606162 shards=4
+rep=5 config=dedicated mode=pipeline cpus=12-23 scenario=quiet_1ms policy=adaptive:512:10/block:0 n=1065 p50_ns=200704 p99_ns=389120 p999_ns=532480 max_ns=545242 shards=4 cores=0.642715 vcsw_per_s=38920 ivcsw_per_s=0 wake_est_ns=28672
+rep=5 config=dedicated mode=pipeline cpus=12-23 scenario=burst policy=adaptive:512:10/block:0 n=3600 p50_ns=307200 p99_ns=471040 p999_ns=802816 max_ns=998301 shards=4 in_burst_req_per_s=212273
+rep=5 config=dedicated mode=pipeline cpus=12-23 scenario=sustained policy=adaptive:512:10/block:0 n=4983 p50_ns=307200 p99_ns=458752 p999_ns=647168 max_ns=851325 shards=4 req_per_s=212573 cores=1.358584 vcsw_per_s=45959 ivcsw_per_s=0
+rep=5 config=dedicated mode=pipeline cpus=12-23 scenario=idle policy=block:0/block:0 shards=4 cores=0.000162 vcsw_per_s=0 ivcsw_per_s=0
+rep=5 config=dedicated mode=pipeline cpus=12-23 scenario=single_hot policy=block:0/block:0 n=4539 p50_ns=159744 p99_ns=278528 p999_ns=438272 max_ns=539244 shards=4
+rep=5 config=dedicated mode=pipeline cpus=12-23 scenario=quiet_1ms policy=block:0/block:0 n=1088 p50_ns=188416 p99_ns=364544 p999_ns=401408 max_ns=424912 shards=4 cores=0.135503 vcsw_per_s=3647 ivcsw_per_s=0 wake_est_ns=28672
+rep=5 config=dedicated mode=pipeline cpus=12-23 scenario=burst policy=block:0/block:0 n=3660 p50_ns=282624 p99_ns=573440 p999_ns=860160 max_ns=1234632 shards=4 in_burst_req_per_s=216450
+rep=5 config=dedicated mode=pipeline cpus=12-23 scenario=sustained policy=block:0/block:0 n=6241 p50_ns=225280 p99_ns=434176 p999_ns=614400 max_ns=2640904 shards=4 req_per_s=266259 cores=1.009734 vcsw_per_s=24737 ivcsw_per_s=0
+rep=5 config=dedicated mode=pipeline cpus=12-23 scenario=idle policy=block:20000/block:20000 shards=4 cores=0.000152 vcsw_per_s=0 ivcsw_per_s=0
+rep=5 config=dedicated mode=pipeline cpus=12-23 scenario=single_hot policy=block:20000/block:20000 n=328185 p50_ns=1504 p99_ns=11904 p999_ns=48640 max_ns=791711 shards=4
+rep=5 config=dedicated mode=pipeline cpus=12-23 scenario=quiet_1ms policy=block:20000/block:20000 n=1119 p50_ns=125952 p99_ns=294912 p999_ns=647168 max_ns=2501697 shards=4 cores=1.581436 vcsw_per_s=2981 ivcsw_per_s=3 wake_est_ns=124448
+rep=5 config=dedicated mode=pipeline cpus=12-23 scenario=burst policy=block:20000/block:20000 n=7640 p50_ns=58880 p99_ns=352256 p999_ns=786432 max_ns=1067383 shards=4 in_burst_req_per_s=809385
+rep=5 config=dedicated mode=pipeline cpus=12-23 scenario=sustained policy=block:20000/block:20000 n=30229 p50_ns=44032 p99_ns=95232 p999_ns=282624 max_ns=902865 shards=4 req_per_s=1289763 cores=6.349304 vcsw_per_s=4 ivcsw_per_s=9
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=idle policy=spin cores=0.908144 vcsw_per_s=0 ivcsw_per_s=0
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10us policy=spin n=2000 p50_ns=492 p99_ns=16384 p999_ns=239616 max_ns=718602 sleeps=0
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=quiet_100us policy=spin n=2000 p50_ns=428 p99_ns=14464 p999_ns=120832 max_ns=121747 sleeps=0
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=quiet_1000us policy=spin n=1000 p50_ns=672 p99_ns=46080 p999_ns=638976 max_ns=639803 sleeps=0
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10000us policy=spin n=100 p50_ns=1616 p99_ns=120832 p999_ns=286720 max_ns=287639 sleeps=0
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=burst policy=spin n=50000 p50_ns=9728 p99_ns=106496 p999_ns=294912 max_ns=298665 
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=sustained policy=spin n=11675392 p50_ns=77824 p99_ns=245760 p999_ns=327680 max_ns=724309 items_per_s=11674424 cores=1.818049 vcsw_per_s=0 ivcsw_per_s=3
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=idle policy=adaptive:512:10 cores=0.125222 vcsw_per_s=9282 ivcsw_per_s=0
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10us policy=adaptive:512:10 n=2000 p50_ns=21504 p99_ns=122880 p999_ns=198656 max_ns=216534 sleeps=13129
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=quiet_100us policy=adaptive:512:10 n=2000 p50_ns=26112 p99_ns=114688 p999_ns=229376 max_ns=339906 sleeps=4100
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=quiet_1000us policy=adaptive:512:10 n=1000 p50_ns=47104 p99_ns=149504 p999_ns=454656 max_ns=457702 sleeps=11350
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10000us policy=adaptive:512:10 n=100 p50_ns=57856 p99_ns=159744 p999_ns=303104 max_ns=305989 sleeps=10034
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=burst policy=adaptive:512:10 n=50000 p50_ns=54272 p99_ns=178176 p999_ns=227328 max_ns=229935 
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=sustained policy=adaptive:512:10 n=11956224 p50_ns=72704 p99_ns=249856 p999_ns=405504 max_ns=1001348 items_per_s=11955582 cores=1.809383 vcsw_per_s=54 ivcsw_per_s=4
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=idle policy=block:0 cores=0.000098 vcsw_per_s=0 ivcsw_per_s=0
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10us policy=block:0 n=2000 p50_ns=46592 p99_ns=116736 p999_ns=290816 max_ns=484511 sleeps=2000
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=quiet_100us policy=block:0 n=2000 p50_ns=46592 p99_ns=105472 p999_ns=157696 max_ns=358784 sleeps=2000
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=quiet_1000us policy=block:0 n=1000 p50_ns=51200 p99_ns=112640 p999_ns=401408 max_ns=402827 sleeps=1000
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10000us policy=block:0 n=100 p50_ns=81920 p99_ns=149504 p999_ns=157696 max_ns=158505 sleeps=100
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=burst policy=block:0 n=50000 p50_ns=13568 p99_ns=68608 p999_ns=84992 max_ns=102684 
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=sustained policy=block:0 n=14849536 p50_ns=50176 p99_ns=190464 p999_ns=299008 max_ns=2156296 items_per_s=14849332 cores=1.837460 vcsw_per_s=2081 ivcsw_per_s=1
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=idle policy=block:20000 cores=0.000092 vcsw_per_s=0 ivcsw_per_s=0
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10us policy=block:20000 n=2000 p50_ns=456 p99_ns=17152 p999_ns=278528 max_ns=525947 sleeps=1
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=quiet_100us policy=block:20000 n=2000 p50_ns=376 p99_ns=20992 p999_ns=278528 max_ns=592631 sleeps=0
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=quiet_1000us policy=block:20000 n=1000 p50_ns=47616 p99_ns=186368 p999_ns=2588672 max_ns=2621207 sleeps=989
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=quiet_10000us policy=block:20000 n=100 p50_ns=82944 p99_ns=247808 p999_ns=278528 max_ns=279129 sleeps=100
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=burst policy=block:20000 n=50000 p50_ns=22016 p99_ns=266240 p999_ns=401408 max_ns=486063 
+rep=5 config=dedicated mode=handoff cpus=12,13 scenario=sustained policy=block:20000 n=13567232 p50_ns=54272 p99_ns=217088 p999_ns=303104 max_ns=796525 items_per_s=13566500 cores=1.858805 vcsw_per_s=0 ivcsw_per_s=2
+rep=5 config=constrained mode=pipeline cpus=12,13 scenario=idle policy=spin/spin shards=4 cores=1.860706 vcsw_per_s=0 ivcsw_per_s=501
+rep=5 config=constrained mode=pipeline cpus=12,13 scenario=single_hot policy=spin/spin n=35 p50_ns=23855104 p99_ns=35651584 p999_ns=35651584 max_ns=36029702 shards=4
+rep=5 config=constrained mode=pipeline cpus=12,13 scenario=quiet_1ms policy=spin/spin n=52 p50_ns=26738688 p99_ns=46661632 p999_ns=46661632 max_ns=46848566 shards=4 cores=1.840619 vcsw_per_s=34 ivcsw_per_s=496 wake_est_ns=2883584
+rep=5 config=constrained mode=pipeline cpus=12,13 scenario=burst policy=spin/spin n=60 p50_ns=27787264 p99_ns=47710208 p999_ns=47710208 max_ns=48027835 shards=4 in_burst_req_per_s=2331
+rep=5 config=constrained mode=pipeline cpus=12,13 scenario=sustained policy=spin/spin n=53 p50_ns=31719424 p99_ns=43515904 p999_ns=43515904 max_ns=43999437 shards=4 req_per_s=2252 cores=1.841969 vcsw_per_s=0 ivcsw_per_s=501
+rep=5 config=constrained mode=pipeline cpus=12,13 scenario=idle policy=spin/block:0 shards=4 cores=1.840409 vcsw_per_s=0 ivcsw_per_s=499
+rep=5 config=constrained mode=pipeline cpus=12,13 scenario=single_hot policy=spin/block:0 n=186 p50_ns=11136 p99_ns=19922944 p999_ns=23855104 max_ns=23967928 shards=4
+rep=5 config=constrained mode=pipeline cpus=12,13 scenario=quiet_1ms policy=spin/block:0 n=200 p50_ns=2850816 p99_ns=23330816 p999_ns=26738688 max_ns=26827975 shards=4 cores=1.831223 vcsw_per_s=526 ivcsw_per_s=615 wake_est_ns=2839680
+rep=5 config=constrained mode=pipeline cpus=12,13 scenario=burst policy=spin/block:0 n=100 p50_ns=15990784 p99_ns=24117248 p999_ns=27787264 max_ns=27931240 shards=4 in_burst_req_per_s=4137
+rep=5 config=constrained mode=pipeline cpus=12,13 scenario=sustained policy=spin/block:0 n=98 p50_ns=15990784 p99_ns=23855104 p999_ns=23855104 max_ns=24046693 shards=4 req_per_s=4164 cores=1.822800 vcsw_per_s=193 ivcsw_per_s=543
+rep=5 config=constrained mode=pipeline cpus=12,13 scenario=idle policy=adaptive:512:10/block:0 shards=4 cores=0.299157 vcsw_per_s=35726 ivcsw_per_s=0
+rep=5 config=constrained mode=pipeline cpus=12,13 scenario=single_hot policy=adaptive:512:10/block:0 n=4124 p50_ns=182272 p99_ns=409600 p999_ns=565248 max_ns=957146 shards=4
+rep=5 config=constrained mode=pipeline cpus=12,13 scenario=quiet_1ms policy=adaptive:512:10/block:0 n=1150 p50_ns=227328 p99_ns=401408 p999_ns=606208 max_ns=685956 shards=4 cores=0.377061 vcsw_per_s=38909 ivcsw_per_s=104 wake_est_ns=45056
+rep=5 config=constrained mode=pipeline cpus=12,13 scenario=burst policy=adaptive:512:10/block:0 n=3600 p50_ns=307200 p99_ns=540672 p999_ns=761856 max_ns=1095783 shards=4 in_burst_req_per_s=205944
+rep=5 config=constrained mode=pipeline cpus=12,13 scenario=sustained policy=adaptive:512:10/block:0 n=5301 p50_ns=278528 p99_ns=520192 p999_ns=868352 max_ns=9652003 shards=4 req_per_s=226165 cores=0.904145 vcsw_per_s=46579 ivcsw_per_s=2263
+rep=5 config=constrained mode=pipeline cpus=12,13 scenario=idle policy=block:0/block:0 shards=4 cores=0.000127 vcsw_per_s=0 ivcsw_per_s=0
+rep=5 config=constrained mode=pipeline cpus=12,13 scenario=single_hot policy=block:0/block:0 n=3947 p50_ns=190464 p99_ns=315392 p999_ns=507904 max_ns=618650 shards=4
+rep=5 config=constrained mode=pipeline cpus=12,13 scenario=quiet_1ms policy=block:0/block:0 n=1069 p50_ns=208896 p99_ns=397312 p999_ns=503808 max_ns=602290 shards=4 cores=0.136683 vcsw_per_s=4235 ivcsw_per_s=1 wake_est_ns=18432
+rep=5 config=constrained mode=pipeline cpus=12,13 scenario=burst policy=block:0/block:0 n=4040 p50_ns=235520 p99_ns=647168 p999_ns=1245184 max_ns=1390344 shards=4 in_burst_req_per_s=248884
+rep=5 config=constrained mode=pipeline cpus=12,13 scenario=sustained policy=block:0/block:0 n=6362 p50_ns=223232 p99_ns=450560 p999_ns=942080 max_ns=1257741 shards=4 req_per_s=271439 cores=0.922828 vcsw_per_s=32926 ivcsw_per_s=2141
+rep=5 config=constrained mode=pipeline cpus=12,13 scenario=idle policy=block:20000/block:20000 shards=4 cores=0.000187 vcsw_per_s=0 ivcsw_per_s=0
+rep=5 config=constrained mode=pipeline cpus=12,13 scenario=single_hot policy=block:20000/block:20000 n=569 p50_ns=1294336 p99_ns=2097152 p999_ns=2392064 max_ns=2404401 shards=4
+rep=5 config=constrained mode=pipeline cpus=12,13 scenario=quiet_1ms policy=block:20000/block:20000 n=597 p50_ns=1310720 p99_ns=2228224 p999_ns=2359296 max_ns=2370350 shards=4 cores=1.101007 vcsw_per_s=1918 ivcsw_per_s=132 wake_est_ns=16384
+rep=5 config=constrained mode=pipeline cpus=12,13 scenario=burst policy=block:20000/block:20000 n=620 p50_ns=2228224 p99_ns=3604480 p999_ns=4128768 max_ns=4153406 shards=4 in_burst_req_per_s=27764
+rep=5 config=constrained mode=pipeline cpus=12,13 scenario=sustained policy=block:20000/block:20000 n=630 p50_ns=2359296 p99_ns=3604480 p999_ns=4456448 max_ns=4502657 shards=4 req_per_s=26869 cores=1.722714 vcsw_per_s=2673 ivcsw_per_s=242
+rep=5 config=constrained mode=handoff cpus=12 scenario=idle policy=spin cores=0.920259 vcsw_per_s=0 ivcsw_per_s=6
+rep=5 config=constrained mode=handoff cpus=12 scenario=quiet_10us policy=spin n=2000 p50_ns=3899392 p99_ns=7864320 p999_ns=7929856 max_ns=7960342 sleeps=0
+rep=5 config=constrained mode=handoff cpus=12 scenario=quiet_100us policy=spin n=2000 p50_ns=3801088 p99_ns=7798784 p999_ns=8912896 max_ns=9063087 sleeps=0
+rep=5 config=constrained mode=handoff cpus=12 scenario=quiet_1000us policy=spin n=1000 p50_ns=6815744 p99_ns=7143424 p999_ns=9043968 max_ns=9094138 sleeps=0
+rep=5 config=constrained mode=handoff cpus=12 scenario=quiet_10000us policy=spin n=100 p50_ns=5767168 p99_ns=5898240 p999_ns=5898240 max_ns=5935793 sleeps=0
+rep=5 config=constrained mode=handoff cpus=12 scenario=burst policy=spin n=50000 p50_ns=6815744 p99_ns=7274496 p999_ns=7274496 max_ns=7281392 
+rep=5 config=constrained mode=handoff cpus=12 scenario=sustained policy=spin n=128256 p50_ns=3997696 p99_ns=4325376 p999_ns=6684672 max_ns=14660305 items_per_s=126896 cores=0.927321 vcsw_per_s=0 ivcsw_per_s=249
+rep=5 config=constrained mode=handoff cpus=12 scenario=idle policy=adaptive:512:10 cores=0.129117 vcsw_per_s=9339 ivcsw_per_s=0
+rep=5 config=constrained mode=handoff cpus=12 scenario=quiet_10us policy=adaptive:512:10 n=2000 p50_ns=3866624 p99_ns=4063232 p999_ns=7274496 max_ns=7315935 sleeps=14327
+rep=5 config=constrained mode=handoff cpus=12 scenario=quiet_100us policy=adaptive:512:10 n=2000 p50_ns=3768320 p99_ns=3964928 p999_ns=7274496 max_ns=7317025 sleeps=4049
+rep=5 config=constrained mode=handoff cpus=12 scenario=quiet_1000us policy=adaptive:512:10 n=1000 p50_ns=6881280 p99_ns=7012352 p999_ns=7471104 max_ns=7474036 sleeps=11189
+rep=5 config=constrained mode=handoff cpus=12 scenario=quiet_10000us policy=adaptive:512:10 n=100 p50_ns=5898240 p99_ns=5963776 p999_ns=6094848 max_ns=6157868 sleeps=9474
+rep=5 config=constrained mode=handoff cpus=12 scenario=burst policy=adaptive:512:10 n=50000 p50_ns=6815744 p99_ns=6881280 p999_ns=6881280 max_ns=6931014 
+rep=5 config=constrained mode=handoff cpus=12 scenario=sustained policy=adaptive:512:10 n=5561856 p50_ns=71680 p99_ns=3080192 p999_ns=6029312 max_ns=7622851 items_per_s=5561063 cores=0.912738 vcsw_per_s=5448 ivcsw_per_s=5448
+rep=5 config=constrained mode=handoff cpus=12 scenario=idle policy=block:0 cores=0.000089 vcsw_per_s=0 ivcsw_per_s=0
+rep=5 config=constrained mode=handoff cpus=12 scenario=quiet_10us policy=block:0 n=2000 p50_ns=4928 p99_ns=12928 p999_ns=6225920 max_ns=6600321 sleeps=2000
+rep=5 config=constrained mode=handoff cpus=12 scenario=quiet_100us policy=block:0 n=2000 p50_ns=4928 p99_ns=15360 p999_ns=3407872 max_ns=5418755 sleeps=2000
+rep=5 config=constrained mode=handoff cpus=12 scenario=quiet_1000us policy=block:0 n=1000 p50_ns=4992 p99_ns=19712 p999_ns=4849664 max_ns=4858345 sleeps=1000
+rep=5 config=constrained mode=handoff cpus=12 scenario=quiet_10000us policy=block:0 n=100 p50_ns=13312 p99_ns=24064 p999_ns=24064 max_ns=24173 sleeps=100
+rep=5 config=constrained mode=handoff cpus=12 scenario=burst policy=block:0 n=50000 p50_ns=1248 p99_ns=7077888 p999_ns=7143424 max_ns=7160626 
+rep=5 config=constrained mode=handoff cpus=12 scenario=sustained policy=block:0 n=421632 p50_ns=968 p99_ns=5832704 p999_ns=6291456 max_ns=6370136 items_per_s=421603 cores=0.925904 vcsw_per_s=320331 ivcsw_per_s=320331
+rep=5 config=constrained mode=handoff cpus=12 scenario=idle policy=block:20000 cores=0.000138 vcsw_per_s=0 ivcsw_per_s=0
+rep=5 config=constrained mode=handoff cpus=12 scenario=quiet_10us policy=block:20000 n=2000 p50_ns=4288 p99_ns=6946816 p999_ns=7208960 max_ns=7275691 sleeps=2000
+rep=5 config=constrained mode=handoff cpus=12 scenario=quiet_100us policy=block:20000 n=2000 p50_ns=4672 p99_ns=7077888 p999_ns=7274496 max_ns=7311745 sleeps=1999
+rep=5 config=constrained mode=handoff cpus=12 scenario=quiet_1000us policy=block:20000 n=1000 p50_ns=6400 p99_ns=6881280 p999_ns=7274496 max_ns=7312720 sleeps=1000
+rep=5 config=constrained mode=handoff cpus=12 scenario=quiet_10000us policy=block:20000 n=100 p50_ns=11904 p99_ns=7012352 p999_ns=7012352 max_ns=7066883 sleeps=100
+rep=5 config=constrained mode=handoff cpus=12 scenario=burst policy=block:20000 n=50000 p50_ns=5046272 p99_ns=7143424 p999_ns=7143424 max_ns=7188903 
+rep=5 config=constrained mode=handoff cpus=12 scenario=sustained policy=block:20000 n=96000 p50_ns=5242880 p99_ns=7208960 p999_ns=7274496 max_ns=8366182 items_per_s=94951 cores=0.926405 vcsw_per_s=758 ivcsw_per_s=759
+# done 2026-12-23T13:04:25+00:00, load: 2.38 4.34 6.46

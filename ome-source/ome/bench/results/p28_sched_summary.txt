@@ -1,0 +1,578 @@
+handoff constrained adaptive:512:10 burst
+    p50_ns               n=5  6815.7 [6815.7-6815.7] us
+    p99_ns               n=5  6946.8 [6881.3-7077.9] us
+    p999_ns              n=5  6946.8 [6881.3-7077.9] us
+handoff constrained adaptive:512:10 idle
+    cores                n=5  0.13 [0.13-0.16]
+    ivcsw_per_s          n=5  0 [0-0]
+    vcsw_per_s           n=5  8,998 [7,195-9,339]
+handoff constrained adaptive:512:10 quiet_10000us
+    p50_ns               n=5  5832.7 [5832.7-5898.2] us
+    p99_ns               n=5  6094.8 [5898.2-10354.7] us
+    p999_ns              n=5  6357.0 [5963.8-12976.1] us
+    sleeps               n=5  9,152 [7,473-9,696]
+handoff constrained adaptive:512:10 quiet_1000us
+    p50_ns               n=5  6881.3 [6815.7-6881.3] us
+    p99_ns               n=5  7012.4 [7012.4-7077.9] us
+    p999_ns              n=5  8257.5 [7340.0-12714.0] us
+    sleeps               n=5  10,489 [9,151-11,189]
+handoff constrained adaptive:512:10 quiet_100us
+    p50_ns               n=5  3768.3 [3768.3-3768.3] us
+    p99_ns               n=5  3997.7 [3964.9-7209.0] us
+    p999_ns              n=5  7274.5 [7209.0-17039.4] us
+    sleeps               n=5  4,059 [4,031-4,089]
+handoff constrained adaptive:512:10 quiet_10us
+    p50_ns               n=5  3833.9 [3801.1-3866.6] us
+    p99_ns               n=5  4063.2 [3932.2-6619.1] us
+    p999_ns              n=5  7274.5 [6619.1-7929.9] us
+    sleeps               n=5  13,936 [11,951-14,327]
+handoff constrained adaptive:512:10 sustained
+    p50_ns               n=5  71.7 [70.7-75.8] us
+    p99_ns               n=5  3440.6 [2818.0-4259.8] us
+    p999_ns              n=5  6094.8 [5898.2-6553.6] us
+    cores                n=5  0.93 [0.91-0.93]
+    items_per_s          n=5  5,561,063 [4,050,312-5,680,381]
+    ivcsw_per_s          n=5  5,448 [4,074-5,563]
+    vcsw_per_s           n=5  5,448 [4,074-5,563]
+handoff constrained block:0 burst
+    p50_ns               n=5  1.2 [1.0-2.0] us
+    p99_ns               n=5  6357.0 [5374.0-7077.9] us
+    p999_ns              n=5  6422.5 [5374.0-7143.4] us
+handoff constrained block:0 idle
+    cores                n=5  0.00 [0.00-0.00]
+    ivcsw_per_s          n=5  0 [0-0]
+    vcsw_per_s           n=5  0 [0-0]
+handoff constrained block:0 quiet_10000us
+    p50_ns               n=5  11.0 [5.5-17.2] us
+    p99_ns               n=5  23.8 [16.0-3866.6] us
+    p999_ns              n=5  53.8 [17.9-6094.8] us
+    sleeps               n=5  100 [100-100]
+handoff constrained block:0 quiet_1000us
+    p50_ns               n=5  5.4 [5.0-14.7] us
+    p99_ns               n=5  19.7 [17.2-88.1] us
+    p999_ns              n=5  4849.7 [3538.9-5898.2] us
+    sleeps               n=5  1,000 [1,000-1,000]
+handoff constrained block:0 quiet_100us
+    p50_ns               n=5  5.0 [4.8-9.5] us
+    p99_ns               n=5  15.6 [11.9-45.1] us
+    p999_ns              n=5  4980.7 [3407.9-6619.1] us
+    sleeps               n=5  2,000 [2,000-2,000]
+handoff constrained block:0 quiet_10us
+    p50_ns               n=5  5.1 [4.9-9.0] us
+    p99_ns               n=5  16.1 [12.9-51.2] us
+    p999_ns              n=5  3637.2 [112.6-6225.9] us
+    sleeps               n=5  2,000 [2,000-2,000]
+handoff constrained block:0 sustained
+    p50_ns               n=5  1.0 [1.0-2.2] us
+    p99_ns               n=5  5832.7 [5701.6-6225.9] us
+    p999_ns              n=5  6291.5 [6225.9-6422.5] us
+    cores                n=5  0.93 [0.92-0.93]
+    items_per_s          n=5  414,876 [243,744-430,755]
+    ivcsw_per_s          n=5  314,646 [141,492-323,362]
+    vcsw_per_s           n=5  314,645 [141,489-323,362]
+handoff constrained block:20000 burst
+    p50_ns               n=5  5046.3 [4653.1-5177.3] us
+    p99_ns               n=5  7077.9 [6684.7-7143.4] us
+    p999_ns              n=5  7077.9 [6750.2-7143.4] us
+handoff constrained block:20000 idle
+    cores                n=5  0.00 [0.00-0.00]
+    ivcsw_per_s          n=5  0 [0-0]
+    vcsw_per_s           n=5  0 [0-0]
+handoff constrained block:20000 quiet_10000us
+    p50_ns               n=5  11.9 [7.7-17.9] us
+    p99_ns               n=5  7012.4 [5767.2-7209.0] us
+    p999_ns              n=5  7077.9 [6094.8-7340.0] us
+    sleeps               n=5  100 [100-100]
+handoff constrained block:20000 quiet_1000us
+    p50_ns               n=5  6.4 [5.5-15.7] us
+    p99_ns               n=5  6946.8 [6881.3-7077.9] us
+    p999_ns              n=5  7274.5 [7274.5-15335.4] us
+    sleeps               n=5  1,000 [998-1,000]
+handoff constrained block:20000 quiet_100us
+    p50_ns               n=5  4.9 [4.3-15.0] us
+    p99_ns               n=5  7077.9 [7012.4-7209.0] us
+    p999_ns              n=5  7274.5 [7209.0-9437.2] us
+    sleeps               n=5  1,999 [1,990-2,000]
+handoff constrained block:20000 quiet_10us
+    p50_ns               n=5  5.0 [4.2-16.6] us
+    p99_ns               n=5  6946.8 [6881.3-7602.2] us
+    p999_ns              n=5  7274.5 [7209.0-17039.4] us
+    sleeps               n=5  2,000 [1,928-2,000]
+handoff constrained block:20000 sustained
+    p50_ns               n=5  5242.9 [4522.0-5570.6] us
+    p99_ns               n=5  7143.4 [7077.9-7209.0] us
+    p999_ns              n=5  7209.0 [7143.4-7274.5] us
+    cores                n=5  0.92 [0.91-0.93]
+    items_per_s          n=5  95,356 [93,729-105,535]
+    ivcsw_per_s          n=5  749 [549-769]
+    vcsw_per_s           n=5  746 [549-769]
+handoff constrained spin burst
+    p50_ns               n=5  6815.7 [6815.7-6815.7] us
+    p99_ns               n=5  7012.4 [6881.3-7274.5] us
+    p999_ns              n=5  7012.4 [6881.3-7274.5] us
+handoff constrained spin idle
+    cores                n=5  0.92 [0.91-0.93]
+    ivcsw_per_s          n=5  3 [1-6]
+    vcsw_per_s           n=5  0 [0-0]
+handoff constrained spin quiet_10000us
+    p50_ns               n=5  5701.6 [5701.6-5767.2] us
+    p99_ns               n=5  5898.2 [5767.2-7077.9] us
+    p999_ns              n=5  5963.8 [5898.2-7340.0] us
+    sleeps               n=5  0 [0-0]
+handoff constrained spin quiet_1000us
+    p50_ns               n=5  6815.7 [6750.2-6815.7] us
+    p99_ns               n=5  7077.9 [6881.3-11403.3] us
+    p999_ns              n=5  9044.0 [7209.0-20447.2] us
+    sleeps               n=5  0 [0-0]
+handoff constrained spin quiet_100us
+    p50_ns               n=5  3801.1 [3801.1-3801.1] us
+    p99_ns               n=5  7798.8 [7798.8-9306.1] us
+    p999_ns              n=5  8519.7 [7864.3-13369.3] us
+    sleeps               n=5  0 [0-0]
+handoff constrained spin quiet_10us
+    p50_ns               n=5  3899.4 [3899.4-3899.4] us
+    p99_ns               n=5  7864.3 [7864.3-7864.3] us
+    p999_ns              n=5  8060.9 [7929.9-19136.5] us
+    sleeps               n=5  0 [0-0]
+handoff constrained spin sustained
+    p50_ns               n=5  3997.7 [3997.7-3997.7] us
+    p99_ns               n=5  4325.4 [4063.2-10092.5] us
+    p999_ns              n=5  6750.2 [6684.7-24379.4] us
+    cores                n=5  0.93 [0.91-0.93]
+    items_per_s          n=5  126,386 [119,800-126,896]
+    ivcsw_per_s          n=5  248 [235-249]
+    vcsw_per_s           n=5  0 [0-0]
+handoff dedicated adaptive:512:10 burst
+    p50_ns               n=5  72.7 [54.3-89.1] us
+    p99_ns               n=5  194.6 [170.0-6881.3] us
+    p999_ns              n=5  243.7 [206.8-6881.3] us
+handoff dedicated adaptive:512:10 idle
+    cores                n=5  0.13 [0.09-0.13]
+    ivcsw_per_s          n=5  0 [0-0]
+    vcsw_per_s           n=5  9,167 [8,881-11,885]
+handoff dedicated adaptive:512:10 quiet_10000us
+    p50_ns               n=5  58.4 [48.1-65.5] us
+    p99_ns               n=5  159.7 [145.4-1949.7] us
+    p999_ns              n=5  303.1 [147.5-2195.5] us
+    sleeps               n=5  10,034 [9,695-11,944]
+handoff dedicated adaptive:512:10 quiet_1000us
+    p50_ns               n=5  49.2 [45.1-60.9] us
+    p99_ns               n=5  151.6 [128.0-4390.9] us
+    p999_ns              n=5  532.5 [454.7-6684.7] us
+    sleeps               n=5  11,350 [10,964-14,557]
+handoff dedicated adaptive:512:10 quiet_100us
+    p50_ns               n=5  26.1 [22.5-35.8] us
+    p99_ns               n=5  120.8 [114.7-3309.6] us
+    p999_ns              n=5  327.7 [229.4-5308.4] us
+    sleeps               n=5  4,117 [4,097-6,784]
+handoff dedicated adaptive:512:10 quiet_10us
+    p50_ns               n=5  21.5 [18.9-37.4] us
+    p99_ns               n=5  123.9 [114.7-2261.0] us
+    p999_ns              n=5  331.8 [180.2-5701.6] us
+    sleeps               n=5  12,780 [12,180-17,199]
+handoff dedicated adaptive:512:10 sustained
+    p50_ns               n=5  80.9 [59.9-139.3] us
+    p99_ns               n=5  249.9 [229.4-4325.4] us
+    p999_ns              n=5  405.5 [299.0-8257.5] us
+    cores                n=5  1.83 [1.38-1.84]
+    items_per_s          n=5  11,807,067 [3,219,494-12,850,967]
+    ivcsw_per_s          n=5  4 [0-88]
+    vcsw_per_s           n=5  61 [50-101]
+handoff dedicated block:0 burst
+    p50_ns               n=5  16.1 [12.9-23.8] us
+    p99_ns               n=5  108.5 [68.6-149.5] us
+    p999_ns              n=5  118.8 [85.0-167.9] us
+handoff dedicated block:0 idle
+    cores                n=5  0.00 [0.00-0.00]
+    ivcsw_per_s          n=5  0 [0-0]
+    vcsw_per_s           n=5  0 [0-0]
+handoff dedicated block:0 quiet_10000us
+    p50_ns               n=5  80.9 [55.8-87.0] us
+    p99_ns               n=5  123.9 [98.3-290.8] us
+    p999_ns              n=5  157.7 [139.3-720.9] us
+    sleeps               n=5  100 [100-100]
+handoff dedicated block:0 quiet_1000us
+    p50_ns               n=5  50.7 [48.6-80.9] us
+    p99_ns               n=5  127.0 [103.4-151.6] us
+    p999_ns              n=5  401.4 [303.1-958.5] us
+    sleeps               n=5  1,000 [1,000-1,000]
+handoff dedicated block:0 quiet_100us
+    p50_ns               n=5  47.1 [42.0-53.8] us
+    p99_ns               n=5  100.4 [79.9-286.7] us
+    p999_ns              n=5  260.1 [157.7-6029.3] us
+    sleeps               n=5  2,000 [2,000-2,000]
+handoff dedicated block:0 quiet_10us
+    p50_ns               n=5  46.1 [17.9-52.2] us
+    p99_ns               n=5  114.7 [92.2-319.5] us
+    p999_ns              n=5  282.6 [194.6-4915.2] us
+    sleeps               n=5  2,000 [2,000-2,000]
+handoff dedicated block:0 sustained
+    p50_ns               n=5  50.2 [47.6-62.5] us
+    p99_ns               n=5  194.6 [127.0-294.9] us
+    p999_ns              n=5  323.6 [299.0-397.3] us
+    cores                n=5  1.83 [1.82-1.84]
+    items_per_s          n=5  14,849,332 [9,511,493-15,849,397]
+    ivcsw_per_s          n=5  1 [0-2]
+    vcsw_per_s           n=5  1,431 [1,165-3,357]
+handoff dedicated block:20000 burst
+    p50_ns               n=5  19.5 [12.0-22.0] us
+    p99_ns               n=5  266.2 [108.5-368.6] us
+    p999_ns              n=5  372.7 [311.3-671.7] us
+handoff dedicated block:20000 idle
+    cores                n=5  0.00 [0.00-0.00]
+    ivcsw_per_s          n=5  0 [0-0]
+    vcsw_per_s           n=5  0 [0-0]
+handoff dedicated block:20000 quiet_10000us
+    p50_ns               n=5  78.8 [57.3-82.9] us
+    p99_ns               n=5  243.7 [106.5-278.5] us
+    p999_ns              n=5  278.5 [155.6-966.7] us
+    sleeps               n=5  100 [100-100]
+handoff dedicated block:20000 quiet_1000us
+    p50_ns               n=5  49.2 [46.1-56.8] us
+    p99_ns               n=5  186.4 [118.8-217.1] us
+    p999_ns              n=5  835.6 [573.4-2588.7] us
+    sleeps               n=5  991 [989-997]
+handoff dedicated block:20000 quiet_100us
+    p50_ns               n=5  0.4 [0.4-0.7] us
+    p99_ns               n=5  26.9 [19.5-52.7] us
+    p999_ns              n=5  278.5 [85.0-598.0] us
+    sleeps               n=5  0 [0-0]
+handoff dedicated block:20000 quiet_10us
+    p50_ns               n=5  0.5 [0.4-0.7] us
+    p99_ns               n=5  20.0 [11.8-54.3] us
+    p999_ns              n=5  278.5 [107.5-442.4] us
+    sleeps               n=5  1 [1-1]
+handoff dedicated block:20000 sustained
+    p50_ns               n=5  54.3 [44.5-57.9] us
+    p99_ns               n=5  217.1 [118.8-299.0] us
+    p999_ns              n=5  303.1 [278.5-426.0] us
+    cores                n=5  1.85 [1.83-1.86]
+    items_per_s          n=5  13,566,500 [9,080,815-15,354,883]
+    ivcsw_per_s          n=5  2 [0-7]
+    vcsw_per_s           n=5  0 [0-0]
+handoff dedicated spin burst
+    p50_ns               n=5  6.9 [4.8-25.6] us
+    p99_ns               n=5  163.8 [28.9-7929.9] us
+    p999_ns              n=5  294.9 [32.8-7995.4] us
+handoff dedicated spin idle
+    cores                n=5  0.91 [0.91-0.92]
+    ivcsw_per_s          n=5  0 [0-0]
+    vcsw_per_s           n=5  0 [0-0]
+handoff dedicated spin quiet_10000us
+    p50_ns               n=5  1.6 [1.3-111.6] us
+    p99_ns               n=5  82.9 [14.2-3473.4] us
+    p999_ns              n=5  286.7 [85.0-3866.6] us
+    sleeps               n=5  0 [0-0]
+handoff dedicated spin quiet_1000us
+    p50_ns               n=5  0.7 [0.5-2.1] us
+    p99_ns               n=5  76.8 [46.1-3276.8] us
+    p999_ns              n=5  811.0 [639.0-7077.9] us
+    sleeps               n=5  0 [0-0]
+handoff dedicated spin quiet_100us
+    p50_ns               n=5  0.5 [0.4-0.9] us
+    p99_ns               n=5  28.4 [14.5-3964.9] us
+    p999_ns              n=5  327.7 [120.8-4096.0] us
+    sleeps               n=5  0 [0-0]
+handoff dedicated spin quiet_10us
+    p50_ns               n=5  0.5 [0.3-0.8] us
+    p99_ns               n=5  19.2 [14.7-48.1] us
+    p999_ns              n=5  221.2 [105.5-331.8] us
+    sleeps               n=5  0 [0-0]
+handoff dedicated spin sustained
+    p50_ns               n=5  87.0 [77.8-103.4] us
+    p99_ns               n=5  245.8 [215.0-4194.3] us
+    p999_ns              n=5  348.2 [307.2-4325.4] us
+    cores                n=5  1.82 [1.43-1.84]
+    items_per_s          n=5  11,615,215 [4,252,882-12,271,813]
+    ivcsw_per_s          n=5  3 [0-113]
+    vcsw_per_s           n=5  0 [0-0]
+pipeline constrained adaptive:512:10/block:0 burst
+    p50_ns               n=5  307.2 [282.6-466.9] us
+    p99_ns               n=5  540.7 [520.2-2097.2] us
+    p999_ns              n=5  1392.6 [761.9-5439.5] us
+    in_burst_req_per_s   n=5  205,944 [119,962-225,202]
+pipeline constrained adaptive:512:10/block:0 idle
+    cores                n=5  0.31 [0.30-0.36]
+    ivcsw_per_s          n=5  0 [0-3]
+    vcsw_per_s           n=5  35,541 [27,550-35,992]
+pipeline constrained adaptive:512:10/block:0 quiet_1ms
+    p50_ns               n=5  237.6 [227.3-323.6] us
+    p99_ns               n=5  442.4 [401.4-614.4] us
+    p999_ns              n=5  761.9 [548.9-917.5] us
+    cores                n=5  0.39 [0.38-0.48]
+    wake_est_ns          n=5  45.1 [36.9-71.7] us
+    ivcsw_per_s          n=5  104 [89-113]
+    vcsw_per_s           n=5  38,777 [30,719-39,078]
+pipeline constrained adaptive:512:10/block:0 single_hot
+    p50_ns               n=5  182.3 [182.3-266.2] us
+    p99_ns               n=5  409.6 [372.7-589.8] us
+    p999_ns              n=5  639.0 [565.2-958.5] us
+pipeline constrained adaptive:512:10/block:0 sustained
+    p50_ns               n=5  299.0 [278.5-458.8] us
+    p99_ns               n=5  532.5 [507.9-2949.1] us
+    p999_ns              n=5  999.4 [868.4-6619.1] us
+    cores                n=5  0.92 [0.90-1.00]
+    req_per_s            n=5  211,922 [126,751-226,165]
+    ivcsw_per_s          n=5  1,994 [891-3,092]
+    vcsw_per_s           n=5  44,830 [28,660-46,579]
+pipeline constrained block:0/block:0 burst
+    p50_ns               n=5  235.5 [213.0-393.2] us
+    p99_ns               n=5  614.4 [438.3-3407.9] us
+    p999_ns              n=5  1015.8 [663.6-9568.3] us
+    in_burst_req_per_s   n=5  248,884 [124,064-279,992]
+pipeline constrained block:0/block:0 idle
+    cores                n=5  0.00 [0.00-0.00]
+    ivcsw_per_s          n=5  0 [0-0]
+    vcsw_per_s           n=5  0 [0-0]
+pipeline constrained block:0/block:0 quiet_1ms
+    p50_ns               n=5  210.9 [99.3-315.4] us
+    p99_ns               n=5  397.3 [327.7-4390.9] us
+    p999_ns              n=5  540.7 [503.8-7340.0] us
+    cores                n=5  0.14 [0.13-0.19]
+    wake_est_ns          n=5  34.8 [18.4-78.1] us
+    ivcsw_per_s          n=5  1 [0-710]
+    vcsw_per_s           n=5  4,200 [3,241-4,235]
+pipeline constrained block:0/block:0 single_hot
+    p50_ns               n=5  190.5 [21.2-274.4] us
+    p99_ns               n=5  368.6 [278.5-3047.4] us
+    p999_ns              n=5  589.8 [507.9-6160.4] us
+pipeline constrained block:0/block:0 sustained
+    p50_ns               n=5  223.2 [196.6-442.4] us
+    p99_ns               n=5  450.6 [409.6-3113.0] us
+    p999_ns              n=5  942.1 [639.0-5963.8] us
+    cores                n=5  0.93 [0.85-0.94]
+    req_per_s            n=5  271,439 [105,839-301,419]
+    ivcsw_per_s          n=5  2,141 [1,235-2,459]
+    vcsw_per_s           n=5  32,926 [13,891-36,286]
+pipeline constrained block:20000/block:20000 burst
+    p50_ns               n=5  2490.4 [2228.2-3538.9] us
+    p99_ns               n=5  3604.5 [3473.4-5898.2] us
+    p999_ns              n=5  4128.8 [3899.4-8519.7] us
+    in_burst_req_per_s   n=5  26,271 [17,234-27,764]
+pipeline constrained block:20000/block:20000 idle
+    cores                n=5  0.00 [0.00-0.00]
+    ivcsw_per_s          n=5  0 [0-0]
+    vcsw_per_s           n=5  0 [0-0]
+pipeline constrained block:20000/block:20000 quiet_1ms
+    p50_ns               n=5  1310.7 [1278.0-2392.1] us
+    p99_ns               n=5  2228.2 [2129.9-5898.2] us
+    p999_ns              n=5  3440.6 [2326.5-13500.4] us
+    cores                n=5  1.10 [1.04-1.24]
+    wake_est_ns          n=5  -16.4 [-196.6-16.4] us
+    ivcsw_per_s          n=5  109 [71-132]
+    vcsw_per_s           n=5  1,918 [1,344-1,983]
+pipeline constrained block:20000/block:20000 single_hot
+    p50_ns               n=5  1310.7 [1294.3-2588.7] us
+    p99_ns               n=5  2490.4 [2097.2-9044.0] us
+    p999_ns              n=5  3506.2 [2392.1-10354.7] us
+pipeline constrained block:20000/block:20000 sustained
+    p50_ns               n=5  2523.1 [2359.3-3702.8] us
+    p99_ns               n=5  3801.1 [3604.5-9699.3] us
+    p999_ns              n=5  4456.4 [3997.7-12058.6] us
+    cores                n=5  1.66 [1.64-1.72]
+    req_per_s            n=5  26,046 [16,272-26,869]
+    ivcsw_per_s          n=5  175 [81-242]
+    vcsw_per_s           n=5  2,611 [1,581-2,673]
+pipeline constrained spin/block:0 burst
+    p50_ns               n=5  15859.7 [15728.6-15990.8] us
+    p99_ns               n=5  23855.1 [23855.1-24117.2] us
+    p999_ns              n=5  27787.3 [23855.1-27787.3] us
+    in_burst_req_per_s   n=5  4,137 [3,925-4,373]
+pipeline constrained spin/block:0 idle
+    cores                n=5  1.83 [1.82-1.84]
+    ivcsw_per_s          n=5  500 [493-500]
+    vcsw_per_s           n=5  0 [0-0]
+pipeline constrained spin/block:0 quiet_1ms
+    p50_ns               n=5  6750.2 [2850.8-7864.3] us
+    p99_ns               n=5  23330.8 [22806.5-31719.4] us
+    p999_ns              n=5  26738.7 [23068.7-41943.0] us
+    cores                n=5  1.83 [1.82-1.84]
+    wake_est_ns          n=5  -1179.6 [-1179.6-7826.9] us
+    ivcsw_per_s          n=5  612 [535-643]
+    vcsw_per_s           n=5  422 [346-526]
+pipeline constrained spin/block:0 single_hot
+    p50_ns               n=5  7929.9 [11.1-7995.4] us
+    p99_ns               n=5  23855.1 [19922.9-23855.1] us
+    p999_ns              n=5  23855.1 [23855.1-27263.0] us
+pipeline constrained spin/block:0 sustained
+    p50_ns               n=5  15859.7 [15859.7-15990.8] us
+    p99_ns               n=5  23855.1 [23855.1-26738.7] us
+    p999_ns              n=5  23855.1 [23855.1-26738.7] us
+    cores                n=5  1.84 [1.82-1.85]
+    req_per_s            n=5  4,219 [4,164-4,270]
+    ivcsw_per_s          n=5  543 [535-556]
+    vcsw_per_s           n=5  197 [193-199]
+pipeline constrained spin/spin burst
+    p50_ns               n=5  27787.3 [23855.1-29622.3] us
+    p99_ns               n=5  39845.9 [39845.9-47710.2] us
+    p999_ns              n=5  39845.9 [39845.9-47710.2] us
+    in_burst_req_per_s   n=5  2,371 [2,238-2,520]
+pipeline constrained spin/spin idle
+    cores                n=5  1.84 [1.83-1.86]
+    ivcsw_per_s          n=5  501 [499-501]
+    vcsw_per_s           n=5  0 [0-0]
+pipeline constrained spin/spin quiet_1ms
+    p50_ns               n=5  26738.7 [23855.1-26738.7] us
+    p99_ns               n=5  44040.2 [38797.3-46661.6] us
+    p999_ns              n=5  44040.2 [38797.3-46661.6] us
+    cores                n=5  1.84 [1.83-1.84]
+    wake_est_ns          n=5  2883.6 [-3932.2-2883.6] us
+    ivcsw_per_s          n=5  493 [490-496]
+    vcsw_per_s           n=5  35 [34-38]
+pipeline constrained spin/spin single_hot
+    p50_ns               n=5  23855.1 [23855.1-27787.3] us
+    p99_ns               n=5  35651.6 [35651.6-43515.9] us
+    p999_ns              n=5  35651.6 [35651.6-43515.9] us
+pipeline constrained spin/spin sustained
+    p50_ns               n=5  28049.4 [23855.1-31719.4] us
+    p99_ns               n=5  43515.9 [39845.9-43515.9] us
+    p999_ns              n=5  43515.9 [39845.9-43515.9] us
+    cores                n=5  1.83 [1.82-1.84]
+    req_per_s            n=5  2,319 [2,252-2,523]
+    ivcsw_per_s          n=5  500 [498-501]
+    vcsw_per_s           n=5  0 [0-0]
+pipeline dedicated adaptive:512:10/block:0 burst
+    p50_ns               n=5  331.8 [307.2-442.4] us
+    p99_ns               n=5  524.3 [454.7-1007.6] us
+    p999_ns              n=5  802.8 [671.7-4915.2] us
+    in_burst_req_per_s   n=5  191,748 [133,535-212,273]
+pipeline dedicated adaptive:512:10/block:0 idle
+    cores                n=5  0.55 [0.51-0.58]
+    ivcsw_per_s          n=5  0 [0-1]
+    vcsw_per_s           n=5  33,911 [30,133-36,073]
+pipeline dedicated adaptive:512:10/block:0 quiet_1ms
+    p50_ns               n=5  223.2 [200.7-307.2] us
+    p99_ns               n=5  401.4 [389.1-712.7] us
+    p999_ns              n=5  532.5 [475.1-5242.9] us
+    cores                n=5  0.68 [0.64-0.81]
+    wake_est_ns          n=5  28.7 [12.3-28.7] us
+    ivcsw_per_s          n=5  0 [0-1]
+    vcsw_per_s           n=5  37,017 [32,195-38,920]
+pipeline dedicated adaptive:512:10/block:0 single_hot
+    p50_ns               n=5  210.9 [172.0-278.5] us
+    p99_ns               n=5  405.5 [352.3-614.4] us
+    p999_ns              n=5  606.2 [417.8-4325.4] us
+pipeline dedicated adaptive:512:10/block:0 sustained
+    p50_ns               n=5  319.5 [307.2-434.2] us
+    p99_ns               n=5  512.0 [430.1-753.7] us
+    p999_ns              n=5  786.4 [581.6-1458.2] us
+    cores                n=5  1.39 [1.33-1.52]
+    req_per_s            n=5  200,617 [143,392-214,105]
+    ivcsw_per_s          n=5  0 [0-13]
+    vcsw_per_s           n=5  43,956 [33,960-46,146]
+pipeline dedicated block:0/block:0 burst
+    p50_ns               n=5  294.9 [237.6-356.4] us
+    p99_ns               n=5  581.6 [434.2-729.1] us
+    p999_ns              n=5  819.2 [606.2-4096.0] us
+    in_burst_req_per_s   n=5  207,230 [161,892-256,887]
+pipeline dedicated block:0/block:0 idle
+    cores                n=5  0.00 [0.00-0.00]
+    ivcsw_per_s          n=5  0 [0-0]
+    vcsw_per_s           n=5  0 [0-0]
+pipeline dedicated block:0/block:0 quiet_1ms
+    p50_ns               n=5  192.5 [176.1-247.8] us
+    p99_ns               n=5  364.5 [327.7-376.8] us
+    p999_ns              n=5  647.2 [401.4-696.3] us
+    cores                n=5  0.14 [0.13-0.17]
+    wake_est_ns          n=5  20.5 [6.1-30.7] us
+    ivcsw_per_s          n=5  0 [0-0]
+    vcsw_per_s           n=5  3,607 [3,447-3,668]
+pipeline dedicated block:0/block:0 single_hot
+    p50_ns               n=5  165.9 [155.6-233.5] us
+    p99_ns               n=5  294.9 [266.2-438.3] us
+    p999_ns              n=5  450.6 [434.2-3047.4] us
+pipeline dedicated block:0/block:0 sustained
+    p50_ns               n=5  231.4 [225.3-335.9] us
+    p99_ns               n=5  434.2 [397.3-753.7] us
+    p999_ns              n=5  622.6 [565.2-3244.0] us
+    cores                n=5  1.01 [0.97-1.02]
+    req_per_s            n=5  263,324 [174,833-266,661]
+    ivcsw_per_s          n=5  0 [0-1]
+    vcsw_per_s           n=5  24,459 [16,267-24,737]
+pipeline dedicated block:20000/block:20000 burst
+    p50_ns               n=5  62.0 [57.9-94.2] us
+    p99_ns               n=5  352.3 [315.4-1343.5] us
+    p999_ns              n=5  786.4 [434.2-3997.7] us
+    in_burst_req_per_s   n=5  799,306 [379,821-834,221]
+pipeline dedicated block:20000/block:20000 idle
+    cores                n=5  0.00 [0.00-0.00]
+    ivcsw_per_s          n=5  0 [0-0]
+    vcsw_per_s           n=5  0 [0-0]
+pipeline dedicated block:20000/block:20000 quiet_1ms
+    p50_ns               n=5  126.0 [123.9-237.6] us
+    p99_ns               n=5  331.8 [294.9-2162.7] us
+    p999_ns              n=5  704.5 [491.5-6750.2] us
+    cores                n=5  1.60 [1.55-2.15]
+    wake_est_ns          n=5  124.4 [122.4-234.1] us
+    ivcsw_per_s          n=5  3 [0-5]
+    vcsw_per_s           n=5  2,981 [2,554-3,025]
+pipeline dedicated block:20000/block:20000 single_hot
+    p50_ns               n=5  1.7 [1.5-3.4] us
+    p99_ns               n=5  15.1 [11.9-49.7] us
+    p999_ns              n=5  52.7 [48.6-170.0] us
+pipeline dedicated block:20000/block:20000 sustained
+    p50_ns               n=5  50.2 [44.0-91.1] us
+    p99_ns               n=5  120.8 [95.2-1507.3] us
+    p999_ns              n=5  319.5 [282.6-2981.9] us
+    cores                n=5  6.36 [5.98-6.40]
+    req_per_s            n=5  1,131,996 [387,698-1,289,763]
+    ivcsw_per_s          n=5  9 [3-15]
+    vcsw_per_s           n=5  7 [3-441]
+pipeline dedicated spin/block:0 burst
+    p50_ns               n=5  217.1 [182.3-294.9] us
+    p99_ns               n=5  434.2 [364.5-1146.9] us
+    p999_ns              n=5  2359.3 [589.8-5308.4] us
+    in_burst_req_per_s   n=5  282,249 [196,602-321,530]
+pipeline dedicated spin/block:0 idle
+    cores                n=5  3.70 [3.63-3.71]
+    ivcsw_per_s          n=5  8 [7-15]
+    vcsw_per_s           n=5  0 [0-0]
+pipeline dedicated spin/block:0 quiet_1ms
+    p50_ns               n=5  151.6 [63.5-176.1] us
+    p99_ns               n=5  364.5 [278.5-4128.8] us
+    p999_ns              n=5  614.4 [532.5-5636.1] us
+    cores                n=5  3.80 [3.74-3.81]
+    wake_est_ns          n=5  10.2 [-138.2-53.2] us
+    ivcsw_per_s          n=5  9 [7-526]
+    vcsw_per_s           n=5  2,902 [2,268-2,959]
+pipeline dedicated spin/block:0 single_hot
+    p50_ns               n=5  147.5 [10.2-208.9] us
+    p99_ns               n=5  251.9 [116.7-385.0] us
+    p999_ns              n=5  532.5 [380.9-761.9] us
+pipeline dedicated spin/block:0 sustained
+    p50_ns               n=5  249.9 [180.2-331.8] us
+    p99_ns               n=5  397.3 [311.3-548.9] us
+    p999_ns              n=5  671.7 [495.6-1441.8] us
+    cores                n=5  4.51 [4.51-4.52]
+    req_per_s            n=5  241,704 [187,180-330,612]
+    ivcsw_per_s          n=5  7 [1-9]
+    vcsw_per_s           n=5  11,323 [8,766-15,492]
+pipeline dedicated spin/spin burst
+    p50_ns               n=5  59.9 [45.6-91.1] us
+    p99_ns               n=5  217.1 [118.8-630.8] us
+    p999_ns              n=5  380.9 [290.8-1179.6] us
+    in_burst_req_per_s   n=5  937,328 [492,838-1,279,807]
+pipeline dedicated spin/spin idle
+    cores                n=5  5.49 [5.45-5.56]
+    ivcsw_per_s          n=5  12 [6-15]
+    vcsw_per_s           n=5  0 [0-0]
+pipeline dedicated spin/spin quiet_1ms
+    p50_ns               n=5  11.6 [8.0-30.2] us
+    p99_ns               n=5  213.0 [65.5-925.7] us
+    p999_ns              n=5  520.2 [210.9-3145.7] us
+    cores                n=5  5.55 [5.49-5.59]
+    wake_est_ns          n=5  9.3 [6.7-27.3] us
+    ivcsw_per_s          n=5  7 [1-9]
+    vcsw_per_s           n=5  813 [727-819]
+pipeline dedicated spin/spin single_hot
+    p50_ns               n=5  2.4 [1.3-2.9] us
+    p99_ns               n=5  20.5 [11.9-109.6] us
+    p999_ns              n=5  51.7 [29.4-925.7] us
+pipeline dedicated spin/spin sustained
+    p50_ns               n=5  50.7 [42.5-87.0] us
+    p99_ns               n=5  178.2 [101.4-720.9] us
+    p999_ns              n=5  475.1 [278.5-2654.2] us
+    cores                n=5  6.47 [6.36-6.48]
+    req_per_s            n=5  1,068,081 [468,532-1,329,503]
+    ivcsw_per_s          n=5  7 [5-13]
+    vcsw_per_s           n=5  0 [0-0]
