@@ -17,3 +17,45 @@ BM_Indicative/512_median             4590 ns         4173 ns            5
 BM_Indicative/512_stddev              439 ns          399 ns            5
 BM_Indicative/4096_median           47065 ns        42784 ns            5
 BM_Indicative/4096_stddev            2632 ns         2113 ns            5
+
+Level-total change: alternating runs of the binary before (walks every order) and after (level totals when a side has no icebergs). 5 repetitions each, medians. The machine was shared with other builds.
+== before run 1
+BM_EnterContinuous/64_median         47.0 ns         43.1 ns            5 events=367 fills=84
+BM_EnterContinuous/512_median        27.6 ns         25.2 ns            5 events=2.976k fills=693
+BM_EnterContinuous/4096_median       28.9 ns         26.6 ns            5 events=23.708k fills=5.498k
+BM_EnterAuction/64_median            40.5 ns         37.8 ns            5 events=477 fills=73
+BM_EnterAuction/512_median           29.9 ns         27.8 ns            5 events=3.748k fills=566
+BM_EnterAuction/4096_median          39.6 ns         36.6 ns            5 events=30.222k fills=4.612k
+BM_Indicative/64_median              1393 ns         1269 ns            5
+BM_Indicative/512_median             4476 ns         4077 ns            5
+BM_Indicative/4096_median           33466 ns        30937 ns            5
+== after run 1
+BM_EnterContinuous/64_median         29.3 ns         27.2 ns            5 events=367 fills=84
+BM_EnterContinuous/512_median        30.4 ns         28.2 ns            5 events=2.976k fills=693
+BM_EnterContinuous/4096_median       32.3 ns         29.8 ns            5 events=23.708k fills=5.498k
+BM_EnterAuction/64_median            46.6 ns         43.3 ns            5 events=477 fills=73
+BM_EnterAuction/512_median           34.7 ns         31.7 ns            5 events=3.748k fills=566
+BM_EnterAuction/4096_median          37.4 ns         34.1 ns            5 events=30.222k fills=4.612k
+BM_Indicative/64_median              1488 ns         1369 ns            5
+BM_Indicative/512_median             1435 ns         1320 ns            5
+BM_Indicative/4096_median            1305 ns         1206 ns            5
+== before run 2
+BM_EnterContinuous/64_median         29.6 ns         27.4 ns            5 events=367 fills=84
+BM_EnterContinuous/512_median        35.4 ns         32.6 ns            5 events=2.976k fills=693
+BM_EnterContinuous/4096_median       32.8 ns         30.1 ns            5 events=23.708k fills=5.498k
+BM_EnterAuction/64_median            52.8 ns         48.5 ns            5 events=477 fills=73
+BM_EnterAuction/512_median           51.9 ns         47.7 ns            5 events=3.748k fills=566
+BM_EnterAuction/4096_median          80.8 ns         74.0 ns            5 events=30.222k fills=4.612k
+BM_Indicative/64_median              2481 ns         2291 ns            5
+BM_Indicative/512_median             5534 ns         5111 ns            5
+BM_Indicative/4096_median           42022 ns        38814 ns            5
+== after run 2
+BM_EnterContinuous/64_median         37.2 ns         34.4 ns            5 events=367 fills=84
+BM_EnterContinuous/512_median        30.5 ns         28.0 ns            5 events=2.976k fills=693
+BM_EnterContinuous/4096_median       32.1 ns         29.4 ns            5 events=23.708k fills=5.498k
+BM_EnterAuction/64_median            49.0 ns         45.5 ns            5 events=477 fills=73
+BM_EnterAuction/512_median           31.8 ns         29.5 ns            5 events=3.748k fills=566
+BM_EnterAuction/4096_median          37.1 ns         34.3 ns            5 events=30.222k fills=4.612k
+BM_Indicative/64_median              1559 ns         1425 ns            5
+BM_Indicative/512_median             1412 ns         1290 ns            5
+BM_Indicative/4096_median            1409 ns         1287 ns            5

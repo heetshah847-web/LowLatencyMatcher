@@ -88,14 +88,22 @@ class MatchingEngine {
     if (high < low) return {};
     // (price, running total) from the best price inwards.
     using Steps = std::vector<std::pair<Price, std::uint64_t>>;
+    // A level total counts only visible quantity, so walk the orders only
+    // on a side that has icebergs.
     auto collect = [&](const Levels& levels, Side side, Price stop) {
       Steps out;
       std::uint64_t total = 0;
+      const bool hidden = book.icebergs[index(side)] != 0;
       for (unsigned r = levels.first(); r != end; r = levels.first(r + 1)) {
         const auto p = detail::price_of(side, r);
         if (side == Side::Buy ? p < stop : p > stop) break;
-        for (auto* n = levels.at(r).head; n; n = n->next)
-          total += n->data.qty + orders_.reserve_of(n);
+        const auto& level = levels.at(r);
+        if (!hidden) {
+          total += level.total;
+        } else {
+          for (auto* n = level.head; n; n = n->next)
+            total += n->data.qty + orders_.reserve_of(n);
+        }
         out.emplace_back(p, total);
       }
       return out;
