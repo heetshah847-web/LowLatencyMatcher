@@ -9,7 +9,8 @@
 namespace ome {
 namespace {
 NewOrder sell(OrderId id, Quantity qty, Account owner = 0, Quantity peak = 0) {
-  return {id, 1, Side::Sell, OrderType::Limit, TimeInForce::GTC, 100, qty, owner, Stp::None, peak};
+  return {id,  1,   Side::Sell, OrderType::Limit, TimeInForce::GTC,
+          100, qty, owner,      Stp::None,        peak};
 }
 NewOrder buy(OrderId id, Quantity qty, Account owner = 9) {
   return {id, 1, Side::Buy, OrderType::Limit, TimeInForce::IOC, 100, qty, owner};

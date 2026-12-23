@@ -39,7 +39,7 @@ class Gateway {
       : listener_(checked(::socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0),
                           "socket")),
         poll_(checked(epoll_create1(EPOLL_CLOEXEC), "epoll_create1")),
-        pipeline_(config.shards, config.journal),
+        pipeline_(config.shards, config.journal, config.allocation),
         logger_(config.journal.string() + ".log") {
     sockaddr_in addr{};
     addr.sin_family = AF_INET;

@@ -2,6 +2,7 @@
 
 #include <csignal>
 #include <iostream>
+#include <sstream>
 #include <string>
 
 #include "ome/contracts/types.hpp"
@@ -10,17 +11,45 @@ namespace {
 static_assert(std::atomic_bool::is_always_lock_free);
 std::atomic_bool stop = false;
 void request_stop(int) { stop.store(true, std::memory_order_relaxed); }
+
+// "2:prorata,3:split40" -> pro-rata on symbol 2, 40% FIFO split on symbol 3.
+// Unlisted symbols stay FIFO.
+void parse_allocation(const std::string& spec, ome::ServerConfig& config) {
+  std::istringstream items(spec);
+  for (std::string item; std::getline(items, item, ',');) {
+    const auto colon = item.find(':');
+    if (colon == std::string::npos)
+      throw std::invalid_argument("allocation: expected SYMBOL:POLICY");
+    const auto symbol = std::stoul(item.substr(0, colon));
+    const auto name = item.substr(colon + 1);
+    ome::Allocation policy;
+    if (name == "prorata") {
+      policy.kind = ome::Allocation::Kind::ProRata;
+    } else if (name.starts_with("split")) {
+      policy.kind = ome::Allocation::Kind::Split;
+      const auto percent = std::stoul(name.substr(5));
+      if (percent > 100) throw std::invalid_argument("allocation: split percent above 100");
+      policy.fifo_percent = static_cast<std::uint8_t>(percent);
+    } else if (name != "fifo") {
+      throw std::invalid_argument("allocation: use fifo, prorata or splitNN");
+    }
+    if (symbol < 1 || symbol > ome::kMaxSymbol)
+      throw std::invalid_argument("allocation: bad symbol");
+    config.allocation[symbol - 1] = policy;
+  }
+}
 }  // namespace
 int main(int argc, char** argv) try {
   ome::ServerConfig config;
   auto port = argc > 1 ? std::stoi(argv[1]) : 9000;
   auto shards = argc > 2 ? std::stoi(argv[2]) : 1;
   if (port < 0 || port > 65535 || shards < 1 || shards > static_cast<int>(ome::kMaxSymbol) ||
-      argc > 4)
-    throw std::invalid_argument("usage: ome_server [port] [shards] [journal]");
+      argc > 5)
+    throw std::invalid_argument("usage: ome_server [port] [shards] [journal] [allocation]");
   config.port = port;
   config.shards = shards;
   if (argc > 3) config.journal = argv[3];
+  if (argc > 4) parse_allocation(argv[4], config);
   std::signal(SIGINT, request_stop);
   std::signal(SIGTERM, request_stop);
   ome::run_server(config, stop);

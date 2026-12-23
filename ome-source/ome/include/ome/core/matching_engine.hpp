@@ -45,7 +45,9 @@ class MatchingEngine {
     allocation_[symbol - 1] = policy;
     return true;
   }
-  [[nodiscard]] Allocation allocation(Symbol symbol) const { return allocation_.at(symbol - 1); }
+  [[nodiscard]] Allocation allocation(Symbol symbol) const {
+    return allocation_.at(symbol - 1);
+  }
   // Resting orders in priority-acquisition order, with visible quantities.
   [[nodiscard]] std::vector<RestingOrder> snapshot() const {
     std::vector<const Order*> live;
@@ -307,7 +309,8 @@ class MatchingEngine {
     }
     const auto policy = allocation_[n.symbol - 1];
     const auto executed = std::min<std::uint64_t>(n.qty, total);
-    auto fifo = policy.kind == Allocation::Kind::Split ? executed * policy.fifo_percent / 100 : 0;
+    auto fifo =
+        policy.kind == Allocation::Kind::Split ? executed * policy.fifo_percent / 100 : 0;
     const auto rest = executed - fifo;
     for (auto& s : shares_) {
       if (!fifo) break;

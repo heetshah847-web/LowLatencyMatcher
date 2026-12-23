@@ -85,8 +85,9 @@ class Differential {
   // policy sees the same mix of icebergs, self-trade prevention and FOK.
   explicit Differential(std::size_t capacity = 48)
       : model_(expected_, capacity), engine_(actual_, capacity) {
-    for (auto [symbol, policy] : {std::pair{Symbol{2}, Allocation{Allocation::Kind::ProRata, 0}},
-                                  std::pair{Symbol{3}, Allocation{Allocation::Kind::Split, 40}}}) {
+    for (auto [symbol, policy] :
+         {std::pair{Symbol{2}, Allocation{Allocation::Kind::ProRata, 0}},
+          std::pair{Symbol{3}, Allocation{Allocation::Kind::Split, 40}}}) {
       model_.set_allocation(symbol, policy);
       if (!engine_.set_allocation(symbol, policy)) throw std::logic_error("bad policy");
     }

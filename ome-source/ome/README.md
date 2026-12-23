@@ -28,7 +28,7 @@ The buy fills three units at the maker's price of 995. Two units rest at 1000. T
 
 | Program | Arguments and behavior |
 |---|---|
-| `ome_server [port] [shards] [journal]` | Defaults to 9000, one shard and `orders.bin`. Port 0 requests an ephemeral port. |
+| `ome_server [port] [shards] [journal] [allocation]` | Defaults to 9000, one shard and `orders.bin`. Port 0 requests an ephemeral port. `allocation` such as `2:prorata,3:split40` sets per-symbol matching policies (default FIFO); keep it unchanged across restarts. |
 | `ome_client [port]` | Reads one command per line. Buy and sell use `id symbol price qty account [gtc\|ioc\|fok] [show=PEAK]`, where `show` makes an iceberg. A price of zero means market. Modify uses the same fields without time in force. Cancel takes `id symbol account`. |
 | `ome_replay --generate FILE COUNT [SEED]` | Writes reproducible 70/25/5 traffic on four symbols. The default seed is 42. |
 | `ome_replay FILE [EVENTS]` | Runs requests through one engine and optionally writes every event in binary form. |
@@ -66,7 +66,7 @@ A bound `OrderBook` checks the symbol before submitting to its engine. All views
 
 - Symbols are 1–16. Prices are signed 64-bit ticks in the inclusive range 1–65,535 for limits. Quantities are positive 32-bit integers. Level totals are 64-bit. IDs and accounts use integer aliases with fixed widths. ID 0 is reserved. Account 0 is valid.
 - IDs may be reused after a terminal fill or cancellation. The default limit is 65,536 resting orders per engine or shard. A full book rejects all new orders, including aggressive orders. Cancels and modifications remain available.
-- FIFO applies within a price. Trades execute at the resting price. GTC limits rest any residual. Market and IOC orders cancel their residual. FOK checks the entire eligible path before mutation.
+- By default FIFO applies within a price. A symbol can instead share each price level pro-rata, or split it between a FIFO part and a pro-rata part; see the [P14 notes](docs/experiments/P14-allocation-policies.md). Trades execute at the resting price. GTC limits rest any residual. Market and IOC orders cancel their residual. FOK checks the entire eligible path before mutation.
 - An iceberg is a GTC limit with `display` set to its peak. It trades its full size when aggressive, then shows at most one peak while resting. Level totals and book updates count only the visible slice. When a slice is filled the next one joins the back of the queue and loses time priority. Cancels release the whole residual. FOK counts hidden quantity and follows the same refresh order. An iceberg may refresh at most 1,024 times; market, IOC and FOK icebergs are invalid. See the [P12 notes](docs/experiments/P12-iceberg-orders.md).
 - Modify specifies **new remaining quantity**. For an iceberg it is the new total, and a same-price reduction cuts hidden quantity before the visible slice. A same-price reduction or unchanged size retains priority. Increasing quantity or changing price removes the order and rematches with a fresh timestamp. Cancels and modifications must match the account and symbol.
 - The incoming order selects `Stp::None`, `CancelNewest` or `CancelOldest`. The selected policy causes matching accounts to cancel the taker or maker as selected. A failed FOK leaves all makers intact. The interactive client defaults to no prevention. The library exposes the full policy.

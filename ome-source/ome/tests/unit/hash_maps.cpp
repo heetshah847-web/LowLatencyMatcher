@@ -24,12 +24,12 @@ struct Collide {
 
 template <class Map>
 class HashMapTest : public testing::Test {};
-using Maps = testing::Types<
-    FlatHashMap<Key, Key, detail::OrderIdHash>, FlatHashMap<Key, Key, Identity>,
-    FlatHashMap<Key, Key, Collide>, RobinHoodMap<Key, Key, detail::OrderIdHash>,
-    RobinHoodMap<Key, Key, Identity>, RobinHoodMap<Key, Key, Collide>,
-    SwissMap<Key, Key, detail::OrderIdHash>, SwissMap<Key, Key, Identity>,
-    SwissMap<Key, Key, Collide>>;
+using Maps =
+    testing::Types<FlatHashMap<Key, Key, detail::OrderIdHash>, FlatHashMap<Key, Key, Identity>,
+                   FlatHashMap<Key, Key, Collide>, RobinHoodMap<Key, Key, detail::OrderIdHash>,
+                   RobinHoodMap<Key, Key, Identity>, RobinHoodMap<Key, Key, Collide>,
+                   SwissMap<Key, Key, detail::OrderIdHash>, SwissMap<Key, Key, Identity>,
+                   SwissMap<Key, Key, Collide>>;
 TYPED_TEST_SUITE(HashMapTest, Maps);
 
 template <class Map>

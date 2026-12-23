@@ -102,10 +102,16 @@ class Pipeline {
   };
 
  public:
-  Pipeline(unsigned count, const std::filesystem::path& path)
+  Pipeline(unsigned count, const std::filesystem::path& path,
+           const std::array<Allocation, kMaxSymbol>& allocation = {})
       : journal_(path), snapshot_(path.string() + ".snapshot") {
     if (count == 0 || count > kMaxSymbol) throw std::invalid_argument("invalid shard count");
-    for (unsigned i = 0; i < count; ++i) shards_.push_back(std::make_unique<Shard>());
+    for (unsigned i = 0; i < count; ++i) {
+      shards_.push_back(std::make_unique<Shard>());
+      for (Symbol s = 1; s <= kMaxSymbol; ++s)
+        if (!shards_.back()->engine.set_allocation(s, allocation[s - 1]))
+          throw std::invalid_argument("invalid allocation policy");
+    }
     restore();
     for (unsigned i = 0; i < count; ++i) {
       auto* shard = shards_[i].get();
