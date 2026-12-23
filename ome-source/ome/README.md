@@ -169,6 +169,8 @@ Google Benchmark measured ten repetitions on the same host with a 25 ms minimum 
 
 `build-rel/ome_false_sharing` compares SPSC cursor layouts (`spsc_layout::Packed`, `Line64`, `Line128`) for throughput, ping-pong handoff latency and memory with fixed thread placement. See the [P22 experiment](docs/experiments/P22-false-sharing.md).
 
+`build-rel/ome_branch_lab` compares a readable and a branchless marketability check as the share of unpredictable orders grows, with cycles and branch misses from `perf_event_open` where the kernel exposes a PMU. `bench/scripts/p24_disasm.sh build-rel` prints both kernels' machine code. See the [P24 experiment](docs/experiments/P24-branch-prediction.md).
+
 The [infrastructure results](bench/results/p4_baseline.json) include pool versus new, flat versus unordered lookup, two pinned queue threads and the price index experiment. At 1,024 levels the flat index measured 3.07 ns per insert/erase pair, the tree 198 ns and the sorted vector 486 ns. This isolated test excludes order matching.
 
 ### End-to-end TCP measurements
