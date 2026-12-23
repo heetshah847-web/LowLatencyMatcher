@@ -61,4 +61,29 @@ void BM_MixedFlow(benchmark::State& state) {
   }
 }
 BENCHMARK(BM_MixedFlow);
+
+// P14: market orders for half a level of `makers` equal 10-lot orders, so
+// FIFO fills half the queue while pro-rata touches every maker.
+void share(benchmark::State& state, Allocation policy) {
+  Workload w;
+  if (!w.engine.set_allocation(1, policy)) state.SkipWithError("bad policy");
+  const auto makers = static_cast<Quantity>(state.range(0));
+  const NewOrder taker{OrderId{1} << 62, 1,        Side::Buy, OrderType::Market,
+                       TimeInForce::IOC, Price{0}, makers * 5};
+  OrderId id = 0;
+  while (state.KeepRunningBatch(64)) {
+    state.PauseTiming();
+    for (Price level = 0; level < 32; ++level)
+      for (Quantity m = 0; m < makers; ++m)
+        w.run(NewOrder{++id, 1, Side::Sell, OrderType::Limit, TimeInForce::GTC, 100 + level,
+                       10});
+    state.ResumeTiming();
+    for (int i = 0; i < 64; ++i) w.run(taker);
+    benchmark::ClobberMemory();
+  }
+}
+void BM_ShareFifo(benchmark::State& state) { share(state, {}); }
+void BM_ShareProRata(benchmark::State& state) { share(state, {Allocation::Kind::ProRata, 0}); }
+BENCHMARK(BM_ShareFifo)->Arg(4)->Arg(16)->Arg(64);
+BENCHMARK(BM_ShareProRata)->Arg(4)->Arg(16)->Arg(64);
 }  // namespace

@@ -1,0 +1,13 @@
+P14 share benchmark: 64 market orders per batch, each for half of a level of N equal 10-lot makers. GCC 13.3 -O3, Ryzen AI 9 HX 375, WSL2. 5 repetitions, medians.
+BM_ShareFifo/4_median           35.6 ns         33.0 ns            5
+BM_ShareFifo/4_stddev          0.549 ns        0.577 ns            5
+BM_ShareFifo/16_median           100 ns         92.1 ns            5
+BM_ShareFifo/16_stddev          1.04 ns        0.883 ns            5
+BM_ShareFifo/64_median           335 ns          306 ns            5
+BM_ShareFifo/64_stddev          3.07 ns         2.73 ns            5
+BM_ShareProRata/4_median        56.5 ns         52.3 ns            5
+BM_ShareProRata/4_stddev       0.501 ns        0.286 ns            5
+BM_ShareProRata/16_median        189 ns          176 ns            5
+BM_ShareProRata/16_stddev       3.71 ns         1.84 ns            5
+BM_ShareProRata/64_median        713 ns          654 ns            5
+BM_ShareProRata/64_stddev       6.31 ns         6.31 ns            5
