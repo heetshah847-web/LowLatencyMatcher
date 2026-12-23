@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <charconv>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <iomanip>
 #include <iostream>
@@ -89,6 +90,7 @@ namespace {
 using ome::bench::Timer;
 using Order = ome::detail::Order;
 using namespace ome::alloc;
+using ome::CountingResource;
 
 volatile std::uint64_t g_sink = 0;
 constexpr int kRounds = 11;
@@ -254,6 +256,158 @@ void churn_section(const Lab& lab) {
   }
   std::cout << '\n';
 }
+
+// ----------------------------------------------------------- exhaustion --
+template <class Store>
+void exhaustion_row(std::size_t capacity) {
+  const auto calls = heap::calls;
+  Store store(capacity);
+  std::vector<Order*> live;
+  live.reserve(2 * capacity);
+  const auto reserve_calls = heap::calls;
+  while (live.size() < 2 * capacity) {
+    auto* p = store.create(make_order(live.size() + 1));
+    if (!p) break;
+    live.push_back(p);
+  }
+  const auto held = live.size();
+  // Cancel one order in the middle, then add one.
+  auto*& middle = live[held / 2];
+  auto* freed = middle;
+  store.destroy(middle);
+  middle = store.create(make_order(0));
+  const char* one = !middle ? "fails" : middle == freed ? "same slot" : "new slot";
+  if (!middle) {
+    middle = live.back();
+    live.pop_back();
+  }
+  // Cancel everything, then add up to capacity again.
+  for (auto* p : live) store.destroy(p);
+  live.clear();
+  while (live.size() < capacity) {
+    auto* p = store.create(make_order(live.size() + 1));
+    if (!p) break;
+    live.push_back(p);
+  }
+  const auto refill = live.size();
+  for (auto* p : live) store.destroy(p);
+  std::cout << std::left << std::setw(16) << Store::kName << std::right << std::setw(10)
+            << (held == 2 * capacity ? std::string(">=2C") : std::to_string(held))
+            << std::setw(8) << std::fixed << std::setprecision(1)
+            << 100.0 * static_cast<double>(held) / static_cast<double>(capacity) << "%"
+            << std::setw(12) << one << std::setw(10) << refill << std::setw(10)
+            << store.stats().failures << std::setw(10) << heap::calls - reserve_calls
+            << std::setw(8) << reserve_calls - calls << '\n';
+}
+
+void exhaustion_section() {
+  constexpr std::size_t kCapacity = 65536;  // the engine's default order limit
+  std::cout << "== exhaustion at capacity C=" << kCapacity
+            << ": create until failure (stop at 2C), cancel one and add one, cancel all and "
+               "refill to C\n"
+            << std::left << std::setw(16) << "store" << std::right << std::setw(10) << "held"
+            << std::setw(9) << "of C" << std::setw(12) << "cancel+add" << std::setw(10)
+            << "refill" << std::setw(10) << "failures" << std::setw(10) << "allocs"
+            << std::setw(8) << "ctor.al" << '\n';
+  exhaustion_row<NewDeleteStore<Order>>(kCapacity);
+  exhaustion_row<PoolStore<Order>>(kCapacity);
+  exhaustion_row<ArenaStore<Order>>(kCapacity);
+  exhaustion_row<PmrPoolStore<Order>>(kCapacity);
+  exhaustion_row<PmrMonotonicStore<Order>>(kCapacity);
+  exhaustion_row<PmrFixedPoolStore<Order>>(kCapacity);
+  std::cout << '\n';
+}
+
+// ----------------------------------------------------------- long churn --
+// monotonic_buffer_resource over global new with no bound: what an arena does
+// under churn when nothing stops it.
+template <class T>
+class MonotonicGrowStore {
+ public:
+  static constexpr const char* kName = "pmr mono/grow";
+  explicit MonotonicGrowStore(std::size_t) {}
+  template <class... Args>
+  T* create(Args&&... args) {
+    return std::pmr::polymorphic_allocator<T>(&arena_).template new_object<T>(
+        std::forward<Args>(args)...);
+  }
+  void destroy(T* p) noexcept { std::pmr::polymorphic_allocator<T>(&arena_).delete_object(p); }
+  [[nodiscard]] const CountingResource& upstream() const noexcept { return upstream_; }
+
+ private:
+  CountingResource upstream_;
+  std::pmr::monotonic_buffer_resource arena_{&upstream_};
+};
+
+std::uint64_t rss_bytes() {
+  std::FILE* f = std::fopen("/proc/self/statm", "r");
+  if (!f) return 0;
+  unsigned long size = 0, resident = 0;
+  const int n = std::fscanf(f, "%lu %lu", &size, &resident);
+  std::fclose(f);
+  return n == 2 ? resident * 4096ULL : 0;
+}
+
+template <class Store>
+void long_churn(std::size_t capacity, std::size_t live, std::size_t pairs, std::uint64_t seed) {
+  const auto heap0 = heap::live;
+  const auto rss0 = rss_bytes();
+  std::vector<Order*> slots(live);
+  std::mt19937_64 rng(seed);
+  {
+    Store store(capacity);
+    for (std::size_t i = 0; i < live; ++i) slots[i] = store.create(make_order(i + 1));
+    std::size_t next_checkpoint = 1000, failed_at = 0;
+    auto report = [&](std::size_t done) {
+      std::cout << std::left << std::setw(16) << Store::kName << std::right << std::setw(10)
+                << done << std::setw(11) << kib(heap::live > heap0 ? heap::live - heap0 : 0);
+      if constexpr (requires { store.arena(); })
+        std::cout << std::setw(11) << kib(store.arena().used());
+      else if constexpr (requires { store.upstream(); })
+        std::cout << std::setw(11) << kib(store.upstream().bytes_live());
+      else
+        std::cout << std::setw(11) << "-";
+      const auto rss = rss_bytes();
+      std::cout << std::setw(11) << (rss > rss0 ? kib(rss - rss0) : "0") << "  "
+                << (failed_at ? "FAILED at pair " + std::to_string(failed_at) : "ok") << '\n';
+    };
+    for (std::size_t done = 0; done < pairs; ++done) {
+      auto& slot = slots[rng() % live];
+      store.destroy(slot);
+      slot = store.create(make_order(live + done + 1));
+      if (!slot) {
+        failed_at = done + 1;
+        report(done + 1);
+        break;
+      }
+      if (done + 1 == next_checkpoint) {
+        report(done + 1);
+        next_checkpoint *= 10;
+      }
+    }
+    if (!failed_at && next_checkpoint / 10 != pairs) report(pairs);
+    for (auto* p : slots)
+      if (p) store.destroy(p);
+  }
+}
+
+void long_churn_section(std::uint64_t seed) {
+  constexpr std::size_t kCapacity = 65536, kLive = 1024, kPairs = 2'000'000;
+  std::cout << "== long churn: " << kLive << " live orders, " << kPairs
+            << " cancel+add pairs, bounded stores sized for C=" << kCapacity << '\n'
+            << "heapKiB: live heap above the start. cursorKiB: arena bytes used, or bytes "
+               "drawn from upstream. rssKiB: resident set growth.\n"
+            << std::left << std::setw(16) << "store" << std::right << std::setw(10) << "pairs"
+            << std::setw(11) << "heapKiB" << std::setw(11) << "cursorKiB" << std::setw(11)
+            << "rssKiB" << "  status\n";
+  long_churn<NewDeleteStore<Order>>(kCapacity, kLive, kPairs, seed);
+  long_churn<PoolStore<Order>>(kCapacity, kLive, kPairs, seed);
+  long_churn<PmrPoolStore<Order>>(kCapacity, kLive, kPairs, seed);
+  long_churn<ArenaStore<Order>>(kCapacity, kLive, kPairs, seed);
+  long_churn<PmrMonotonicStore<Order>>(kCapacity, kLive, kPairs, seed);
+  long_churn<MonotonicGrowStore<Order>>(kCapacity, kLive, kPairs, seed);
+  std::cout << '\n';
+}
 }  // namespace
 
 int main(int argc, char** argv) try {
@@ -279,6 +433,8 @@ int main(int argc, char** argv) try {
             << "heapKiB: peak heap above the start (malloc usable size). resvKiB: bytes the "
                "store holds for objects. addr/L: distinct addresses / live.\n\n";
   churn_section(lab);
+  exhaustion_section();
+  long_churn_section(lab.seed);
   return 0;
 } catch (const std::exception& error) {
   std::cerr << error.what() << '\n';
