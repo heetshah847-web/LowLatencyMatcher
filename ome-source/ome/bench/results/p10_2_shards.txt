@@ -1,0 +1,5 @@
+shards=2 loopback 20000 requests, seed 42, sync per batch
+requests=20000 rejected=0 target/s=10000 actual/s=9995.02 rtt_ns p50=1490944 p99=31457280
+socket_to_write_ns count=20000 p50=868352 p99=7798784
+requests=20000 events=57000 fills=9000 rejects=0 resting=0
+Journal events matched offline replay byte for byte.

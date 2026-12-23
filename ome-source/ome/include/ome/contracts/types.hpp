@@ -1,0 +1,117 @@
+#pragma once
+#include <concepts>
+#include <cstdint>
+#include <variant>
+#include <vector>
+
+namespace ome {
+using OrderId = std::uint64_t;
+using Symbol = std::uint32_t;
+using Account = std::uint32_t;
+using Price = std::int64_t;
+using Quantity = std::uint32_t;
+constexpr Symbol kMaxSymbol = 16;
+constexpr Price kMaxPrice = 65535;
+enum class Side : std::uint8_t { Buy, Sell };
+enum class OrderType : std::uint8_t { Limit, Market };
+enum class TimeInForce : std::uint8_t { GTC, IOC, FOK };
+enum class Stp : std::uint8_t { None, CancelNewest, CancelOldest };
+enum class Reason : std::uint8_t {
+  Invalid,
+  Duplicate,
+  Unknown,
+  Unauthorized,
+  Capacity,
+  Unfilled,
+  SelfTrade,
+  User,
+  Sequence
+};
+
+struct NewOrder {
+  OrderId id{};
+  Symbol symbol{};
+  Side side{};
+  OrderType type{};
+  TimeInForce tif{};
+  Price price{};
+  Quantity qty{};
+  Account account = 0;
+  Stp stp = Stp::None;
+  bool operator==(const NewOrder&) const = default;
+};
+struct CancelOrder {
+  OrderId id{};
+  Symbol symbol{};
+  Account account = 0;
+  bool operator==(const CancelOrder&) const = default;
+};
+struct ModifyOrder {
+  OrderId id{};
+  Symbol symbol{};
+  Price price{};
+  Quantity qty{};
+  Account account = 0;
+  bool operator==(const ModifyOrder&) const = default;
+};
+using Request = std::variant<NewOrder, CancelOrder, ModifyOrder>;
+struct Accepted {
+  OrderId id;
+  Symbol symbol;
+  bool operator==(const Accepted&) const = default;
+};
+struct Rejected {
+  OrderId id;
+  Symbol symbol;
+  Reason reason;
+  bool operator==(const Rejected&) const = default;
+};
+struct Fill {
+  OrderId maker, taker;
+  Symbol symbol;
+  Price price;
+  Quantity qty;
+  bool operator==(const Fill&) const = default;
+};
+struct Cancelled {
+  OrderId id;
+  Symbol symbol;
+  Quantity qty;
+  Reason reason;
+  bool operator==(const Cancelled&) const = default;
+};
+struct Modified {
+  OrderId id;
+  Symbol symbol;
+  Price price;
+  Quantity qty;
+  bool operator==(const Modified&) const = default;
+};
+struct BookUpdate {
+  Symbol symbol;
+  Side side;
+  Price price;
+  std::uint64_t total;
+  Price best;
+  std::uint64_t best_total;
+  bool operator==(const BookUpdate&) const = default;
+};
+using Event = std::variant<Accepted, Rejected, Fill, Cancelled, Modified, BookUpdate>;
+template <class T>
+concept EventSink =
+    requires(T& s, Accepted a, Rejected r, Fill f, Cancelled c, Modified m, BookUpdate b) {
+      s.on(a);
+      s.on(r);
+      s.on(f);
+      s.on(c);
+      s.on(m);
+      s.on(b);
+    };
+struct RecordingSink {
+  std::vector<Event> events;
+  template <class T>
+  void on(const T& e) {
+    events.emplace_back(e);
+  }
+};
+}  // namespace ome

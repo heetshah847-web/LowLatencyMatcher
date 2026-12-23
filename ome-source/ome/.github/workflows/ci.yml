@@ -1,0 +1,47 @@
+name: C++20 verification
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [g++-14, clang++-18]
+        sanitizer: ['address,undefined', thread]
+    env:
+      CXX: ${{ matrix.compiler }}
+      OME_STEPS: 2000000
+      TSAN_OPTIONS: halt_on_error=1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: >-
+          cmake -S . -B build -G Ninja -DCMAKE_CXX_FLAGS="-O1 -g1"
+          -DOME_SANITIZE=${{ matrix.sanitizer }}
+          -DOME_BUILD_BENCH=OFF -DOME_HEADER_CHECKS=ON
+          -DOME_FUZZ=${{ matrix.compiler == 'clang++-18' && matrix.sanitizer != 'thread' && 'ON' || 'OFF' }}
+      - run: cmake --build build -j2
+      - run: ctest --test-dir build --output-on-failure
+      - name: Fuzz book and wire format
+        if: matrix.compiler == 'clang++-18' && matrix.sanitizer != 'thread'
+        run: |
+          build/ome_fuzz_book -runs=100000 -max_len=1024
+          build/ome_fuzz_codec -runs=100000
+
+  review:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y clang-format-19 clang-tidy-19
+      - run: git ls-files -z '*.cpp' '*.hpp' | xargs -0 clang-format-19 --dry-run --Werror
+      - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build -j2
+      - run: clang-tidy-19 -p build --warnings-as-errors='*' src/net/*.cpp apps/*.cpp
+      - name: Compare core CPU times on the same machine
+        run: |
+          build/ome_bench_baseline --benchmark_filter='BM_(Add|Cancel|Match|Sweep|Mixed)' --benchmark_min_time=0.05s --benchmark_repetitions=5 --benchmark_out=tree.json --benchmark_out_format=json
+          build/ome_bench --benchmark_filter='BM_(Add|Cancel|Match|Sweep|Mixed)' --benchmark_min_time=0.05s --benchmark_repetitions=5 --benchmark_out=flat.json --benchmark_out_format=json
+          build/ome_bench_compare tree.json flat.json --check

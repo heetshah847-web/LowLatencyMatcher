@@ -1,0 +1,18 @@
+flat clock=RDTSCP pinned=true throughput=8431751 requests/s
+operation            count         p50         p90         p99       p99.9         max  (ns)
+all                1000000          47          77         230         292     1268238
+add                 700000          46          73          92         166     1268238
+cancel              250000          44          62          84         152      380268
+market               50000         210         240         308         584      776125
+flat clock=RDTSCP pinned=true throughput=8966510 requests/s
+operation            count         p50         p90         p99       p99.9         max  (ns)
+all                1000000          46          76         226         276      439420
+add                 700000          46          71          89         156      439420
+cancel              250000          43          58          83         125      409580
+market               50000         210         236         288         468      245890
+flat clock=RDTSCP pinned=true throughput=8651826 requests/s
+operation            count         p50         p90         p99       p99.9         max  (ns)
+all                1000000          47          77         228         288      787278
+add                 700000          46          73          92         170      787278
+cancel              250000          43          62          84         154      482091
+market               50000         210         238         304         552      130729

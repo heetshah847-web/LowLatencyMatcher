@@ -1,0 +1,17 @@
+---
+Checks: >
+  google-*,
+  bugprone-*,
+  performance-*,
+  modernize-*,
+  cppcoreguidelines-*,
+  -modernize-use-trailing-return-type,
+  -modernize-use-nodiscard,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -cppcoreguidelines-owning-memory,
+  -cppcoreguidelines-pro-type-union-access,
+  -bugprone-easily-swappable-parameters,
+  -google-runtime-references
+WarningsAsErrors: ''
+HeaderFilterRegex: 'include/ome/.*'
+FormatStyle: file

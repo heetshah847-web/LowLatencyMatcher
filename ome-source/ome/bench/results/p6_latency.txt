@@ -1,0 +1,18 @@
+tree clock=RDTSCP pinned=true throughput=4704706 requests/s
+operation            count         p50         p90         p99       p99.9         max  (ns)
+all                1000000         110         158         640         792     2163472
+add                 700000         100         136         180         244      464283
+cancel              250000         130         158         194         312     1490349
+market               50000         592         664         800       35840     2163472
+tree clock=RDTSCP pinned=true throughput=4558414 requests/s
+operation            count         p50         p90         p99       p99.9         max  (ns)
+all                1000000         111         158         648         824     2469166
+add                 700000         100         138         182         256     2469166
+cancel              250000         128         158         198         320      606029
+market               50000         600         672         824       36352     1152424
+tree clock=RDTSCP pinned=true throughput=4884413 requests/s
+operation            count         p50         p90         p99       p99.9         max  (ns)
+all                1000000         110         158         648         784      527872
+add                 700000         100         136         182         244      375580
+cancel              250000         130         158         196         316      527872
+market               50000         600         672         792       56832      432465

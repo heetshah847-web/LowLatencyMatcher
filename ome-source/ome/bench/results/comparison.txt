@@ -1,0 +1,12 @@
+Median CPU time                        before ns    after ns    change %  SD old(ns)  SD new(ns)    CV old %    CV new %
+BM_AddRestingOrder                         68.35       32.82      -51.98        5.32        1.28        7.53        3.92
+BM_CancelOrder                             40.92       15.31      -62.58        5.00        4.51       12.04       26.78
+BM_MatchSingleLevel                        97.13       41.56      -57.22       31.25        1.05       28.84        2.50
+BM_MixedFlow                              166.13       32.15      -80.65      153.77        1.51       67.47        4.62
+BM_SweepLevels/1                           90.40       43.51      -51.86        3.19       13.32        3.53       27.19
+BM_SweepLevels/16                        1436.74      318.82      -77.81      377.17       21.96       23.18        6.77
+BM_SweepLevels/2                          192.71       64.13      -66.72       58.15        3.92       28.45        6.03
+BM_SweepLevels/32                        3157.12      658.35      -79.15      359.34       92.54       11.24       13.31
+BM_SweepLevels/4                          334.12      104.36      -68.77       29.34       31.95        8.60       27.94
+BM_SweepLevels/64                        6674.59     1285.01      -80.75     1221.54       48.32       16.69        3.74
+BM_SweepLevels/8                          688.45      180.94      -73.72      155.13       30.38       20.98       15.98

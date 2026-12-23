@@ -1,0 +1,264 @@
+#pragma once
+#include <array>
+#include <chrono>
+#include <exception>
+#include <filesystem>
+#include <memory>
+#include <semaphore>
+#include <thread>
+#include <unordered_map>
+
+#include "ome/concurrency/spsc_queue.hpp"
+#include "ome/concurrency/thread_utils.hpp"
+#include "ome/core/matching_engine.hpp"
+#include "ome/persist/journal.hpp"
+#include "ome/persist/snapshot.hpp"
+#include "ome/protocol/codec.hpp"
+
+namespace ome::net {
+constexpr std::size_t kBatch = 64;
+struct Job {
+  std::uint64_t seq{};
+  Request request{};
+  std::size_t shard{};
+  std::vector<Event> events;
+  std::vector<Bytes> output;
+  void reset(std::uint64_t n, const Request& r) {
+    seq = n;
+    request = r;
+    events.clear();
+    output.clear();
+  }
+};
+struct Sink {
+  std::vector<Event>* events = nullptr;
+  template <class T>
+  void on(const T& e) {
+    events->emplace_back(e);
+  }
+};
+
+// Queue capacity bounds the whole batch. The gateway never reuses its job
+// storage until every shard has finished and all accepted inputs are durable.
+struct Shard {
+  Sink sink;
+  MatchingEngine<Sink> engine{sink};
+  SpscQueue<Job*> input{kBatch}, output{kBatch};
+  std::jthread worker;
+
+  void work(const std::stop_token& stop, unsigned cpu) {
+    pin_thread(cpu);
+    unsigned idle = 0;
+    while (!stop.stop_requested()) {
+      Job* job = nullptr;
+      if (!input.pop(job)) {
+        // Spin through short gaps, then give the gateway and journal time
+        // on hosts where matching threads share a CPU quota.
+        if (idle < 512) {
+          ++idle;
+          spin_pause();
+        } else {
+          std::this_thread::sleep_for(std::chrono::microseconds(10));
+        }
+        continue;
+      }
+      idle = 0;
+      sink.events = &job->events;
+      if (job->events.empty()) engine.process(job->request);
+      while (!output.push(job)) spin_pause();
+    }
+  }
+};
+
+struct Batch {
+  std::span<Job> jobs;
+  std::exception_ptr failure;
+  std::binary_semaphore done{0};
+};
+
+// A sleeping consumer on the comparatively expensive journal and publishing
+// stages avoids stealing time from the busy-polling matchers.
+struct Mailbox {
+  SpscQueue<Batch*> queue{2};
+  std::binary_semaphore ready{0};
+  void post(Batch* batch) {
+    while (!queue.push(batch)) spin_pause();
+    ready.release();
+  }
+  Batch* take() {
+    ready.acquire();
+    Batch* batch = nullptr;
+    while (!queue.pop(batch)) spin_pause();
+    return batch;
+  }
+};
+
+class Pipeline {
+  struct Owner {
+    std::uint64_t session;
+    Symbol symbol;
+    Account account;
+    Quantity qty;
+  };
+
+ public:
+  Pipeline(unsigned count, const std::filesystem::path& path)
+      : journal_(path), snapshot_(path.string() + ".snapshot") {
+    if (count == 0 || count > kMaxSymbol) throw std::invalid_argument("invalid shard count");
+    for (unsigned i = 0; i < count; ++i) shards_.push_back(std::make_unique<Shard>());
+    restore();
+    for (unsigned i = 0; i < count; ++i) {
+      auto* shard = shards_[i].get();
+      shard->worker =
+          std::jthread([shard, i](const std::stop_token& stop) { shard->work(stop, i); });
+    }
+    publisher_ = std::jthread([this](const std::stop_token& stop) {
+      std::stop_callback wake(stop, [this] { to_publish_.post(nullptr); });
+      while (auto* batch = to_publish_.take()) {
+        try {
+          for (auto& job : batch->jobs) {
+            for (const auto& event : job.events)
+              job.output.push_back(encode(frame_of(job.seq, event)));
+            job.output.push_back(encode({job.seq, Heartbeat{}}));
+          }
+        } catch (...) {
+          batch->failure = std::current_exception();
+        }
+        batch->done.release();
+      }
+    });
+    writer_ = std::jthread([this](const std::stop_token& stop) {
+      std::stop_callback wake(stop, [this] { to_journal_.post(nullptr); });
+      while (auto* batch = to_journal_.take()) {
+        for (auto& job : batch->jobs) {
+          Job* result = nullptr;
+          while (!shards_[job.shard]->output.pop(result)) spin_pause();
+          if (result != &job) std::terminate();
+        }
+        try {
+          for (auto& job : batch->jobs) {
+            if (!std::holds_alternative<Rejected>(job.events.at(0)))
+              journal_.append(encode(frame_of(journal_.size() + 1, job.request)));
+          }
+          journal_.flush();
+        } catch (...) {
+          batch->failure = std::current_exception();
+        }
+        to_publish_.post(batch);
+      }
+    });
+  }
+
+  void execute(std::span<Job> jobs, std::uint64_t session) {
+    if (jobs.size() > kBatch) throw std::length_error("batch exceeds queue capacity");
+    while (!jobs.empty()) {
+      std::size_t n = 0;
+      for (auto& job : jobs) {
+        job.shard = route(job.request);
+        // A cross-shard ID may be freed by a preceding fill, cancellation or
+        // replacement. Commit that prefix before deciding whether to accept.
+        if (auto* add = std::get_if<NewOrder>(&job.request)) {
+          auto it = owners_.find(add->id);
+          const bool duplicate =
+              it != owners_.end() && it->second.symbol % shards_.size() != job.shard;
+          if (n && (duplicate || crosses(jobs.first(n), *add, job.shard))) break;
+          if (duplicate && add->symbol > 0 && add->symbol <= kMaxSymbol && add->qty &&
+              (add->type == OrderType::Market || (add->price > 0 && add->price <= kMaxPrice)))
+            job.events.emplace_back(Rejected{add->id, add->symbol, Reason::Duplicate});
+        }
+        ++n;
+      }
+      Batch batch{jobs.first(n), {}};
+      for (auto& job : batch.jobs) {
+        while (!shards_[job.shard]->input.push(&job)) spin_pause();
+      }
+      to_journal_.post(&batch);
+      batch.done.acquire();
+      if (batch.failure) std::rethrow_exception(batch.failure);
+      for (const auto& job : batch.jobs) track(job, session);
+      jobs = jobs.subspan(n);
+    }
+  }
+  void disconnect(std::uint64_t session) {
+    std::vector<CancelOrder> cancels;
+    for (auto& [id, owner] : owners_)
+      if (owner.session == session) cancels.push_back({id, owner.symbol, owner.account});
+    std::array<Job, kBatch> jobs;
+    for (std::size_t i = 0; i < cancels.size(); i += kBatch) {
+      auto count = std::min(kBatch, cancels.size() - i);
+      for (std::size_t j = 0; j < count; ++j) jobs[j].reset(0, cancels[i + j]);
+      execute(std::span(jobs).first(count), session);
+    }
+  }
+  void checkpoint() {
+    std::vector<Bytes> records;
+    for (auto& shard : shards_)
+      for (auto order : shard->engine.snapshot())
+        records.push_back(encode({records.size() + 1, order}));
+    save_snapshot(snapshot_, journal_.size(), records);
+  }
+
+ private:
+  std::size_t route(const Request& request) const {
+    return std::visit([](const auto& r) { return r.symbol; }, request) % shards_.size();
+  }
+  static bool crosses(std::span<Job> jobs, const NewOrder& add, std::size_t shard) {
+    for (const auto& previous : jobs) {
+      const auto* p = std::get_if<NewOrder>(&previous.request);
+      if (p && p->id == add.id && previous.shard != shard) return true;
+    }
+    return false;
+  }
+  void track(const Job& job, std::uint64_t session) {
+    for (const auto& event : job.events) {
+      if (auto* e = std::get_if<Accepted>(&event)) {
+        const auto& order = std::get<NewOrder>(job.request);
+        owners_[e->id] = {session, e->symbol, order.account, order.qty};
+      } else if (auto* e = std::get_if<Modified>(&event))
+        owners_.at(e->id).qty = e->qty;
+      else if (auto* e = std::get_if<Cancelled>(&event))
+        owners_.erase(e->id);
+      else if (auto* e = std::get_if<Fill>(&event)) {
+        for (auto id : {e->maker, e->taker}) {
+          auto& qty = owners_.at(id).qty;
+          qty -= e->qty;
+          if (!qty) owners_.erase(id);
+        }
+      }
+    }
+  }
+  void restore() {
+    Job job;
+    std::uint64_t offset = 0;
+    std::uint64_t expected_seq = 0;
+    auto apply = [&](const Bytes& bytes, bool snapshot) {
+      auto frame = decode(bytes);
+      if (!frame || frame->seq != ++expected_seq || !request_of(*frame) ||
+          (snapshot && !std::holds_alternative<NewOrder>(frame->message)))
+        throw std::runtime_error("invalid recovery record");
+      job.reset(frame->seq, *request_of(*frame));
+      if (auto* add = std::get_if<NewOrder>(&job.request); add && owners_.contains(add->id))
+        throw std::runtime_error("duplicate recovery id");
+      auto& shard = *shards_[route(job.request)];
+      shard.sink.events = &job.events;
+      shard.engine.process(job.request);
+      if (std::holds_alternative<Rejected>(job.events.at(0)))
+        throw std::runtime_error("inconsistent recovery record");
+      track(job, 0);
+    };
+    if (auto snapshot = load_snapshot<Bytes>(snapshot_)) {
+      offset = snapshot->first;
+      if (offset > journal_.size()) throw std::runtime_error("snapshot newer than journal");
+      for (auto& record : snapshot->second) apply(record, true);
+    }
+    expected_seq = offset;
+    journal_.read(offset, [&](const Bytes& bytes) { apply(bytes, false); });
+  }
+  std::vector<std::unique_ptr<Shard>> shards_;
+  std::unordered_map<OrderId, Owner> owners_;
+  Journal<Bytes> journal_;
+  std::filesystem::path snapshot_;
+  Mailbox to_journal_, to_publish_;
+  std::jthread publisher_, writer_;
+};
+}  // namespace ome::net
