@@ -62,10 +62,10 @@ if(BUILD_TESTING)
   endfunction()
   ome_tests(core tests/unit/core.cpp tests/unit/book_view.cpp tests/unit/recovery.cpp
             tests/unit/iceberg.cpp tests/unit/allocation.cpp
-            tests/unit/auction.cpp tests/unit/risk.cpp)
-  ome_tests(verify tests/reference/verify.cpp)
+            tests/unit/auction.cpp tests/unit/risk.cpp tests/unit/state_digest.cpp)
+  ome_tests(verify tests/reference/verify.cpp tests/reference/state_digest_verify.cpp)
   ome_tests(infra tests/unit/infra.cpp tests/stress/infra_spsc.cpp tests/unit/infra_persist.cpp
-            tests/unit/hash_maps.cpp)
+            tests/unit/hash_maps.cpp tests/unit/state_log.cpp)
 endif()
 if(OME_FUZZ)
   if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
@@ -81,10 +81,13 @@ endif()
 
 add_executable(ome_replay apps/replay.cpp)
 target_link_libraries(ome_replay PRIVATE ome_verify)
+add_executable(ome_replica apps/replica.cpp)
+target_link_libraries(ome_replica PRIVATE ome_core)
 if(OME_BUILD_BENCH)
   add_executable(ome_bench_compare bench/compare.cpp)
   foreach(suffix "" "_baseline")
-    add_executable(ome_bench${suffix} bench/order_book_bench.cpp bench/infra.cpp bench/levels.cpp)
+    add_executable(ome_bench${suffix} bench/order_book_bench.cpp bench/infra.cpp bench/levels.cpp
+                   bench/state_digest.cpp bench/replica.cpp)
     target_link_libraries(ome_bench${suffix} PRIVATE ome_verify benchmark::benchmark_main)
     add_executable(ome_latency${suffix} bench/latency.cpp)
     target_link_libraries(ome_latency${suffix} PRIVATE ome_verify)
@@ -118,10 +121,12 @@ if(BUILD_TESTING)
 endif()
 
 if(BUILD_TESTING)
-  ome_tests(net tests/unit/net.cpp tests/unit/net_server.cpp)
+  ome_tests(net tests/unit/net.cpp tests/unit/net_server.cpp tests/unit/net_state.cpp)
   target_link_libraries(ome_net_tests PRIVATE ome::client)
-  target_compile_definitions(ome_net_tests PRIVATE OME_SERVER_PATH="$<TARGET_FILE:ome_server>")
-  add_dependencies(ome_net_tests ome_server)
+  target_compile_definitions(ome_net_tests PRIVATE OME_SERVER_PATH="$<TARGET_FILE:ome_server>"
+                             OME_REPLAY_PATH="$<TARGET_FILE:ome_replay>"
+                             OME_REPLICA_PATH="$<TARGET_FILE:ome_replica>")
+  add_dependencies(ome_net_tests ome_server ome_replay ome_replica)
 endif()
 
 # Each public header must provide its own includes.
@@ -137,4 +142,21 @@ if(OME_HEADER_CHECKS)
     file(GENERATE OUTPUT "${source}" CONTENT "#include <${header}>\n")
     target_sources(ome_header_checks PRIVATE "${source}")
   endforeach()
+endif()
+
+if(BUILD_TESTING)
+  # P45: checkpoint checksums are identical across fresh processes and pinned.
+  add_test(NAME state_checksum
+           COMMAND ${CMAKE_COMMAND} -DREPLAY=$<TARGET_FILE:ome_replay>
+                   -DWORK=${CMAKE_CURRENT_BINARY_DIR}/state_checksum
+                   -DGOLDEN=${PROJECT_SOURCE_DIR}/tests/golden/p45_flow_seed42.state
+                   -P ${PROJECT_SOURCE_DIR}/tests/scripts/state_checksum.cmake)
+endif()
+
+if(BUILD_TESTING)
+  # P44: primary and replica engines.
+  add_executable(ome_replica_tests tests/unit/replica.cpp)
+  target_link_libraries(ome_replica_tests PRIVATE ome_core GTest::gtest_main)
+  add_test(NAME replica COMMAND ome_replica_tests)
+  set_tests_properties(replica PROPERTIES TIMEOUT 120)
 endif()

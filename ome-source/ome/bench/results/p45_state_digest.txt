@@ -1,0 +1,25 @@
+P45 state checkpoint cost by book depth (N resting orders, 4 symbols, 1 in 8 icebergs). GCC 13.3 -O3, Ryzen AI 9 HX 375, WSL2, pinned to CPU 2. 5 repetitions, medians and stddev.
+BM_StateSnapshot/1024_median         14.9 us         13.5 us            5 items_per_second=75.8407M/s
+BM_StateSnapshot/1024_stddev        0.748 us        0.680 us            5 items_per_second=3.76818M/s
+BM_StateSnapshot/16384_median        1602 us         1415 us            5 items_per_second=11.577M/s
+BM_StateSnapshot/16384_stddev         696 us          160 us            5 items_per_second=1.62584M/s
+BM_StateSnapshot/65536_median       10258 us         9107 us            5 items_per_second=7.19601M/s
+BM_StateSnapshot/65536_stddev        3966 us          450 us            5 items_per_second=376.83k/s
+BM_StateCanonical/1024_median        74.9 us         51.1 us            5 items_per_second=20.0546M/s
+BM_StateCanonical/1024_stddev        31.4 us         9.13 us            5 items_per_second=3.37127M/s
+BM_StateCanonical/16384_median       3724 us         3180 us            5 items_per_second=5.15169M/s
+BM_StateCanonical/16384_stddev       2014 us          366 us            5 items_per_second=616.239k/s
+BM_StateCanonical/65536_median      23851 us        22039 us            5 items_per_second=2.97359M/s
+BM_StateCanonical/65536_stddev       2946 us         2615 us            5 items_per_second=414.299k/s
+BM_StateHash/1024_median             55.6 us         51.3 us            5 items_per_second=19.9714M/s
+BM_StateHash/1024_stddev             2.34 us         2.15 us            5 items_per_second=892.285k/s
+BM_StateHash/16384_median             853 us          775 us            5 items_per_second=21.1418M/s
+BM_StateHash/16384_stddev            38.3 us         34.8 us            5 items_per_second=900.241k/s
+BM_StateHash/65536_median            3933 us         3589 us            5 items_per_second=18.2624M/s
+BM_StateHash/65536_stddev            71.7 us         59.8 us            5 items_per_second=305.523k/s
+BM_StateChecksum/1024_median          147 us          136 us            5 items_per_second=7.50571M/s
+BM_StateChecksum/1024_stddev         5.49 us         5.09 us            5 items_per_second=267.074k/s
+BM_StateChecksum/16384_median        6140 us         5689 us            5 items_per_second=2.87982M/s
+BM_StateChecksum/16384_stddev         293 us          278 us            5 items_per_second=129.8k/s
+BM_StateChecksum/65536_median       43580 us        40093 us            5 items_per_second=1.6346M/s
+BM_StateChecksum/65536_stddev        2333 us         2147 us            5 items_per_second=87.1128k/s

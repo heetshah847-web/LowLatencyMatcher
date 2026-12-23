@@ -1,0 +1,13 @@
+P44 replica restart cost: replay the whole command log vs load a snapshot of the resulting book (about a quarter of commands rest). GCC 13.3 -O3, Ryzen AI 9 HX 375, WSL2, pinned to CPU 2, other builds running on the host. 5 repetitions.
+BM_ReplicaReplayLog/10000_median           18.8 ms         17.9 ms            5 items_per_second=557.913k/s
+BM_ReplicaReplayLog/10000_stddev           4.34 ms         1.21 ms            5 items_per_second=39.8201k/s
+BM_ReplicaReplayLog/100000_median          36.3 ms         35.5 ms            5 items_per_second=2.82072M/s
+BM_ReplicaReplayLog/100000_stddev          14.4 ms         4.23 ms            5 items_per_second=287.614k/s
+BM_ReplicaReplayLog/400000_median          94.7 ms         94.3 ms            5 items_per_second=4.24357M/s
+BM_ReplicaReplayLog/400000_stddev          7.68 ms         7.66 ms            5 items_per_second=335.734k/s
+BM_ReplicaLoadSnapshot/10000_median        15.3 ms         15.3 ms            5 items_per_second=655.135k/s resting=3.334k
+BM_ReplicaLoadSnapshot/10000_stddev        2.05 ms         2.06 ms            5 items_per_second=110.53k/s resting=0
+BM_ReplicaLoadSnapshot/100000_median       23.2 ms         23.1 ms            5 items_per_second=4.32706M/s resting=33.334k
+BM_ReplicaLoadSnapshot/100000_stddev       9.54 ms         2.83 ms            5 items_per_second=440.249k/s resting=0
+BM_ReplicaLoadSnapshot/400000_median       59.7 ms         56.5 ms            5 items_per_second=7.07396M/s resting=133.334k
+BM_ReplicaLoadSnapshot/400000_stddev       15.5 ms         8.59 ms            5 items_per_second=995.199k/s resting=0

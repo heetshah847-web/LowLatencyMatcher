@@ -17,6 +17,9 @@ struct ServerConfig {
   // Pre-trade limits applied to every account. Journal replay does not
   // re-check them, so tightening them later never rejects history.
   RiskLimits risk{};
+  // Record the state checksum in `journal`.state every this many journal
+  // records (0: only at the shutdown checkpoint). See P45 in the README.
+  std::uint64_t checksum_every = 0;
 };
 void run_server(const ServerConfig& config, const std::atomic_bool& stop);
 }  // namespace ome
