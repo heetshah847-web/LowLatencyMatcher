@@ -145,6 +145,6 @@ add_library(ome_fix INTERFACE)
 target_link_libraries(ome_fix INTERFACE ome_contracts)
 if(BUILD_TESTING)
   ome_tests(fix tests/unit/fix_codec.cpp tests/unit/fix_orders.cpp
-            tests/unit/fix_session.cpp)
+            tests/unit/fix_session.cpp tests/unit/fix_store.cpp)
   target_link_libraries(ome_fix_tests PRIVATE ome_core)
 endif()
