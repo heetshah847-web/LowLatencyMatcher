@@ -72,7 +72,7 @@ if(BUILD_TESTING)
             tests/unit/sim_generator.cpp tests/unit/sim_stats.cpp
             tests/unit/sim_replay.cpp)
   ome_tests(md tests/unit/md_feed.cpp tests/unit/md_depth.cpp
-            tests/unit/md_subscriber.cpp)
+            tests/unit/md_subscriber.cpp tests/unit/md_channel.cpp)
   ome_tests(infra tests/unit/infra.cpp tests/stress/infra_spsc.cpp tests/unit/infra_persist.cpp
             tests/unit/hash_maps.cpp)
 endif()
