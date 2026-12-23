@@ -45,6 +45,14 @@ class PerfCounters {
       attr.exclude_kernel = 1;
       attr.exclude_hv = 1;
       fd_[e] = static_cast<int>(syscall(SYS_perf_event_open, &attr, 0, -1, -1, 0));
+      // Some CPUs (AMD Zen under WSL2 here) expose no last-level cache event.
+      // Fall back to the generic hardware cache-miss event and say so.
+      if (e == LlcMisses && fd_[e] < 0) {
+        attr.type = PERF_TYPE_HARDWARE;
+        attr.config = PERF_COUNT_HW_CACHE_MISSES;
+        fd_[e] = static_cast<int>(syscall(SYS_perf_event_open, &attr, 0, -1, -1, 0));
+        generic_llc_ = fd_[e] >= 0;
+      }
     }
 #endif
   }
@@ -58,6 +66,9 @@ class PerfCounters {
   }
 
   [[nodiscard]] bool available(Event e) const noexcept { return fd_[e] >= 0; }
+  [[nodiscard]] const char* name(Event e) const noexcept {
+    return e == LlcMisses && generic_llc_ ? "cache-misses(generic)" : kNames[e];
+  }
 
   void start() noexcept {
 #if defined(__linux__)
@@ -84,6 +95,7 @@ class PerfCounters {
 
  private:
   std::array<int, kEvents> fd_{-1, -1, -1, -1};
+  bool generic_llc_ = false;
 };
 
 }  // namespace ome::bench

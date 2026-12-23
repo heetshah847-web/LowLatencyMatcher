@@ -182,19 +182,21 @@ int main(int argc, char** argv) try {
             << pinned << " cpu=" << cpu << " rounds=" << lab.rounds << " seed=" << lab.seed
             << " levels=" << kLevels << " makers/sweep=" << kMakersPerSweep << "\ncounters:";
   for (int e = 0; e < PerfCounters::kEvents; ++e)
-    std::cout << ' ' << PerfCounters::kNames[e] << '='
+    std::cout << ' ' << lab.perf.name(static_cast<PerfCounters::Event>(e)) << '='
               << (lab.perf.available(static_cast<PerfCounters::Event>(e)) ? "yes" : "unavailable");
   std::cout << "\nbytes per order slot: AoS " << AosStore::bytes_per_slot() << ", SoA "
             << SoaStore::bytes_per_slot() << ", hot/cold " << HotColdStore::bytes_per_slot()
             << " (32 hot + 32 cold); plus " << sizeof(Level) * kLevels
             << " bytes of levels and 4 bytes of free list per slot\n"
-            << "ns: fastest round per op (sweep: per maker filled), the round least disturbed by other load. L1/LLC: read misses per "
+            << "ns: fastest round per op (sweep: per maker filled), the round least disturbed "
+               "by other load.\nL1: L1d read misses per op. miss: last-level or generic cache "
+               "misses per "
                "op. ipc: instructions per cycle.\n\n"
             << std::left << std::setw(10) << "layout" << std::right << std::setw(9) << "depth"
             << std::setw(12) << "slots" << std::setw(9) << "add.ns" << std::setw(7) << "L1"
-            << std::setw(7) << "LLC" << std::setw(6) << "ipc" << std::setw(9) << "cxl.ns"
-            << std::setw(7) << "L1" << std::setw(7) << "LLC" << std::setw(6) << "ipc"
-            << std::setw(9) << "swp.ns" << std::setw(7) << "L1" << std::setw(7) << "LLC"
+            << std::setw(7) << "miss" << std::setw(6) << "ipc" << std::setw(9) << "cxl.ns"
+            << std::setw(7) << "L1" << std::setw(7) << "miss" << std::setw(6) << "ipc"
+            << std::setw(9) << "swp.ns" << std::setw(7) << "L1" << std::setw(7) << "miss"
             << std::setw(6) << "ipc" << '\n';
   for (std::size_t depth : {1024U, 16384U, 131072U, 1048576U})
     for (bool scattered : {false, true}) {
