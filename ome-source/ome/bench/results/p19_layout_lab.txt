@@ -1,0 +1,69 @@
+# OME_LAB_CPU=13 ome_layout_lab 9 42, two back-to-back runs on a shared host. GCC 13.3 Release -O3, WSL2 6.6.87.2, AMD Ryzen AI 9 HX 375.
+
+######## run 1 (first line: uptime before the run)
+ 18:19:39 up 1 day, 11:29,  2 users,  load average: 35.31, 23.33, 10.85
+P19 layout lab clock=RDTSCP pinned=true cpu=13 rounds=9 seed=42 levels=1024 makers/sweep=64
+counters: cycles=yes instructions=yes L1d-read-misses=yes cache-misses(generic)=yes
+bytes per order slot: AoS 64, SoA 64, hot/cold 64 (32 hot + 32 cold); plus 24576 bytes of levels and 4 bytes of free list per slot
+ns: fastest round per op (sweep: per maker filled), the round least disturbed by other load.
+L1: L1d read misses per op. miss: last-level or generic cache misses per op. ipc: instructions per cycle.
+
+layout        depth       slots   add.ns     L1   miss   ipc   cxl.ns     L1   miss   ipc   swp.ns     L1   miss   ipc
+AoS            1024  sequential     27.0   3.23   1.99  0.41      5.7   2.39   1.45  0.51     11.5   1.79   0.62  0.77
+SoA            1024  sequential     17.4   9.80   3.67  0.51      5.2   2.92   1.65  0.44      8.1   1.40   0.70  0.84
+hot/cold       1024  sequential      9.7   3.97   1.54  0.67      3.9   2.23   0.71  1.12     10.4   1.22   0.25  1.01
+AoS            1024   scattered     21.7   2.91   2.54  0.51     13.7   2.98   3.03  0.36     17.1   1.73   1.52  0.37
+SoA            1024   scattered     14.5   9.77   3.61  0.54     11.4   2.69   1.23  0.46     15.9   1.66   0.73  0.70
+hot/cold       1024   scattered     20.2   3.88   2.40  0.44     14.4   2.68   1.68  0.38     18.8   1.47   0.71  0.44
+AoS           16384  sequential     27.6   3.03   1.47  0.47     10.9   4.21   2.64  0.42      9.3   1.40   0.40  0.52
+SoA           16384  sequential     61.6  17.06   9.33  0.33     21.9   4.94   1.89  0.39     12.1   1.68   0.83  0.67
+hot/cold      16384  sequential     21.9   4.06   2.28  0.57      7.0   2.96   1.36  0.71      7.7   0.87   0.32  0.92
+AoS           16384   scattered     21.1   3.11   1.98  0.41     11.9   3.99   3.04  0.31     16.0   1.29   1.41  0.12
+SoA           16384   scattered     47.8  17.04   9.12  0.35     12.2   6.07   2.39  0.42     16.3   3.95   2.03  0.32
+hot/cold      16384   scattered     28.6   4.13   2.57  0.49     11.4   3.73   2.19  0.36     16.2   1.22   0.91  0.21
+AoS          131072  sequential     47.4   3.06   1.71  0.37     50.5   4.30   4.09  0.20     18.2   1.26   0.41  0.55
+SoA          131072  sequential     87.2  17.92  16.39  0.26     37.4   5.30   4.11  0.27      9.8   1.20   1.01  0.76
+hot/cold     131072  sequential     25.1   4.28   3.57  0.43     21.9   3.15   2.71  0.27      7.8   0.74   0.34  0.54
+AoS          131072   scattered     55.8   3.23   2.61  0.34     40.8   4.20   3.96  0.22    145.0   1.47   1.95  0.09
+SoA          131072   scattered     85.7  17.70  15.22  0.27     35.6   6.55   4.82  0.25     54.8   4.11   3.76  0.19
+hot/cold     131072   scattered     38.7   4.30   3.64  0.39     45.1   4.03   3.42  0.24    104.7   1.36   1.37  0.11
+AoS         1048576  sequential     53.9   3.24   3.15  0.26     73.7   4.26   5.18  0.13      5.8   1.18   0.16  1.67
+SoA         1048576  sequential    122.2  18.14  23.88  0.18     57.7   5.48   6.78  0.15      5.4   0.58   0.27  2.14
+hot/cold    1048576  sequential     48.2   4.47   5.64  0.26     98.9   3.26   3.83  0.15      4.7   0.62   0.12  1.78
+AoS         1048576   scattered     45.8   3.22   3.15  0.31     72.8   4.34   6.64  0.16    163.5   1.57   2.41  0.06
+SoA         1048576   scattered    139.3  18.05  22.19  0.21     72.1   6.75   7.62  0.18    114.3   3.90   6.73  0.12
+hot/cold    1048576   scattered     63.8   4.43   5.58  0.30     72.1   4.25   5.65  0.17    127.9   1.33   1.84  0.09
+
+######## run 2 (first line: uptime before the run)
+ 18:22:04 up 1 day, 11:32,  2 users,  load average: 39.20, 29.16, 14.81
+P19 layout lab clock=RDTSCP pinned=true cpu=13 rounds=9 seed=42 levels=1024 makers/sweep=64
+counters: cycles=yes instructions=yes L1d-read-misses=yes cache-misses(generic)=yes
+bytes per order slot: AoS 64, SoA 64, hot/cold 64 (32 hot + 32 cold); plus 24576 bytes of levels and 4 bytes of free list per slot
+ns: fastest round per op (sweep: per maker filled), the round least disturbed by other load.
+L1: L1d read misses per op. miss: last-level or generic cache misses per op. ipc: instructions per cycle.
+
+layout        depth       slots   add.ns     L1   miss   ipc   cxl.ns     L1   miss   ipc   swp.ns     L1   miss   ipc
+AoS            1024  sequential     32.2   3.18   2.59  0.39      4.9   2.40   1.46  0.64     12.8   1.75   0.54  0.76
+SoA            1024  sequential     43.0  10.24   4.52  0.39      4.1   2.78   1.72  0.47     12.6   1.47   0.66  0.79
+hot/cold       1024  sequential     17.8   4.04   2.87  0.50      4.9   2.25   1.57  0.48     12.2   1.25   0.50  0.81
+AoS            1024   scattered     23.1   2.89   1.82  0.50     11.1   2.99   1.84  0.38     13.6   1.63   0.76  0.54
+SoA            1024   scattered     30.8   9.65   5.19  0.44      8.9   2.73   1.70  0.50     13.9   1.79   1.03  0.62
+hot/cold       1024   scattered     29.1   3.99   3.87  0.36     15.5   2.70   1.85  0.41     20.8   1.50   1.12  0.35
+AoS           16384  sequential     39.2   3.02   1.64  0.50     24.0   4.34   3.40  0.32     16.7   1.41   0.47  0.58
+SoA           16384  sequential     62.2  17.03   7.73  0.40     20.5   4.96   1.87  0.42     12.3   1.73   0.88  0.65
+hot/cold      16384  sequential     26.9   4.10   2.38  0.53      7.5   3.09   1.78  0.50      9.4   0.91   0.45  0.51
+AoS           16384   scattered     23.8   3.22   2.56  0.37     10.8   4.11   3.58  0.30     75.7   1.26   1.43  0.13
+SoA           16384   scattered     38.0  17.04   8.53  0.42     11.2   6.08   2.74  0.40     17.0   3.84   1.36  0.56
+hot/cold      16384   scattered     29.6   4.09   2.39  0.56     21.7   3.78   2.27  0.40     38.8   1.27   1.09  0.18
+AoS          131072  sequential     51.4   3.09   2.08  0.40     44.3   4.21   3.52  0.28     21.0   1.29   0.54  0.43
+SoA          131072  sequential     84.0  17.62  14.29  0.33     35.2   5.21   3.78  0.29     10.0   1.19   0.88  0.88
+hot/cold     131072  sequential     41.5   4.07   2.35  0.56    192.3   3.17   2.74  0.26     14.0   0.73   0.28  0.70
+AoS          131072   scattered     48.4   3.04   1.65  0.44     47.0   4.15   3.64  0.26    118.5   1.47   1.70  0.10
+SoA          131072   scattered     98.6  17.78  15.40  0.29     37.3   6.53   4.51  0.28     54.2   4.15   3.81  0.19
+hot/cold     131072   scattered     45.4   4.34   3.56  0.43     40.5   3.92   2.98  0.32    108.8   1.39   1.80  0.10
+AoS         1048576  sequential     74.7   3.29   3.61  0.26     80.8   4.26   5.11  0.15      8.5   1.13   0.16  1.29
+SoA         1048576  sequential    140.3  18.31  25.72  0.17     63.3   5.44   6.07  0.17      6.6   0.59   0.30  2.13
+hot/cold    1048576  sequential     66.8   4.36   4.59  0.32     72.1   3.25   3.98  0.15      5.4   0.60   0.10  2.02
+AoS         1048576   scattered     55.9   3.24   3.14  0.29     62.2   4.34   5.76  0.16    151.1   1.55   2.51  0.07
+SoA         1048576   scattered     97.5  18.19  25.76  0.19     55.5   6.70   7.71  0.18    102.6   3.81   5.43  0.13
+hot/cold    1048576   scattered     41.3   4.39   5.30  0.34     48.0   4.14   5.08  0.21    127.0   1.38   1.85  0.09

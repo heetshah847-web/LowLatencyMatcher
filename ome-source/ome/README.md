@@ -194,6 +194,10 @@ Google Benchmark measured ten repetitions on the same host with a 25 ms minimum 
 
 `build-rel/ome_branch_lab` compares a readable and a branchless marketability check as the share of unpredictable orders grows, with cycles and branch misses from `perf_event_open` where the kernel exposes a PMU. `bench/scripts/p24_disasm.sh build-rel` prints both kernels' machine code. See the [P24 experiment](docs/experiments/P24-branch-prediction.md).
 
+`build-rel/ome_alloc_lab [pairs] [seed]` drives new/delete, the object pool, a bounded arena and three PMR resources with the same cancel+add stream. It counts every malloc and reports exhaustion, reuse after cancellation and a 2 M-pair churn. Set `OME_LAB_CPU` to pin a CPU other than 0. The pool stays the order allocator; arenas suit request-scoped data only. See the [P20 experiment](docs/experiments/P20-custom-allocators.md).
+
+`build-rel/ome_layout_lab [rounds] [seed]` runs the same FIFO book over array-of-structures, structure-of-arrays and hot/cold order records at 1 K–1 M orders, with fresh and fragmented slot histories. Where `perf_event_open` allows, it also reports L1 misses and IPC per operation. See the [P19 experiment](docs/experiments/P19-memory-layout.md).
+
 The [infrastructure results](bench/results/p4_baseline.json) include pool versus new, flat versus unordered lookup, two pinned queue threads and the price index experiment. At 1,024 levels the flat index measured 3.07 ns per insert/erase pair, the tree 198 ns and the sorted vector 486 ns. This isolated test excludes order matching.
 
 ### End-to-end TCP measurements

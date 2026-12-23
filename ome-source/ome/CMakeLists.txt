@@ -107,7 +107,9 @@ if(BUILD_TESTING)
   ome_tests(recon tests/unit/recon_feed.cpp tests/unit/recon_depth.cpp
             tests/unit/recon_subscriber.cpp tests/unit/recon_channel.cpp)
   ome_tests(infra tests/unit/infra.cpp tests/stress/infra_spsc.cpp tests/unit/infra_persist.cpp
-            tests/unit/hash_maps.cpp tests/unit/state_log.cpp)
+            tests/unit/hash_maps.cpp tests/unit/state_log.cpp tests/unit/arena.cpp
+            tests/unit/order_allocators.cpp tests/unit/order_layouts.cpp
+            tests/unit/simd_batch.cpp)
   target_sources(ome_infra_tests PRIVATE tests/unit/wait.cpp)
   ome_tests(sim tests/unit/sim_ledger.cpp tests/unit/sim_market_view.cpp
             tests/unit/sim_quote.cpp tests/unit/sim_market_maker.cpp
@@ -161,6 +163,10 @@ if(OME_BUILD_BENCH)
   target_link_libraries(ome_branch_lab PRIVATE ome_verify)
   add_executable(ome_engine_stream bench/engine_stream.cpp)
   target_link_libraries(ome_engine_stream PRIVATE ome_verify)
+  add_executable(ome_alloc_lab bench/alloc_lab.cpp)
+  target_link_libraries(ome_alloc_lab PRIVATE ome_verify)
+  add_executable(ome_layout_lab bench/layout_lab.cpp)
+  target_link_libraries(ome_layout_lab PRIVATE ome_verify)
   target_compile_definitions(ome_latency_baseline PRIVATE OME_BASELINE)
   # P28: wait-policy scheduling lab.
   add_executable(ome_sched_lab bench/sched_lab.cpp)
