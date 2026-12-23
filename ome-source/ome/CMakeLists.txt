@@ -51,7 +51,7 @@ target_link_libraries(ome_core INTERFACE ome_contracts ome_infra)
 add_library(ome_sim INTERFACE)
 target_link_libraries(ome_sim INTERFACE ome_core)
 add_library(ome_verify INTERFACE)
-target_link_libraries(ome_verify INTERFACE ome_core)
+target_link_libraries(ome_verify INTERFACE ome_core ome_sim)
 target_include_directories(ome_verify INTERFACE .)
 add_compile_options(-Wall -Wextra -Wpedantic)
 
@@ -65,7 +65,7 @@ if(BUILD_TESTING)
   ome_tests(core tests/unit/core.cpp tests/unit/book_view.cpp tests/unit/recovery.cpp
             tests/unit/iceberg.cpp tests/unit/allocation.cpp
             tests/unit/auction.cpp)
-  ome_tests(verify tests/reference/verify.cpp)
+  ome_tests(verify tests/reference/verify.cpp tests/reference/sim_flow.cpp)
   ome_tests(sim tests/unit/sim_random.cpp tests/unit/sim_scenario.cpp
             tests/unit/sim_generator.cpp tests/unit/sim_stats.cpp
             tests/unit/sim_replay.cpp)
