@@ -51,6 +51,29 @@ if(OME_LTO)
   endif()
   set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
 endif()
+# Profile-guided optimization (GCC): build with "generate", run a training
+# workload, then build with "use". Profile names are relative to the build
+# directory, so the use build may live in a different directory.
+set(OME_PGO "" CACHE STRING "Profile-guided optimization: generate, use or empty")
+set(OME_PGO_DIR "${CMAKE_BINARY_DIR}/pgo-profile" CACHE PATH "Directory of .gcda profiles")
+if(OME_PGO)
+  if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    message(FATAL_ERROR "OME_PGO currently supports GCC only")
+  endif()
+  set(ome_pgo_prefix -fprofile-prefix-path=${CMAKE_BINARY_DIR})
+  if(OME_PGO STREQUAL "generate")
+    add_compile_options(-fprofile-generate=${OME_PGO_DIR} ${ome_pgo_prefix} -fprofile-update=atomic)
+    add_link_options(-fprofile-generate=${OME_PGO_DIR})
+  elseif(OME_PGO STREQUAL "use")
+    # Partial training keeps code the training run never reached optimized
+    # for speed rather than size.
+    add_compile_options(-fprofile-use=${OME_PGO_DIR} ${ome_pgo_prefix} -fprofile-partial-training
+                        -Wno-missing-profile)
+    add_link_options(-fprofile-use=${OME_PGO_DIR})
+  else()
+    message(FATAL_ERROR "OME_PGO must be generate, use or empty")
+  endif()
+endif()
 add_library(ome_contracts INTERFACE)
 target_include_directories(ome_contracts INTERFACE include)
 target_compile_features(ome_contracts INTERFACE cxx_std_20)
