@@ -8,6 +8,7 @@
 #include <bit>
 #include <charconv>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
@@ -80,6 +81,10 @@ constexpr const char* kUsage =
 
 Options parse(int argc, char** argv) {
   if (argc < 2) throw std::invalid_argument(kUsage);
+  if (std::string_view(argv[1]) == "--help" || std::string_view(argv[1]) == "-h") {
+    std::cout << kUsage;
+    std::exit(0);
+  }
   Options o;
   o.path = argv[1];
   std::uint32_t spike_ppm = 0;
