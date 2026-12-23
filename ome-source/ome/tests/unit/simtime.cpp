@@ -2,12 +2,12 @@
 
 #include <algorithm>
 #include <array>
-
 #include <set>
-#include <tuple>
 #include <string>
+#include <tuple>
 #include <vector>
 
+#include "ome/simtime/delay.hpp"
 #include "ome/simtime/event_queue.hpp"
 #include "ome/simtime/rng.hpp"
 
@@ -140,6 +140,72 @@ TEST(SimQueue, MovesPayloadsAndReportsTop) {
   EXPECT_EQ(q.pop().value, std::vector<int>{7});
   EXPECT_EQ(q.pop().value.size(), 100U);
   EXPECT_TRUE(q.empty());
+}
+
+TEST(SimChannel, ConstantDelayIsExact) {
+  Channel link(DelayModel::constant(1500), Rng(1));
+  EXPECT_EQ(link.deliver(0), 1500);
+  EXPECT_EQ(link.deliver(10), 1510);
+  EXPECT_EQ(link.deliver(10'000), 11'500);
+}
+
+TEST(SimChannel, JitterStaysWithinBoundsAndVaries) {
+  Channel link(DelayModel{.base = 100, .jitter = 50, .fifo = false}, Rng(2));
+  std::set<Nanos> seen;
+  for (Nanos t = 0; t < 100'000; t += 10) {
+    const auto d = link.deliver(t) - t;
+    ASSERT_GE(d, 100);
+    ASSERT_LE(d, 150);
+    seen.insert(d);
+  }
+  EXPECT_EQ(seen.size(), 51U);  // Every value in [100, 150] occurs.
+}
+
+TEST(SimChannel, SpikesOccurAtConfiguredRate) {
+  Channel link(DelayModel{.base = 10, .spike_ppm = 10'000, .spike = 1000, .fifo = false},
+               Rng(3));
+  int spikes = 0;
+  for (Nanos t = 0; t < 100'000; ++t) {
+    const auto d = link.deliver(t) - t;
+    ASSERT_TRUE(d == 10 || d == 1010);
+    spikes += d == 1010;
+  }
+  EXPECT_NEAR(spikes, 1000, 160);  // 1% of 100,000, about 5 sigma.
+}
+
+TEST(SimChannel, FifoLinkNeverReordersButDatagramLinkCan) {
+  const DelayModel jittery{.base = 0, .jitter = 1000};
+  Channel stream(jittery, Rng(4));
+  auto datagram_model = jittery;
+  datagram_model.fifo = false;
+  Channel datagram(datagram_model, Rng(4));
+  Nanos last_stream = 0, last_datagram = 0;
+  bool reordered = false;
+  for (Nanos t = 0; t < 10'000; t += 5) {
+    const auto s = stream.deliver(t);
+    EXPECT_GE(s, last_stream);
+    EXPECT_GE(s, t);
+    last_stream = s;
+    const auto d = datagram.deliver(t);
+    reordered |= d < last_datagram;
+    last_datagram = d;
+  }
+  EXPECT_TRUE(reordered);
+}
+
+TEST(SimChannel, SameSeedSameDelays) {
+  const DelayModel m{.base = 7, .jitter = 900, .spike_ppm = 50'000, .spike = 5000};
+  Channel a(m, Rng(9)), b(m, Rng(9));
+  for (Nanos t = 0; t < 50'000; t += 3) ASSERT_EQ(a.deliver(t), b.deliver(t));
+}
+
+TEST(SimChannel, ModelValidation) {
+  EXPECT_TRUE(DelayModel{}.valid());
+  EXPECT_FALSE(DelayModel{.base = -1}.valid());
+  EXPECT_FALSE(DelayModel{.jitter = -1}.valid());
+  EXPECT_FALSE(DelayModel{.spike_ppm = 1'000'001}.valid());
+  EXPECT_FALSE((DelayModel{.bursts = {{.start = 5, .end = 4, .extra = 1}}}.valid()));
+  EXPECT_FALSE((DelayModel{.bursts = {{.start = 0, .end = 4, .extra = -1}}}.valid()));
 }
 
 }  // namespace
