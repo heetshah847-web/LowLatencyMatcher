@@ -10,6 +10,8 @@
 // 2. throughput: a streaming producer, queue mostly non-empty
 // 3. handoff latency: ping-pong over two queues of the same layout, so each
 //    message crosses while the other side is spinning on it
+// 4. control: no queue at all, two threads each bumping a private counter
+//    8, 64 or 128 bytes away from the other's, to size the raw effect
 //
 //   ome_false_sharing [messages] [repetitions] [producer_cpu] [consumer_cpu] [capacity]
 #include <algorithm>
@@ -18,6 +20,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <functional>
 #include <memory>
 #include <thread>
 #include <type_traits>
@@ -207,6 +210,53 @@ void latency(const Config& cfg) {
   }
 }
 
+// Each thread owns one counter and nobody reads the other's, so any slowdown
+// at 8 bytes apart is pure line ping-pong.
+double counters_once(const Config& cfg, std::size_t distance, std::uint64_t iterations) {
+  struct alignas(256) Cells {
+    std::atomic<std::uint64_t> words[32];
+  };
+  auto cells = std::make_unique<Cells>();
+  for (auto& w : cells->words) w.store(0);
+  std::atomic<int> ready{0};
+  std::atomic<bool> go{false};
+  auto bump = [&](unsigned cpu, std::atomic<std::uint64_t>& c) {
+    ome::pin_thread(cpu);
+    ready.fetch_add(1);
+    while (!go.load(std::memory_order_acquire)) ome::spin_pause();
+    for (std::uint64_t i = 0; i < iterations; ++i) {
+      c.store(c.load(std::memory_order_relaxed) + 1, std::memory_order_relaxed);
+    }
+  };
+  std::thread a(bump, cfg.producer_cpu, std::ref(cells->words[0]));
+  std::thread b(bump, cfg.consumer_cpu, std::ref(cells->words[distance / 8]));
+  while (ready.load() != 2) ome::spin_pause();
+  const auto start = Clock::now();
+  go.store(true, std::memory_order_release);
+  a.join();
+  b.join();
+  const auto ns = std::chrono::duration<double, std::nano>(Clock::now() - start).count();
+  if (cells->words[0].load() != iterations) std::exit(1);
+  return ns / iterations;
+}
+
+void counters(const Config& cfg) {
+  const std::uint64_t iterations = cfg.messages;
+  const std::size_t distances[] = {8, 64, 128};
+  std::vector<double> results[3];
+  counters_once(cfg, 128, iterations / 10);
+  for (unsigned r = 0; r < cfg.repetitions; ++r) {
+    for (int d = 0; d < 3; ++d) results[d].push_back(counters_once(cfg, distances[d], iterations));
+  }
+  std::printf("\n# Control: two private counters, %llu increments each (ns/increment)\n",
+              static_cast<unsigned long long>(iterations));
+  std::printf("%-8s %9s %9s %9s\n", "apart", "median", "min", "max");
+  for (int d = 0; d < 3; ++d) {
+    const auto s = summarize(results[d]);
+    std::printf("%5zu B  %9.2f %9.2f %9.2f\n", distances[d], s.median, s.min, s.max);
+  }
+}
+
 unsigned parse(char* arg, unsigned fallback) {
   return arg ? static_cast<unsigned>(std::strtoul(arg, nullptr, 10)) : fallback;
 }
@@ -227,4 +277,5 @@ int main(int argc, char** argv) {
   print_memory<Line128>(cfg);
   throughput(cfg);
   latency(cfg);
+  counters(cfg);
 }
