@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "ome/simtime/ledger.hpp"
+#include "ome/simtime/order_tracker.hpp"
 #include "ome/simtime/rng.hpp"
 
 namespace ome::simtime {
@@ -81,6 +82,84 @@ TEST(LedgerTest, TradesBetweenTradersConserveCashAndUnits) {
   EXPECT_EQ(units, 0);
   EXPECT_EQ(paid, venue);
   EXPECT_EQ(cash + venue, 0);
+}
+
+NewOrder ioc(OrderId id, Side side, Price price, Quantity qty) {
+  return NewOrder{id, 1, side, OrderType::Limit, TimeInForce::IOC, price, qty, 5};
+}
+
+TEST(Tracker, IocLifecycleBooksTakerFillsAndResidualCancel) {
+  OrderTracker t;
+  Ledger l;
+  const FeeSchedule fees{.taker_bps = 10};
+  t.sent(ioc(7, Side::Buy, 1000, 10));
+  EXPECT_EQ(t.open(Side::Buy), 10);
+  EXPECT_TRUE(t.on(Accepted{7, 1}, l, fees));
+  EXPECT_TRUE(t.find(7)->acked);
+  EXPECT_TRUE(t.on(Fill{99, 7, 1, 998, 4}, l, fees));
+  EXPECT_EQ(t.open(Side::Buy), 6);
+  EXPECT_EQ(l.position, 4);
+  EXPECT_EQ(l.cash, -(998 * 4) - 4);  // 3,992 * 10 bps = 3.992 -> 4.
+  EXPECT_EQ(l.taker_fills, 1U);
+  EXPECT_TRUE(t.on(Cancelled{7, 1, 6, Reason::Unfilled}, l, fees));
+  EXPECT_EQ(t.live(), 0U);
+  EXPECT_EQ(t.open(Side::Buy), 0);
+  EXPECT_EQ(t.cancels(), 1U);
+}
+
+TEST(Tracker, RestingOrderFilledAsMakerIsRetired) {
+  OrderTracker t;
+  Ledger l;
+  t.sent(NewOrder{3, 1, Side::Sell, OrderType::Limit, TimeInForce::GTC, 1005, 5, 5});
+  t.on(Accepted{3, 1}, l, {});
+  t.on(Fill{3, 50, 1, 1005, 2}, l, {});
+  EXPECT_EQ(t.open(Side::Sell), 3);
+  t.on(Fill{3, 51, 1, 1005, 3}, l, {});
+  EXPECT_EQ(t.live(), 0U);
+  EXPECT_EQ(l.position, -5);
+  EXPECT_EQ(l.maker_fills, 2U);
+}
+
+TEST(Tracker, RejectsReleaseExposureAndCountByReason) {
+  OrderTracker t;
+  Ledger l;
+  auto fok = ioc(8, Side::Sell, 990, 20);
+  fok.tif = TimeInForce::FOK;
+  t.sent(fok);
+  t.sent(ioc(9, Side::Sell, 990, 5));
+  EXPECT_EQ(t.open(Side::Sell), 25);
+  EXPECT_TRUE(t.on(Rejected{8, 1, Reason::Unfilled}, l, {}));
+  EXPECT_TRUE(t.on(Rejected{9, 1, Reason::Capacity}, l, {}));
+  EXPECT_EQ(t.open(Side::Sell), 0);
+  EXPECT_EQ(t.rejects(Reason::Unfilled), 1U);
+  EXPECT_EQ(t.rejects(Reason::Capacity), 1U);
+  EXPECT_EQ(t.rejects(), 2U);
+  EXPECT_EQ(l.position, 0);
+}
+
+TEST(Tracker, IgnoresOtherTradersEvents) {
+  OrderTracker t;
+  Ledger l;
+  t.sent(ioc(1, Side::Buy, 100, 1));
+  EXPECT_FALSE(t.on(Accepted{2, 1}, l, {}));
+  EXPECT_FALSE(t.on(Fill{3, 4, 1, 100, 1}, l, {}));
+  EXPECT_FALSE(t.on(Cancelled{5, 1, 1, Reason::User}, l, {}));
+  EXPECT_FALSE(t.on(Rejected{6, 1, Reason::Invalid}, l, {}));
+  EXPECT_FALSE(t.on(BookUpdate{1, Side::Buy, 100, 1, 100, 1}, l, {}));
+  EXPECT_EQ(t.live(), 1U);
+  EXPECT_EQ(l.position, 0);
+}
+
+TEST(Tracker, SelfTradeBooksBothSides) {
+  OrderTracker t;
+  Ledger l;
+  const FeeSchedule fees{.maker_bps = -1, .taker_bps = 2};
+  t.sent(NewOrder{1, 1, Side::Sell, OrderType::Limit, TimeInForce::GTC, 10'000, 1, 5});
+  t.sent(ioc(2, Side::Buy, 10'000, 1));
+  EXPECT_TRUE(t.on(Fill{1, 2, 1, 10'000, 1}, l, fees));
+  EXPECT_EQ(l.position, 0);
+  EXPECT_EQ(l.fees, 1);  // Taker 2 ticks, maker rebate 1.
+  EXPECT_EQ(l.cash, -1);
 }
 
 }  // namespace
