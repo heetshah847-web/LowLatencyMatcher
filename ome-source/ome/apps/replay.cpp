@@ -44,6 +44,8 @@ struct Options {
   bool journal = false;          // Contiguous sequences, no rejects.
   std::uint64_t every = 0;       // Print a state checkpoint every N requests.
   Allocations allocation{};
+  const StateLog* verify = nullptr;  // Check each recorded checkpoint.
+  std::uint64_t dump = 0;            // Print the canonical state after N requests.
 };
 
 void replay(const Options& opt) {
@@ -57,7 +59,8 @@ void replay(const Options& opt) {
     out.open(opt.output, std::ios::binary);
   }
   RecordingSink sink;
-  const auto capacity = opt.journal ? 65536U * kMaxSymbol : 65536U;
+  // A journal (or a state dump of one) may hold 16 shards' worth of orders.
+  const auto capacity = opt.journal || opt.dump ? 65536U * kMaxSymbol : 65536U;
   MatchingEngine<RecordingSink> engine(sink, capacity);
   for (Symbol s = 1; s <= kMaxSymbol; ++s)
     if (!engine.set_allocation(s, opt.allocation[s - 1]))
@@ -66,6 +69,22 @@ void replay(const Options& opt) {
   auto checkpoint = [&](std::uint64_t seq) {
     std::cout << state_line({seq, checksum(engine)}) << '\n';
   };
+  std::span<const StateRecord> pending;
+  if (opt.verify) pending = opt.verify->records;
+  std::uint64_t verified = 0;
+  auto check = [&](std::uint64_t seq) {
+    if (pending.empty() || pending.front().seq != seq) return;
+    const auto actual = checksum(engine);
+    if (actual != pending.front().checksum)
+      throw std::runtime_error("state checksum mismatch at journal record " +
+                               std::to_string(seq) + ": log has " + state_line(pending.front()) +
+                               ", replay has " + state_line({seq, actual}) +
+                               "\nrun --state " + std::to_string(seq) +
+                               " on a good copy and on this journal and diff the output");
+    pending = pending.subspan(1);
+    ++verified;
+  };
+  check(0);
   std::uint64_t requests = 0, events = 0, fills = 0, rejects = 0;
   std::array<char, 64> buffer{};
   while (in.read(buffer.data(), buffer.size())) {
@@ -87,9 +106,20 @@ void replay(const Options& opt) {
       if (opt.output) write_frame(out, frame_of(frame->seq, e));
     }
     if (opt.every && requests % opt.every == 0) checkpoint(requests);
+    check(requests);
+    if (opt.dump && requests == opt.dump) break;
+  }
+  if (opt.dump) {
+    if (requests != opt.dump) throw std::runtime_error("stream ends before that request");
+    std::cout << describe(canonical(engine));
+    std::cerr << state_line({requests, checksum(engine)}) << '\n';
+    return;
   }
   if (!in.eof() || in.gcount() != 0)
     throw std::runtime_error("truncated or unreadable stream");
+  if (!pending.empty())
+    throw std::runtime_error("checkpoint " + std::to_string(pending.front().seq) +
+                             " is past the end of the journal");
   if (opt.output) out.close();
   if (!engine.valid()) throw std::runtime_error("book invariant failed");
   // The final state always gets a line, so two runs compare end to end.
@@ -97,6 +127,7 @@ void replay(const Options& opt) {
   (opt.every ? std::cerr : std::cout)
       << "requests=" << requests << " events=" << events << " fills=" << fills
       << " rejects=" << rejects << " resting=" << engine.size() << '\n';
+  if (opt.verify) std::cout << "verified " << verified << " state checkpoints\n";
 }
 }  // namespace
 }  // namespace ome
@@ -118,6 +149,25 @@ int main(int argc, char** argv) try {
       ome::replay(opt);
       return 0;
     }
+  } else if (mode == "--verify") {
+    if (argc == 4) {
+      const auto log = ome::read_state_log(argv[2]);
+      opt.journal = true;
+      opt.verify = &log;
+      opt.allocation = log.allocation;
+      opt.input = argv[3];
+      ome::replay(opt);
+      return 0;
+    }
+  } else if (mode == "--state") {
+    if (argc == 4 || argc == 5) {
+      opt.dump = ome::number(argv[2]);
+      if (!opt.dump) throw std::invalid_argument("request count must be positive");
+      opt.input = argv[3];
+      if (argc == 5) opt.allocation = ome::parse_allocation_spec(argv[4]);
+      ome::replay(opt);
+      return 0;
+    }
   } else if (mode == "--journal") {
     if (argc == 3 || argc == 4) {
       opt.journal = true;
@@ -134,7 +184,9 @@ int main(int argc, char** argv) try {
   }
   std::cerr << "usage: ome_replay --generate FILE COUNT [SEED]\n"
                "       ome_replay [--journal] FILE [EVENTS]\n"
-               "       ome_replay --checksum EVERY FILE [ALLOCATION]\n";
+               "       ome_replay --checksum EVERY FILE [ALLOCATION]\n"
+               "       ome_replay --state COUNT FILE [ALLOCATION]\n"
+               "       ome_replay --verify STATE_LOG JOURNAL\n";
   return 2;
 } catch (const std::exception& e) {
   std::cerr << e.what() << '\n';
