@@ -237,3 +237,31 @@ if(BUILD_TESTING)
   add_test(NAME replica COMMAND ome_replica_tests)
   set_tests_properties(replica PROPERTIES TIMEOUT 120)
 endif()
+
+# P30: FIX 4.4 order entry. Header-only codec and session; the gateway process
+# forwards to ome_server over the binary protocol. See docs/protocols/fix.md.
+add_library(ome_fix INTERFACE)
+target_link_libraries(ome_fix INTERFACE ome_contracts)
+if(BUILD_TESTING)
+  ome_tests(fix tests/unit/fix_codec.cpp tests/unit/fix_orders.cpp
+            tests/unit/fix_session.cpp tests/unit/fix_store.cpp)
+  target_link_libraries(ome_fix_tests PRIVATE ome_core)
+endif()
+add_library(ome_fix_net src/fix/gateway.cpp)
+target_link_libraries(ome_fix_net PUBLIC ome_fix PRIVATE ome::client)
+add_executable(ome_fix_gateway apps/fix_gateway.cpp)
+target_link_libraries(ome_fix_gateway PRIVATE ome_fix_net)
+if(BUILD_TESTING)
+  add_executable(ome_fix_gateway_tests tests/unit/fix_gateway.cpp)
+  target_link_libraries(ome_fix_gateway_tests PRIVATE ome_fix GTest::gtest_main)
+  target_compile_definitions(ome_fix_gateway_tests PRIVATE
+    OME_SERVER_PATH="$<TARGET_FILE:ome_server>"
+    OME_FIX_GATEWAY_PATH="$<TARGET_FILE:ome_fix_gateway>")
+  add_dependencies(ome_fix_gateway_tests ome_server ome_fix_gateway)
+  add_test(NAME fix_gateway COMMAND ome_fix_gateway_tests)
+  set_tests_properties(fix_gateway PROPERTIES TIMEOUT 120)
+endif()
+if(OME_BUILD_BENCH)
+  add_executable(ome_fix_bench bench/fix_codec.cpp)
+  target_link_libraries(ome_fix_bench PRIVATE ome_fix benchmark::benchmark_main)
+endif()
