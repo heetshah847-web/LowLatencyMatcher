@@ -93,6 +93,8 @@ if(OME_BUILD_BENCH)
   target_compile_definitions(ome_bench_baseline PRIVATE OME_BASELINE)
   add_executable(ome_hash_lab bench/hash_lab.cpp)
   target_link_libraries(ome_hash_lab PRIVATE ome_verify)
+  add_executable(ome_alloc_lab bench/alloc_lab.cpp)
+  target_link_libraries(ome_alloc_lab PRIVATE ome_verify)
   target_compile_definitions(ome_latency_baseline PRIVATE OME_BASELINE)
 endif()
 
