@@ -81,6 +81,8 @@ endif()
 
 add_executable(ome_replay apps/replay.cpp)
 target_link_libraries(ome_replay PRIVATE ome_verify)
+add_executable(ome_replica apps/replica.cpp)
+target_link_libraries(ome_replica PRIVATE ome_core)
 if(OME_BUILD_BENCH)
   add_executable(ome_bench_compare bench/compare.cpp)
   foreach(suffix "" "_baseline")
