@@ -14,7 +14,7 @@ namespace {
 // Hand-driven cluster: messages wait in one FIFO queue until delivered, and a
 // filter can drop them. No randomness beyond each node's own timer seed.
 struct Bench {
-  explicit Bench(std::size_t n, Config config = {}) {
+  explicit Bench(std::size_t n, Config c = {}) : config(c) {
     config.cluster_size = n;
     for (NodeId i = 0; i < n; ++i) {
       storage.push_back(std::make_unique<MemoryStorage>());
@@ -22,6 +22,19 @@ struct Bench {
     }
   }
   Node& operator[](NodeId i) { return *nodes[i]; }
+  // Simulates a crash and restart: only storage survives.
+  void restart(NodeId i) {
+    nodes[i] = std::make_unique<Node>(i, config, *storage[i], 900 + i);
+  }
+  // Replaces node i's durable state, then restarts it.
+  void seed(NodeId i, Term term, std::initializer_list<Term> terms) {
+    std::vector<Entry> entries;
+    for (auto t : terms) entries.push_back(Entry{t, {std::byte(entries.size() + 1)}});
+    storage[i]->save_vote(term, kNoNode);
+    storage[i]->save_log(1, entries);
+    restart(i);
+  }
+  Config config;
   void collect() {
     for (auto& n : nodes)
       for (auto& m : n->take_messages()) queue.push_back(std::move(m));
@@ -146,6 +159,83 @@ TEST(RaftElection, VoteSurvivesRestart) {
   auto out = restarted.take_messages();
   ASSERT_EQ(out.size(), 1u);
   EXPECT_FALSE(std::get<VoteReply>(out[0].body).granted);
+}
+
+std::vector<std::byte> cmd(unsigned char b) { return {std::byte{b}}; }
+
+TEST(RaftReplication, OnlyLeaderAcceptsProposals) {
+  Bench b(3);
+  EXPECT_FALSE(b[0].propose(cmd(1)));
+  b.timeout(0);
+  b.settle();
+  EXPECT_FALSE(b[1].propose(cmd(1)));
+  EXPECT_TRUE(b[0].propose(cmd(1)));
+}
+
+TEST(RaftReplication, FollowersCopyTheLeaderLog) {
+  Bench b(3);
+  b.timeout(0);
+  b.settle();
+  for (unsigned char i = 1; i <= 5; ++i) ASSERT_TRUE(b[0].propose(cmd(i)));
+  b.settle();
+  for (NodeId i : {1u, 2u}) {
+    EXPECT_EQ(b[i].log(), b[0].log());
+    EXPECT_EQ(b.storage[i]->load().log, b[0].log());
+  }
+}
+
+TEST(RaftReplication, ConflictingSuffixIsTruncated) {
+  Bench b(3);
+  b.seed(0, 3, {1, 1, 3});
+  b.seed(1, 3, {1, 1, 3});
+  b.seed(2, 2, {1, 1, 2, 2, 2});  // entries 3..5 from a deposed term-2 leader
+  b.timeout(0);
+  b.settle();
+  ASSERT_EQ(b[0].role(), Role::Leader);
+  EXPECT_EQ(b[2].log(), b[0].log());
+  EXPECT_EQ(b.storage[2]->load().log, b[0].log());
+  EXPECT_EQ(b[2].log().last_index(), 3u);
+}
+
+TEST(RaftReplication, LaggingFollowerCatchesUpInBatches) {
+  Config c;
+  c.max_batch = 2;
+  Bench b(3, c);
+  b.timeout(0);
+  b.settle();
+  b.filter = [](const Message& m) { return m.to != 2 && m.from != 2; };
+  for (unsigned char i = 1; i <= 9; ++i) ASSERT_TRUE(b[0].propose(cmd(i)));
+  b.settle();
+  EXPECT_EQ(b[2].log().last_index(), 0u);
+  b.filter = nullptr;
+  b[0].tick();
+  b[0].tick();
+  b[0].tick();  // heartbeat
+  b.settle();
+  EXPECT_EQ(b[2].log(), b[0].log());
+}
+
+TEST(RaftReplication, DelayedShortAppendDoesNotTruncate) {
+  Bench b(2);
+  b.timeout(0);
+  b.settle();
+  b[0].propose(cmd(1));
+  auto early = b[0].take_messages();  // carries entry 1 only
+  b[0].propose(cmd(2));
+  b.settle();
+  ASSERT_EQ(b[1].log().last_index(), 2u);
+  for (auto& m : early) b[1].receive(m);  // arrives late
+  EXPECT_EQ(b[1].log().last_index(), 2u);
+}
+
+TEST(RaftReplication, FollowerRejectsGapAndPointsPastItsEnd) {
+  Bench b(2);
+  b[1].receive(Message{0, 1, AppendRequest{1, 4, 1, {Entry{1, {}}}, 0}});
+  auto out = b[1].take_messages();
+  ASSERT_EQ(out.size(), 1u);
+  auto r = std::get<AppendReply>(out[0].body);
+  EXPECT_FALSE(r.success);
+  EXPECT_EQ(r.hint, 1u);
 }
 
 TEST(RaftElection, InvalidConfigIsRejected) {

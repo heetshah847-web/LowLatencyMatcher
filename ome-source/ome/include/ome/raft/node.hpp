@@ -1,7 +1,10 @@
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
+#include <span>
 #include <stdexcept>
 #include <utility>
 #include <variant>
@@ -21,6 +24,7 @@ struct Config {
   unsigned election_min = 10;  // randomized timeout in [min, max]
   unsigned election_max = 20;
   unsigned heartbeat = 3;
+  std::size_t max_batch = 64;  // entries per AppendEntries
 };
 
 // splitmix64: small, seedable and identical on every platform, unlike the
@@ -50,7 +54,8 @@ class Node {
       : id_(id), config_(config), storage_(storage), rng_(seed), state_(storage.load()) {
     if (config.cluster_size == 0 || id >= config.cluster_size ||
         config.election_min == 0 || config.election_min > config.election_max ||
-        config.heartbeat == 0 || config.heartbeat >= config.election_min)
+        config.heartbeat == 0 || config.heartbeat >= config.election_min ||
+        config.max_batch == 0)
       throw std::invalid_argument("raft config");
     reset_election_timer();
   }
@@ -70,6 +75,15 @@ class Node {
     if (m.to != id_ || m.from >= config_.cluster_size || m.from == id_) return;
     if (m.term() > state_.term) become_follower(m.term(), kNoNode);
     std::visit([&](const auto& body) { on(m.from, body); }, m.body);
+  }
+
+  // Appends a command if this node believes it leads. Returns its index; the
+  // entry is only safe once committed.
+  std::optional<Index> propose(std::vector<std::byte> command) {
+    if (role_ != Role::Leader) return std::nullopt;
+    append_local(Entry{state_.term, std::move(command)});
+    broadcast_append();
+    return state_.log.last_index();
   }
 
   std::vector<Message> take_messages() { return std::exchange(outbox_, {}); }
@@ -110,9 +124,57 @@ class Node {
     if (role_ != Role::Follower) become_follower(state_.term, state_.voted_for);
     leader_ = from;
     reset_election_timer();
-    send(from, AppendReply{state_.term, true, r.prev_index, 0});
+    auto& log = state_.log;
+    if (!log.matches(r.prev_index, r.prev_term)) {
+      const auto hint =
+          r.prev_index > log.last_index() ? log.last_index() + 1 : log.first_of_term(r.prev_index);
+      send(from, AppendReply{state_.term, false, 0, hint});
+      return;
+    }
+    // Skip entries already present. Truncate only at a real conflict, so a
+    // delayed, shorter AppendEntries never removes newer entries.
+    std::size_t skip = 0;
+    while (skip < r.entries.size()) {
+      const auto index = r.prev_index + 1 + skip;
+      if (index > log.last_index() || log.term_at(index) != r.entries[skip].term) break;
+      ++skip;
+    }
+    if (skip < r.entries.size()) {
+      const auto first = r.prev_index + 1 + skip;
+      const auto fresh = std::span{r.entries}.subspan(skip);
+      replace_suffix(log, first, fresh);
+      storage_.save_log(first, fresh);
+    }
+    const auto match = r.prev_index + r.entries.size();
+    on_follower_commit(r.commit, match);
+    send(from, AppendReply{state_.term, true, match, 0});
   }
-  void on(NodeId /*from*/, const AppendReply& /*r*/) {}
+  void on(NodeId from, const AppendReply& r) {
+    if (role_ != Role::Leader || r.term != state_.term) return;
+    if (r.success) {
+      if (r.match <= match_[from]) return;  // stale or duplicated
+      match_[from] = r.match;
+      next_[from] = std::max(next_[from], r.match + 1);
+      on_match_advanced();
+      if (next_[from] <= state_.log.last_index()) send_append(from);
+      return;
+    }
+    if (r.hint >= next_[from]) return;  // stale rejection
+    next_[from] = std::max({match_[from] + 1, r.hint, Index{1}});
+    send_append(from);
+  }
+
+  // Hooks for the commit rule.
+  void on_follower_commit(Index /*leader_commit*/, Index /*match*/) {}
+  void on_match_advanced() {}
+  [[nodiscard]] Index commit_for_peers() const { return 0; }
+
+  void append_local(Entry entry) {
+    state_.log.append(std::move(entry));
+    const auto index = state_.log.last_index();
+    storage_.save_log(index, state_.log.slice(index, index));
+    match_[id_] = index;
+  }
 
   void start_election() {
     role_ = Role::Candidate;
@@ -141,15 +203,25 @@ class Node {
     role_ = Role::Leader;
     leader_ = id_;
     heartbeat_elapsed_ = 0;
+    next_.assign(config_.cluster_size, state_.log.last_index() + 1);
+    match_.assign(config_.cluster_size, 0);
+    match_[id_] = state_.log.last_index();
     broadcast_append();
   }
   void broadcast_append() {
+    heartbeat_elapsed_ = 0;
     for (NodeId peer = 0; peer < config_.cluster_size; ++peer) {
-      if (peer != id_) {
-        send(peer, AppendRequest{state_.term, state_.log.last_index(), state_.log.last_term(),
-                                 {}, 0});
-      }
+      if (peer != id_) send_append(peer);
     }
+  }
+  void send_append(NodeId peer) {
+    const auto& log = state_.log;
+    const auto prev = next_[peer] - 1;
+    const auto last = std::min<Index>(log.last_index(), prev + config_.max_batch);
+    auto entries = log.slice(prev + 1, last);
+    send(peer, AppendRequest{state_.term, prev, log.term_at(prev),
+                             std::vector<Entry>(entries.begin(), entries.end()),
+                             commit_for_peers()});
   }
 
   void persist_vote(Term term, NodeId vote) {
@@ -178,6 +250,8 @@ class Node {
   std::uint64_t heartbeat_elapsed_{};
   std::vector<bool> votes_;
   std::size_t vote_count_{};
+  std::vector<Index> next_;   // leader only: next index to send per peer
+  std::vector<Index> match_;  // leader only: highest index known replicated
   std::vector<Message> outbox_;
 };
 }  // namespace ome::raft
