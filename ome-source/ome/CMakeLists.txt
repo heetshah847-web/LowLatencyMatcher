@@ -113,6 +113,8 @@ add_executable(ome_server apps/server.cpp)
 target_link_libraries(ome_server PRIVATE ome_net)
 add_executable(ome_client apps/client.cpp)
 target_link_libraries(ome_client PRIVATE ome::client)
+add_executable(ome_market_maker apps/market_maker.cpp)
+target_link_libraries(ome_market_maker PRIVATE ome_sim)
 add_executable(ome_loadgen apps/loadgen.cpp)
 target_include_directories(ome_loadgen PRIVATE .)
 target_link_libraries(ome_loadgen PRIVATE ome::client ome_infra)
@@ -144,4 +146,19 @@ if(OME_HEADER_CHECKS)
     file(GENERATE OUTPUT "${source}" CONTENT "#include <${header}>\n")
     target_sources(ome_header_checks PRIVATE "${source}")
   endforeach()
+endif()
+
+if(BUILD_TESTING)
+  # Record a short run with buying and selling periods, then rebuild the
+  # bot's ledger from the recording alone.
+  set(mm_stream ${CMAKE_CURRENT_BINARY_DIR}/market_maker_test.bin)
+  add_test(NAME market_maker_run
+           COMMAND ome_market_maker run --periods balanced:300,buying:300,selling:300
+                   --take 40 --bias 90 --limit 40 --record ${mm_stream})
+  add_test(NAME market_maker_replay COMMAND ome_market_maker replay ${mm_stream})
+  add_test(NAME market_maker_journal COMMAND ome_replay --journal ${mm_stream})
+  set_tests_properties(market_maker_run PROPERTIES FIXTURES_SETUP mm_stream)
+  set_tests_properties(market_maker_replay market_maker_journal PROPERTIES FIXTURES_REQUIRED mm_stream)
+  add_test(NAME market_maker_usage COMMAND ome_market_maker run --limit 0)
+  set_tests_properties(market_maker_usage PROPERTIES WILL_FAIL TRUE)
 endif()
