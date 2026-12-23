@@ -144,6 +144,8 @@ add_library(ome_simtime INTERFACE)
 target_link_libraries(ome_simtime INTERFACE ome_core)
 add_executable(ome_latency_sim apps/latency_sim.cpp)
 target_link_libraries(ome_latency_sim PRIVATE ome_simtime)
+add_executable(ome_momentum apps/momentum.cpp)
+target_link_libraries(ome_momentum PRIVATE ome_simtime)
 if(OME_BUILD_BENCH)
   add_executable(ome_bench_simtime bench/latency_sim.cpp)
   target_include_directories(ome_bench_simtime PRIVATE .)
@@ -158,4 +160,9 @@ if(BUILD_TESTING)
      a=$($<TARGET_FILE:ome_latency_sim> sim_flow.bin --entry 3000:2000 --slow 20000:90000:4000:15000:300 | grep -o 'fingerprint=[0-9a-f]*') && \
      b=$($<TARGET_FILE:ome_latency_sim> sim_flow.bin --entry 3000:2000 --slow 20000:90000:4000:15000:300 | grep -o 'fingerprint=[0-9a-f]*') && \
      test -n \"$a\" && test \"$a\" = \"$b\"")
+  # P40: the same seeds must reproduce the bot's run exactly.
+  add_test(NAME momentum_cli COMMAND sh -c
+    "a=$($<TARGET_FILE:ome_momentum> --duration 30000000 --decisions) && \
+     b=$($<TARGET_FILE:ome_momentum> --duration 30000000 --decisions) && \
+     echo \"$a\" | grep -q '^decisions=[1-9]' && test \"$a\" = \"$b\"")
 endif()
