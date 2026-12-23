@@ -150,3 +150,6 @@ if(OME_HEADER_CHECKS)
     target_sources(ome_header_checks PRIVATE "${source}")
   endforeach()
 endif()
+
+add_executable(ome_raft_sim apps/raft_sim.cpp)
+target_link_libraries(ome_raft_sim PRIVATE ome_raft)
