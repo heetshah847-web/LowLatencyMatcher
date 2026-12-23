@@ -122,10 +122,10 @@ TEST(RaftElection, HigherTermDemotesLeaderAndClearsVote) {
   b.timeout(0);
   b.settle();
   ASSERT_EQ(b[0].role(), Role::Leader);
-  b[0].receive(Message{2, 0, VoteRequest{7, 0, 0}});
+  b[0].receive(Message{2, 0, VoteRequest{7, 1, 1}});
   EXPECT_EQ(b[0].role(), Role::Follower);
   EXPECT_EQ(b[0].term(), 7u);
-  // Same log, so the vote is granted in the new term and persisted.
+  // Log as up to date as the no-op, so the vote is granted in the new term and persisted.
   EXPECT_EQ(b[0].voted_for(), 2u);
   EXPECT_EQ(b.storage[0]->load().term, 7u);
 }
@@ -194,7 +194,7 @@ TEST(RaftReplication, ConflictingSuffixIsTruncated) {
   ASSERT_EQ(b[0].role(), Role::Leader);
   EXPECT_EQ(b[2].log(), b[0].log());
   EXPECT_EQ(b.storage[2]->load().log, b[0].log());
-  EXPECT_EQ(b[2].log().last_index(), 3u);
+  EXPECT_EQ(b[2].log().last_index(), 4u);  // plus the term-4 no-op
 }
 
 TEST(RaftReplication, LaggingFollowerCatchesUpInBatches) {
@@ -206,7 +206,7 @@ TEST(RaftReplication, LaggingFollowerCatchesUpInBatches) {
   b.filter = [](const Message& m) { return m.to != 2 && m.from != 2; };
   for (unsigned char i = 1; i <= 9; ++i) ASSERT_TRUE(b[0].propose(cmd(i)));
   b.settle();
-  EXPECT_EQ(b[2].log().last_index(), 0u);
+  EXPECT_EQ(b[2].log().last_index(), 1u);  // only the no-op
   b.filter = nullptr;
   b[0].tick();
   b[0].tick();
@@ -223,9 +223,9 @@ TEST(RaftReplication, DelayedShortAppendDoesNotTruncate) {
   auto early = b[0].take_messages();  // carries entry 1 only
   b[0].propose(cmd(2));
   b.settle();
-  ASSERT_EQ(b[1].log().last_index(), 2u);
+  ASSERT_EQ(b[1].log().last_index(), 3u);  // no-op, 1, 2
   for (auto& m : early) b[1].receive(m);  // arrives late
-  EXPECT_EQ(b[1].log().last_index(), 2u);
+  EXPECT_EQ(b[1].log().last_index(), 3u);
 }
 
 TEST(RaftReplication, FollowerRejectsGapAndPointsPastItsEnd) {

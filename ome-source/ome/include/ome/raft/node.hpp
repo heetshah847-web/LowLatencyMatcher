@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <span>
 #include <stdexcept>
@@ -88,6 +89,16 @@ class Node {
 
   std::vector<Message> take_messages() { return std::exchange(outbox_, {}); }
 
+  // Committed entries not yet handed to the state machine, in index order.
+  // After a restart this starts again from index 1 once commit is relearned.
+  std::vector<std::pair<Index, Entry>> take_committed() {
+    std::vector<std::pair<Index, Entry>> out;
+    for (; applied_ < commit_; ++applied_) out.emplace_back(applied_ + 1, state_.log.at(applied_ + 1));
+    return out;
+  }
+  [[nodiscard]] Index commit_index() const noexcept { return commit_; }
+  [[nodiscard]] Index applied_index() const noexcept { return applied_; }
+
   [[nodiscard]] NodeId id() const noexcept { return id_; }
   [[nodiscard]] Role role() const noexcept { return role_; }
   [[nodiscard]] Term term() const noexcept { return state_.term; }
@@ -164,16 +175,27 @@ class Node {
     send_append(from);
   }
 
-  // Hooks for the commit rule.
-  void on_follower_commit(Index /*leader_commit*/, Index /*match*/) {}
-  void on_match_advanced() {}
-  [[nodiscard]] Index commit_for_peers() const { return 0; }
+  // A follower may only trust the leader's commit index up to the last entry
+  // this request proved to match; anything later may still be replaced.
+  void on_follower_commit(Index leader_commit, Index match) {
+    commit_ = std::max(commit_, std::min(leader_commit, match));
+  }
+  // Raft §5.4.2: the leader counts replicas only for entries of its own
+  // term. Older entries commit indirectly once a newer entry above them does.
+  void on_match_advanced() {
+    auto sorted = match_;
+    std::ranges::sort(sorted, std::greater<>{});
+    const auto candidate = sorted[quorum() - 1];
+    if (candidate > commit_ && state_.log.term_at(candidate) == state_.term) commit_ = candidate;
+  }
+  [[nodiscard]] Index commit_for_peers() const { return commit_; }
 
   void append_local(Entry entry) {
     state_.log.append(std::move(entry));
     const auto index = state_.log.last_index();
     storage_.save_log(index, state_.log.slice(index, index));
     match_[id_] = index;
+    on_match_advanced();  // a single-node cluster commits at once
   }
 
   void start_election() {
@@ -206,6 +228,9 @@ class Node {
     next_.assign(config_.cluster_size, state_.log.last_index() + 1);
     match_.assign(config_.cluster_size, 0);
     match_[id_] = state_.log.last_index();
+    // The no-op gives the new term an entry, so earlier entries can commit
+    // without waiting for a client command (Raft §8).
+    append_local(Entry{state_.term, {}});
     broadcast_append();
   }
   void broadcast_append() {
@@ -250,6 +275,8 @@ class Node {
   std::uint64_t heartbeat_elapsed_{};
   std::vector<bool> votes_;
   std::size_t vote_count_{};
+  Index commit_{};   // volatile: highest index known committed
+  Index applied_{};  // volatile: highest index handed out by take_committed
   std::vector<Index> next_;   // leader only: next index to send per peer
   std::vector<Index> match_;  // leader only: highest index known replicated
   std::vector<Message> outbox_;
