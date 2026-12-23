@@ -134,5 +134,71 @@ TEST(MdSubscriber, AnInvalidSymbolIsAnIntegrityFailure) {
   EXPECT_TRUE(sub.needs_snapshot());
 }
 
+// A message lost for good: the subscriber stays stale until a snapshot, then
+// matches the engine and follows the feed again.
+TEST(MdSubscriber, ASnapshotRecoversALostMessage) {
+  Market market(*sim::preset("sweepy"), 3);
+  Subscriber sub;
+  std::vector<Message> feed;
+  for (int i = 0; i < 2'000; ++i) market.step(feed);
+  for (const auto& m : feed) {
+    if (m.seq != 700) sub.on(m);
+  }
+  ASSERT_FALSE(sub.live());
+  sub.recover(snapshot_of(market.publisher, market.engine));
+  ASSERT_TRUE(sub.live());
+  ASSERT_EQ(sub.depth(), visible_depth(market.engine));
+  EXPECT_EQ(sub.pending(), 0u);
+  for (int i = 0; i < 2'000; ++i) {
+    feed.clear();
+    market.step(feed);
+    for (const auto& m : feed) sub.on(m);
+  }
+  EXPECT_TRUE(sub.live());
+  EXPECT_EQ(sub.depth(), visible_depth(market.engine));
+  EXPECT_EQ(sub.counters().recoveries, 1u);
+}
+
+// Messages that arrive after the snapshot was taken but before it is applied
+// are kept and replayed on top of it.
+TEST(MdSubscriber, BufferedMessagesAfterTheSnapshotAreReplayed) {
+  Market market(*sim::preset("calm"), 4);
+  Subscriber sub;
+  std::vector<Message> before, after;
+  for (int i = 0; i < 500; ++i) market.step(before);
+  const auto snap = snapshot_of(market.publisher, market.engine);
+  for (int i = 0; i < 500; ++i) market.step(after);
+  // Everything before the snapshot is lost; everything after arrives first.
+  for (const auto& m : after) sub.on(m);
+  ASSERT_FALSE(sub.live());
+  sub.recover(snap);
+  EXPECT_TRUE(sub.live());
+  EXPECT_EQ(sub.depth(), visible_depth(market.engine));
+  EXPECT_EQ(sub.last_seq(), market.publisher.seq());
+}
+
+TEST(MdSubscriber, ASnapshotOlderThanADroppedMessageIsNotEnough) {
+  Subscriber sub;
+  const auto past = Subscriber::kMaxPending + 10;
+  for (std::uint64_t seq = 2; seq <= past; ++seq) sub.on(level(seq, 100 + Price(seq), 5));
+  ASSERT_TRUE(sub.needs_snapshot());
+  sub.recover({5, Depth{}});  // Older than the dropped messages near `past`.
+  EXPECT_FALSE(sub.live());
+  EXPECT_TRUE(sub.needs_snapshot());
+  sub.recover({past, Depth{}});
+  EXPECT_TRUE(sub.live());
+}
+
+TEST(MdSubscriber, ASnapshotClearsAnIntegrityFailure) {
+  Subscriber sub;
+  sub.on({1, LevelUpdate{1, Side::Sell, 105, 9, 104, 1}});  // Contradicts itself.
+  ASSERT_TRUE(sub.needs_snapshot());
+  Depth truth;
+  truth.set(1, Side::Sell, 105, 9);
+  sub.recover({1, truth});
+  EXPECT_TRUE(sub.live());
+  EXPECT_EQ(sub.depth(), truth);
+}
+
 }  // namespace
 }  // namespace ome::md
