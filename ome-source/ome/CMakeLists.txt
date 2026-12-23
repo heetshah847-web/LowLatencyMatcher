@@ -86,6 +86,10 @@ endif()
 
 add_executable(ome_replay apps/replay.cpp)
 target_link_libraries(ome_replay PRIVATE ome_verify)
+# Target name differs from the ome_sim library; the binary is still ome_sim.
+add_executable(ome_sim_app apps/sim.cpp)
+target_link_libraries(ome_sim_app PRIVATE ome_sim)
+set_target_properties(ome_sim_app PROPERTIES OUTPUT_NAME ome_sim)
 if(OME_BUILD_BENCH)
   add_executable(ome_bench_compare bench/compare.cpp)
   foreach(suffix "" "_baseline")

@@ -33,6 +33,8 @@ The buy fills three units at the maker's price of 995. Two units rest at 1000. T
 | `ome_replay --generate FILE COUNT [SEED]` | Writes reproducible 70/25/5 traffic on four symbols. The default seed is 42. |
 | `ome_replay FILE [EVENTS]` | Runs requests through one engine and optionally writes every event in binary form. |
 | `ome_replay --journal FILE [EVENTS]` | Validates a closed server journal's sequence numbers and rejects inconsistent records. Allows up to 16 shards' worth of live orders. |
+| `ome_sim --list` | Lists the synthetic market scenarios: calm, bursty, concentrated, wide and sweepy. |
+| `ome_sim SCENARIO COUNT [SEED] [--out FILE] [--closed] [--symbols N]` | Generates a seeded stream and prints each configured distribution against what was generated, with its tolerance. `--out` writes frames that `ome_replay FILE` runs. `--closed` feeds engine events back so cancels and modifies only target resting orders. See the [P38 notes](docs/experiments/P38-market-simulator.md). |
 | `ome_loadgen FILE [rate] [port]` | Replays at a target rate in requests/s, with up to 256 outstanding requests. Reports achieved rate, rejects and round-trip percentiles. |
 
 Generate a workload on a fresh book. Keep the stream, journal and event output in separate files. The generator and event writer truncate their output.
