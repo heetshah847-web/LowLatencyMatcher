@@ -66,7 +66,7 @@ if(BUILD_TESTING)
             tests/unit/iceberg.cpp tests/unit/allocation.cpp
             tests/unit/auction.cpp)
   ome_tests(verify tests/reference/verify.cpp)
-  ome_tests(sim tests/unit/sim_random.cpp)
+  ome_tests(sim tests/unit/sim_random.cpp tests/unit/sim_scenario.cpp)
   ome_tests(infra tests/unit/infra.cpp tests/stress/infra_spsc.cpp tests/unit/infra_persist.cpp
             tests/unit/hash_maps.cpp)
 endif()
