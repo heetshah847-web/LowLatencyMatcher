@@ -144,7 +144,8 @@ target_link_libraries(ome_ipc PUBLIC ome_contracts ome_infra PRIVATE ome_core)
 add_executable(ome_shm_server apps/shm_server.cpp)
 target_link_libraries(ome_shm_server PRIVATE ome_ipc)
 if(BUILD_TESTING)
-  add_executable(ome_ipc_tests tests/unit/ipc_ring.cpp tests/unit/ipc_server.cpp)
+  add_executable(ome_ipc_tests tests/unit/ipc_ring.cpp tests/unit/ipc_server.cpp
+                             tests/unit/ipc_restart.cpp)
   target_include_directories(ome_ipc_tests PRIVATE .)
   target_link_libraries(ome_ipc_tests PRIVATE ome_ipc ome_core ome::client GTest::gtest_main)
   target_compile_definitions(ome_ipc_tests PRIVATE OME_SERVER_PATH="$<TARGET_FILE:ome_server>"
