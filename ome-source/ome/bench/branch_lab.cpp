@@ -2,23 +2,26 @@
 // readable if/else?
 //
 // Each stream holds `orders` incoming limits against a fixed top of book
-// (bid 999, ask 1001). Sides alternate, so the side test is predictable. A
+// (bid 999, ask 1001). Sides alternate, so the side test is predictable
+// (pass "random" as the last argument to draw sides by a fair coin). A
 // fraction u of orders is "unpredictable": marketable or resting by a fair
 // coin. The rest are predictable resting orders. A perfect predictor can't do
-// better than u/2 mispredictions per order on the readable kernel.
+// better than u/2 mispredictions per order on the readable kernel (plus 1/2
+// for the side test when sides are random).
 //
 // For every u both kernels run on the identical stream, alternating which
 // goes first, for `repetitions` rounds. Reported: median, min and max
 // nanoseconds per order, TSC ticks per order and, when the kernel exposes a
 // PMU, core cycles and branch misses per order.
 //
-//   ome_branch_lab [orders] [repetitions] [cpu] [seed]
+//   ome_branch_lab [orders] [repetitions] [cpu] [seed] [alternate|random]
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <random>
+#include <string_view>
 #include <vector>
 
 #include "bench/branch_kernels.hpp"
@@ -33,14 +36,16 @@ using Clock = std::chrono::steady_clock;
 constexpr ome::Price kBid = 999;
 constexpr ome::Price kAsk = 1001;
 
-std::vector<Incoming> make_stream(std::size_t n, double unpredictable, std::uint64_t seed) {
+std::vector<Incoming> make_stream(std::size_t n, double unpredictable, std::uint64_t seed,
+                                  bool random_sides) {
   std::mt19937_64 rng(seed);
   std::uniform_real_distribution<double> coin(0, 1);
   std::uniform_int_distribution<int> depth(0, 4);
   std::vector<Incoming> v(n);
   for (std::size_t i = 0; i < n; ++i) {
     auto& o = v[i];
-    o.side = i % 2 ? ome::Side::Sell : ome::Side::Buy;
+    const bool sell = random_sides ? coin(rng) < 0.5 : i % 2 != 0;
+    o.side = sell ? ome::Side::Sell : ome::Side::Buy;
     o.qty = 1 + static_cast<ome::Quantity>(i % 7);
     const bool marketable = coin(rng) < unpredictable && coin(rng) < 0.5;
     const auto d = depth(rng);
@@ -88,12 +93,14 @@ int main(int argc, char** argv) {
   const unsigned reps = argc > 2 ? static_cast<unsigned>(std::strtoul(argv[2], nullptr, 10)) : 15;
   const unsigned cpu = argc > 3 ? static_cast<unsigned>(std::strtoul(argv[3], nullptr, 10)) : 2;
   const std::uint64_t seed = argc > 4 ? std::strtoull(argv[4], nullptr, 10) : 42;
+  const bool random_sides = argc > 5 && std::string_view(argv[5]) == "random";
   if (orders == 0 || reps == 0) return 2;
   ome::pin_thread(cpu);
   const ome::bench::Timer timer;
   ome::bench::PerfCounters pmu;
-  std::printf("P24 branch lab: %zu orders per stream, %u repetitions, CPU %u, seed %llu\n",
-              orders, reps, cpu, static_cast<unsigned long long>(seed));
+  std::printf("P24 branch lab: %zu orders per stream, %u repetitions, CPU %u, seed %llu, %s sides\n",
+              orders, reps, cpu, static_cast<unsigned long long>(seed),
+              random_sides ? "random" : "alternating");
   std::printf("timer %s; hardware counters %s\n\n", timer.name(),
               pmu.available() ? "available" : "n/a (perf_event_open failed: no PMU in this VM)");
   std::printf("%7s %10s | %-10s %8s %8s %8s %8s %8s %8s\n", "unpred", "expected", "kernel",
@@ -103,7 +110,7 @@ int main(int argc, char** argv) {
   std::vector<std::uint32_t> a(orders), b(orders);
   const double ratios[] = {0, 0.01, 0.02, 0.05, 0.10, 0.25, 0.50, 1.00};
   for (double u : ratios) {
-    const auto in = make_stream(orders, u, seed);
+    const auto in = make_stream(orders, u, seed, random_sides);
     Routed r1, r2;
     run(ome::bench::route_branchy, in, a, b, timer, pmu, r1);  // warm caches
     run(ome::bench::route_branchless, in, a, b, timer, pmu, r2);
@@ -134,7 +141,7 @@ int main(int argc, char** argv) {
         std::snprintf(miss, sizeof(miss), "%.4f", median(misses));
       }
       if (k == 0) {
-        std::printf("%6.0f%% %10.3f | ", u * 100, u / 2);
+        std::printf("%6.0f%% %10.3f | ", u * 100, u / 2 + (random_sides ? 0.5 : 0));
       } else {
         std::printf("%7s %10s | ", "", "");
       }
