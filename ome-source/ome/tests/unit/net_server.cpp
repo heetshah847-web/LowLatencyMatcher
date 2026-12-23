@@ -202,6 +202,49 @@ TEST_F(Server, KillAndRestartRestoresSnapshotAndJournalTail) {
   EXPECT_EQ(model.size(), 0U);
 }
 
+// A crossed call book must survive both a clean stop (snapshot) and a crash
+// (journal tail), and still uncross exactly as an uninterrupted engine would.
+TEST_F(Server, CallPhaseSurvivesSnapshotAndCrash) {
+  RecordingSink expected;
+  MatchingEngine<RecordingSink> model(expected);
+  auto compare = [&](Client& client, Request request) {
+    expected.events.clear();
+    model.process(request);
+    EXPECT_EQ(client.execute(request), expected.events);
+  };
+  auto ask = [](OrderId id, Price price, Quantity qty) {
+    return NewOrder{id, 1, Side::Sell, OrderType::Limit, TimeInForce::GTC, price, qty, 43};
+  };
+  {
+    Client client(port_);
+    compare(client, SetPhase{1, Phase::Auction, 0});
+    compare(client, bid(1));
+    compare(client, ask(2, 980, 6));
+    compare(client, bid(3, 2));
+  }
+  terminate(SIGTERM);
+  auto snapshot = load_snapshot<Bytes>(journal_.string() + ".snapshot");
+  ASSERT_TRUE(snapshot);
+  ASSERT_EQ(snapshot->second.size(), 4U);
+  EXPECT_EQ(decode(snapshot->second[0])->message, Message(SetPhase{1, Phase::Auction, 0}));
+  start();
+  {
+    Client client(port_);
+    compare(client, ask(4, 985, 9));
+    compare(client, SetPhase{1, Phase::Auction, 0});
+    terminate(SIGKILL);
+  }
+  start();
+  Client client(port_);
+  compare(client, ask(5, 990, 2));
+  compare(client, SetPhase{1, Phase::Continuous, 986});
+  compare(client, ask(6, 987, 1));
+  terminate(SIGTERM);
+  snapshot = load_snapshot<Bytes>(journal_.string() + ".snapshot");
+  ASSERT_TRUE(snapshot);
+  EXPECT_EQ(snapshot->second.size(), model.size());
+}
+
 TEST_F(Server, ConcurrentPipelinedSessions) {
   std::atomic<unsigned> accepted = 0, failures = 0;
   std::vector<std::jthread> clients;

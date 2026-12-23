@@ -12,6 +12,13 @@ Request parse(const std::string& action, std::istream& args) {
   Account account{};
   Price price{};
   Quantity qty{};
+  if (action == "auction" || action == "uncross") {
+    if (!(args >> symbol)) throw std::invalid_argument("expected symbol");
+    if (action == "auction") return SetPhase{symbol, Phase::Auction, 0};
+    Price reference = 0;
+    if (!(args >> reference)) reference = 0;
+    return SetPhase{symbol, Phase::Continuous, reference};
+  }
   if (!(args >> id >> symbol)) throw std::invalid_argument("expected id symbol");
   if (action == "cancel" && args >> account) return CancelOrder{id, symbol, account};
   if (!(args >> price >> qty >> account))
