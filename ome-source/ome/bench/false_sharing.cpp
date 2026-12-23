@@ -6,6 +6,11 @@
 // that background load drifts across all of them equally. Each figure is the
 // median over repetitions, with the minimum and maximum beside it.
 //
+// 1. memory: object size of each layout
+// 2. throughput: a streaming producer, queue mostly non-empty
+// 3. handoff latency: ping-pong over two queues of the same layout, so each
+//    message crosses while the other side is spinning on it
+//
 //   ome_false_sharing [messages] [repetitions] [producer_cpu] [consumer_cpu] [capacity]
 #include <algorithm>
 #include <atomic>
@@ -18,6 +23,8 @@
 #include <type_traits>
 #include <vector>
 
+#include "bench/histogram.hpp"
+#include "bench/timer.hpp"
 #include "ome/concurrency/spsc_queue.hpp"
 #include "ome/concurrency/thread_utils.hpp"
 
@@ -128,6 +135,78 @@ void throughput(const Config& cfg) {
   row("line128", line128);
 }
 
+struct Latency {
+  std::uint64_t p50, p99, p999, max;
+};
+
+// One thread sends a sequence number on `ping` and spins for its echo on
+// `pong`; the other echoes. The round trip is two one-way handoffs.
+template <typename Layout>
+Latency pingpong_once(const Config& cfg, const ome::bench::Timer& timer, std::uint64_t rounds) {
+  constexpr std::uint64_t kWarmup = 20'000;
+  auto ping = std::make_unique<Holder<Layout>>(cfg.capacity);
+  auto pong = std::make_unique<Holder<Layout>>(cfg.capacity);
+  auto hist = std::make_unique<ome::Histogram>();
+  std::thread echo([&] {
+    ome::pin_thread(cfg.consumer_cpu);
+    std::uint64_t v = 0;
+    for (std::uint64_t i = 0; i < kWarmup + rounds; ++i) {
+      while (!ping->q.pop(v)) ome::spin_pause();
+      while (!pong->q.push(v)) ome::spin_pause();
+    }
+  });
+  std::thread initiator([&] {
+    ome::pin_thread(cfg.producer_cpu);
+    std::uint64_t v = 0;
+    for (std::uint64_t i = 0; i < kWarmup + rounds; ++i) {
+      const auto t0 = timer.read();
+      while (!ping->q.push(i)) ome::spin_pause();
+      while (!pong->q.pop(v)) ome::spin_pause();
+      const auto t1 = timer.read();
+      if (v != i) std::exit(1);
+      if (i >= kWarmup) hist->add(timer.nanoseconds(t1 - t0));
+    }
+  });
+  echo.join();
+  initiator.join();
+  return {hist->percentile(50), hist->percentile(99), hist->percentile(99.9), hist->max()};
+}
+
+void latency(const Config& cfg) {
+  const ome::bench::Timer timer;
+  const std::uint64_t rounds = std::max<std::uint64_t>(cfg.messages / 20, 1000);
+  std::vector<Latency> results[3];
+  pingpong_once<Line64>(cfg, timer, rounds);
+  for (unsigned r = 0; r < cfg.repetitions; ++r) {
+    results[0].push_back(pingpong_once<Packed>(cfg, timer, rounds));
+    results[1].push_back(pingpong_once<Line64>(cfg, timer, rounds));
+    results[2].push_back(pingpong_once<Line128>(cfg, timer, rounds));
+  }
+  std::vector<double> floor;
+  for (int i = 0; i < 1000; ++i) {
+    const auto a = timer.read();
+    floor.push_back(static_cast<double>(timer.nanoseconds(timer.read() - a)));
+  }
+  std::printf("\n# Handoff latency: ping-pong, %llu round trips x %u repetitions, %s, "
+              "timer floor %.0f ns (ns)\n",
+              static_cast<unsigned long long>(rounds), cfg.repetitions, timer.name(),
+              summarize(floor).median);
+  std::printf("%-8s %9s %9s %9s %9s %9s %11s\n", "layout", "rtt p50", "p50 min", "p50 max",
+              "rtt p99", "p99.9", "one-way p50");
+  const char* names[] = {"packed", "line64", "line128"};
+  for (int l = 0; l < 3; ++l) {
+    std::vector<double> p50, p99, p999;
+    for (const auto& x : results[l]) {
+      p50.push_back(static_cast<double>(x.p50));
+      p99.push_back(static_cast<double>(x.p99));
+      p999.push_back(static_cast<double>(x.p999));
+    }
+    const auto s = summarize(p50);
+    std::printf("%-8s %9.0f %9.0f %9.0f %9.0f %9.0f %11.0f\n", names[l], s.median, s.min, s.max,
+                summarize(p99).median, summarize(p999).median, s.median / 2);
+  }
+}
+
 unsigned parse(char* arg, unsigned fallback) {
   return arg ? static_cast<unsigned>(std::strtoul(arg, nullptr, 10)) : fallback;
 }
@@ -147,4 +226,5 @@ int main(int argc, char** argv) {
   print_memory<Line64>(cfg);
   print_memory<Line128>(cfg);
   throughput(cfg);
+  latency(cfg);
 }
