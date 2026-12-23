@@ -66,6 +66,33 @@ class Replica {
     return apply(frame->seq, *request);
   }
 
+  // Writes the replica's book and position in the server's snapshot format
+  // (RestingOrder records, offset = commands applied), atomically.
+  void save(const std::filesystem::path& path) const {
+    std::vector<Bytes> records;
+    for (const auto& order : engine_->snapshot())
+      records.push_back(encode({records.size() + 1, order}));
+    save_snapshot(path, applied_, records);
+  }
+  // Restarts from a snapshot written by save() or by the primary server's
+  // checkpoint: the book is restored and applied() becomes its offset, so
+  // catching up resumes at the next command. Only a fresh replica may load.
+  // Returns false if there is no snapshot; throws if it is corrupt.
+  bool load(const std::filesystem::path& path) {
+    if (applied_ || engine_->size()) throw std::logic_error("load needs a fresh replica");
+    auto snapshot = load_snapshot<Bytes>(path);
+    if (!snapshot) return false;
+    std::uint64_t expected = 0;
+    for (const auto& record : snapshot->second) {
+      const auto frame = decode(record);
+      const auto* order = frame ? std::get_if<RestingOrder>(&frame->message) : nullptr;
+      if (!order || frame->seq != ++expected || !engine_->restore(*order))
+        throw Divergence("invalid snapshot record " + std::to_string(expected));
+    }
+    applied_ = snapshot->first;
+    return true;
+  }
+
   [[nodiscard]] std::uint64_t applied() const { return applied_; }
   [[nodiscard]] std::uint64_t checksum() const { return ome::checksum(*engine_); }
   [[nodiscard]] CanonicalState state() const { return canonical(*engine_); }

@@ -2,6 +2,9 @@
 
 #include <gtest/gtest.h>
 
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <map>
 #include <memory>
 #include <optional>
@@ -257,6 +260,82 @@ TEST(Primary, ReplicasConvergeOverALinkThatDropsDuplicatesAndReorders) {
     EXPECT_GT(f->resends, 10U);
   }
   EXPECT_GT(compared, recorded.size());  // Most checkpoints seen by both.
+}
+
+class ReplicaRestart : public testing::Test {
+ protected:
+  void SetUp() override {
+    auto pattern = (std::filesystem::temp_directory_path() / "replica.XXXXXX").string();
+    ASSERT_NE(::mkdtemp(pattern.data()), nullptr);
+    dir = pattern;
+  }
+  void TearDown() override { std::filesystem::remove_all(dir); }
+  std::filesystem::path dir;
+};
+
+// P44 done-when: a restarted replica loads its snapshot, replays the missing
+// suffix and reaches the primary's state at a common sequence number.
+TEST_F(ReplicaRestart, SnapshotPlusSuffixReachesThePrimaryState) {
+  std::mt19937_64 rng(4401);
+  Primary primary(mixed());
+  Replica survivor(mixed());
+  std::map<std::uint64_t, std::uint64_t> recorded;
+  auto drive = [&](int requests) {
+    for (int i = 0; i < requests; ++i) {
+      const auto before = primary.sequence();
+      primary.submit(random_request(rng));
+      if (primary.sequence() != before && primary.sequence() % 10 == 0)
+        recorded[primary.sequence()] = primary.checksum();
+    }
+    catch_up(survivor, primary.since(survivor.applied() + 1));
+  };
+  const auto snapshot = dir / "replica.snapshot";
+  std::uint64_t saved = 0, primary_at_save = 0;
+  {
+    Replica doomed(mixed());
+    drive(8000);
+    catch_up(doomed, primary.since(1));
+    doomed.save(snapshot);
+    saved = doomed.applied();
+    ASSERT_EQ(saved, primary.sequence());
+    primary_at_save = primary.checksum();
+    drive(2000);  // Commands it never saw before being killed.
+    catch_up(doomed, primary.since(doomed.applied() + 1).first(17));
+  }  // Killed with 17 unsnapshotted commands: they are lost with it.
+  drive(4000);
+
+  Replica restarted(mixed());
+  ASSERT_TRUE(restarted.load(snapshot));
+  EXPECT_EQ(restarted.applied(), saved);
+  EXPECT_EQ(restarted.checksum(), primary_at_save);  // The common sequence.
+  std::size_t compared = 0;
+  for (const auto& frame : primary.since(restarted.applied() + 1)) {
+    ASSERT_EQ(restarted.apply(frame), Replica::Result::Applied);
+    if (auto it = recorded.find(restarted.applied()); it != recorded.end()) {
+      ASSERT_EQ(restarted.checksum(), it->second) << "at " << restarted.applied();
+      ++compared;
+    }
+  }
+  EXPECT_GT(compared, 100U);
+  EXPECT_EQ(restarted.applied(), primary.sequence());
+  EXPECT_EQ(restarted.checksum(), primary.checksum());
+  EXPECT_EQ(restarted.checksum(), survivor.checksum());
+}
+
+TEST_F(ReplicaRestart, MissingAndCorruptSnapshots) {
+  Replica fresh;
+  EXPECT_FALSE(fresh.load(dir / "none"));
+  Replica writer;
+  ASSERT_EQ(writer.apply(1, limit(1, 1, Side::Buy, 100, 5)), Replica::Result::Applied);
+  writer.save(dir / "good");
+  EXPECT_THROW(writer.load(dir / "good"), std::logic_error);  // Not fresh.
+  {
+    std::fstream f(dir / "good", std::ios::in | std::ios::out | std::ios::binary);
+    f.seekp(-3, std::ios::end);
+    f.put('\x7f');
+  }
+  Replica reader;
+  EXPECT_THROW(reader.load(dir / "good"), std::runtime_error);
 }
 }  // namespace
 }  // namespace ome::replica
