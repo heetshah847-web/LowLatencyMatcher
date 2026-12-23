@@ -43,6 +43,8 @@ The buy fills three units at the maker's price of 995. Two units rest at 1000. T
 | `ome_recon SCENARIO COUNT [--drop PPM] [--dup PPM] [--delay PPM] [--corrupt PPM] [--wait N]` | Publishes the public feed of a simulated run over a faulty link and rebuilds the book in a subscriber that marks itself stale after a gap and recovers from snapshots. Reports gaps, recoveries, stale time and any checkpoint where a live book was wrong. See the [P41 notes](docs/experiments/P41-market-data.md). |
 | `ome_loadgen FILE [rate] [port]` | Replays at a target rate in requests/s, with up to 256 outstanding requests. Reports achieved rate, rejects and round-trip percentiles. |
 | `ome_fix_gateway [fix_port] [engine_port] [state_dir] [comp_id]` | FIX 4.4 acceptor in front of a running server. Defaults to 9878, 9000, `fix_state` and `OME`. Prints `FIX_PORT <port>` when ready. Supports Logon, Heartbeat, TestRequest, ResendRequest, SequenceReset, Logout, NewOrderSingle, OrderCancelRequest, OrderCancelReplaceRequest; see [docs/protocols/fix.md](docs/protocols/fix.md) and the [P30 notes](docs/experiments/P30-fix-gateway.md). |
+| `ome_md_publisher [--feed HOST:PORT]... [--recovery PORT] [--requests N] [--rate R]` | Runs an engine over a generated (or `--input`) stream and publishes its book changes as a sequenced UDP multicast feed, default 239.255.29.1:29001, with a TCP snapshot/retransmit service on port 29002. `--batch`, `--drop`, `--dup` and `--reorder` set packet batching and injected faults. `--help` lists all options. |
+| `ome_md_subscriber [--feed HOST:PORT] [--recovery HOST:PORT]` | Rebuilds the level book from the feed, recovers missed packets, and prints health and top of book each second, then a final sequence and book digest. |
 
 Generate a workload on a fresh book. Keep the stream, journal and event output in separate files. The generator and event writer truncate their output.
 
@@ -106,6 +108,18 @@ The binary journal contains accepted state commands, including disconnect cancel
 
 **Operational boundaries** — The server binds to IPv4 loopback. It assumes trusted clients. Login negotiates cancellation on disconnect and does not authenticate accounts. Responses go to the requesting connection. Clients supply account IDs. Session state does not survive crashes. A crash between sync and reply can leave a committed order without a client acknowledgment. The journal has no request deduplication across sessions or automatic rotation. Use this project for local engineering and measurement.
 
+## Market data feed
+
+`ome::md::Publisher` is an event sink, so `MatchingEngine<md::Publisher>` publishes each `BookUpdate` as an absolute level update and each `Fill` as a trade. Packets carry a session, the first message's sequence number and a count; empty heartbeats carry the next sequence. `md::Subscriber` detects gaps, duplicates and late packets, marks itself stale and buffers early messages (bounded). It then recovers over TCP: first a retransmit from the publisher's history, otherwise a snapshot followed by the buffered messages. Snapshots rebuild the book but not the trades inside the gap. See the [P29 notes](docs/experiments/P29-multicast.md) for the byte layout, fault tests and measurements.
+
+```sh
+build/ome_md_subscriber &                       # joins 239.255.29.1:29001
+build/ome_md_subscriber --drop 0.05 --seed 7 &  # with injected loss
+build/ome_md_publisher --requests 200000 --rate 50000 --linger 3
+```
+
+Each process ends with a `FINAL` line; converged subscribers print the publisher's `digest`. For unicast, pass `--feed 127.0.0.1:PORT` to the subscriber and one `--feed` per subscriber to the publisher. Multicast uses TTL 0 and loopback, so the feed stays on the host.
+
 ## Wire format
 
 Every frame occupies 64 bytes, little endian. Bytes 0–1 hold length 64, 2–3 hold the type, 4–11 hold the sequence, then fields follow in declaration order without alignment padding. Unused bytes must be zero. IDs are u64, prices i64, symbols/accounts/quantities u32, level totals u64 and enums/flags u8. See [contract types](include/ome/contracts/types.hpp) and the [codec](include/ome/protocol/codec.hpp).
@@ -147,7 +161,7 @@ cmake --build build-tsan -j2
 ctest --test-dir build-tsan --output-on-failure
 ```
 
-Use `-DOME_HEADER_CHECKS=ON` to compile public headers independently. Lane targets are `ome_core`, `ome_infra`, `ome_net`, `ome_sim` and `ome_verify`. Append `_tests` to build each suite. The allocation test is separate because it replaces global allocation operators. It runs in Release and ASan/UBSan builds. TSan covers the SPSC stress test for every cursor layout and concurrent server sessions. Under WSL2, run TSan binaries through `setarch x86_64 -R` if they abort with an unexpected memory mapping. GitHub Actions also checks formatting, production code with clang-tidy, and same-run benchmark changes.
+Use `-DOME_HEADER_CHECKS=ON` to compile public headers independently. Lane targets are `ome_core`, `ome_infra`, `ome_net`, `ome_sim`, `ome_recon`, `ome_md`, `ome_md_net` and `ome_verify`. Append `_tests` to build each suite. The allocation test is separate because it replaces global allocation operators. It runs in Release and ASan/UBSan builds. TSan covers the SPSC stress test for every cursor layout and concurrent server sessions. Under WSL2, run TSan binaries through `setarch x86_64 -R` if they abort with an unexpected memory mapping. GitHub Actions also checks formatting, production code with clang-tidy, and same-run benchmark changes.
 
 ## Performance
 
@@ -187,6 +201,8 @@ Google Benchmark measured ten repetitions on the same host with a 25 ms minimum 
 | Match one level | 97.13 ns | 41.56 ns |
 | Sweep 64 levels | 6,674.59 ns | 1,285.01 ns |
 | Mixed flow | 166.13 ns | 32.15 ns |
+
+`build-rel/ome_md_bench` measures market-data publishing, loopback multicast latency and recovery time; see the [P29 experiment](docs/experiments/P29-multicast.md).
 
 `build-rel/ome_hash_lab` compares the order-ID index against identity hashing, Robin Hood, Swiss-table-style and `std::unordered_map` tables. See the [P21 experiment](docs/experiments/P21-hash-tables.md).
 

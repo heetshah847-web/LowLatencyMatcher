@@ -1,0 +1,34 @@
+# Four processes: ome_md_publisher --requests 200000 --rate 50000 --linger 3 --seed 42; subscriber a (no faults), b (--drop 0.05 --dup 0.02 --reorder 0.05 --seed 7) started first, c joined 2 s late. Multicast 239.255.29.1:29001, recovery 127.0.0.1:29002.
+# Script: start a, b; sleep 0.5; start publisher; sleep 2; start c; wait.
+
+== md_pub
+RECOVERY 29002 SESSION 2143892486
+STATS t=1.0s requests=48543 seq=65774 packets=40112 bytes=2369968 levels=247 dropped=0 send_errors=0 recovery_requests=774 digest=55ce769bde5e8713
+STATS t=2.0s requests=98384 seq=133361 packets=81380 bytes=4805849 levels=246 dropped=0 send_errors=0 recovery_requests=1477 digest=b8ef51bff8c009d8
+STATS t=3.0s requests=116694 seq=158132 packets=96589 bytes=5699137 levels=243 dropped=0 send_errors=0 recovery_requests=1695 digest=f26ffda5fa48b321
+...
+FINAL t=12.0s requests=200000 seq=271214 packets=165602 bytes=9774724 levels=242 dropped=0 send_errors=0 recovery_requests=2690 digest=931c5dbac394c5fb
+
+== md_a
+LISTENING 239.255.29.1:29001
+HEALTH t=1.0s seq=32039 stale=0 levels=251 packets=19590 messages=32034 gaps=0 duplicates=4 reordered=0 malformed=0 retransmit_requests=0 retransmitted=0 snapshots=1 failures=0 digest=58f2c5f10afca719
+  symbol 1  bid 2 @ 999  |  ask 2 @ 1002
+  symbol 2  bid 88 @ 990  |  ask 19 @ 998
+...
+FINAL t=15.4s seq=271214 stale=0 levels=242 packets=165602 messages=271209 gaps=0 duplicates=4 reordered=0 malformed=0 retransmit_requests=0 retransmitted=0 snapshots=1 failures=0 digest=931c5dbac394c5fb
+
+== md_b
+LISTENING 239.255.29.1:29001
+HEALTH t=1.0s seq=30529 stale=0 levels=255 packets=7094 messages=30324 gaps=603 duplicates=348 reordered=273 malformed=0 retransmit_requests=365 retransmitted=19226 snapshots=1 failures=0 digest=2cd860a31cb10648
+  symbol 1  bid 9 @ 994  |  ask 10 @ 997
+  symbol 2  bid 17 @ 1000  |  ask 25 @ 1005
+...
+FINAL t=15.4s seq=271214 stale=0 levels=242 packets=45793 messages=271009 gaps=4315 duplicates=1289 reordered=1882 malformed=0 retransmit_requests=2687 retransmitted=197783 snapshots=1 failures=0 digest=931c5dbac394c5fb
+
+== md_c
+LISTENING 239.255.29.1:29001
+HEALTH t=1.0s seq=158078 stale=0 levels=244 packets=15289 messages=24626 gaps=0 duplicates=175 reordered=0 malformed=0 retransmit_requests=0 retransmitted=0 snapshots=1 failures=0 digest=0d25f9effc746268
+HEALTH t=2.0s seq=176793 stale=0 levels=238 packets=26695 messages=43341 gaps=0 duplicates=175 reordered=0 malformed=0 retransmit_requests=0 retransmitted=0 snapshots=1 failures=0 digest=547de43d5e6509c4
+HEALTH t=3.0s seq=194959 stale=0 levels=247 packets=37800 messages=61507 gaps=0 duplicates=175 reordered=0 malformed=0 retransmit_requests=0 retransmitted=0 snapshots=1 failures=0 digest=77bbbf08a2e7aeb4
+...
+FINAL t=12.9s seq=271214 stale=0 levels=242 packets=84328 messages=137762 gaps=0 duplicates=175 reordered=0 malformed=0 retransmit_requests=0 retransmitted=0 snapshots=1 failures=0 digest=931c5dbac394c5fb
