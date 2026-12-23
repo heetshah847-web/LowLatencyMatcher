@@ -132,7 +132,8 @@ endif()
 add_library(ome_md_net src/md/net.cpp)
 target_link_libraries(ome_md_net PUBLIC ome_md Threads::Threads)
 if(BUILD_TESTING)
-  ome_tests(md_net tests/unit/md_net.cpp)
+  ome_tests(md_net tests/unit/md_net.cpp tests/unit/md_integration.cpp)
+  target_link_libraries(ome_md_net_tests PRIVATE ome_core)
 endif()
 
 # Each public header must provide its own includes.
