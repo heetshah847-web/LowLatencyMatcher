@@ -22,6 +22,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include "bench/histogram.hpp"
@@ -90,6 +91,7 @@ namespace {
 using ome::bench::Timer;
 using Order = ome::detail::Order;
 using namespace ome::alloc;
+using ome::BoundedArena;
 using ome::CountingResource;
 
 volatile std::uint64_t g_sink = 0;
@@ -408,6 +410,109 @@ void long_churn_section(std::uint64_t seed) {
   long_churn<MonotonicGrowStore<Order>>(kCapacity, kLive, kPairs, seed);
   std::cout << '\n';
 }
+
+// ------------------------------------------------------ request scratch --
+// Objects that all die at the end of one request: the events of one sweep.
+// Here an arena's lifetime matches the data, so reset() frees everything.
+enum class Scratch { FreshVector, ReusedVector, PmrMonotonic, BoundedArena };
+const char* name(Scratch s) {
+  switch (s) {
+    case Scratch::FreshVector:
+      return "vector per request";
+    case Scratch::ReusedVector:
+      return "vector clear()";
+    case Scratch::PmrMonotonic:
+      return "pmr monotonic";
+    case Scratch::BoundedArena:
+      return "arena reset()";
+  }
+  return "?";
+}
+
+ome::Event make_event(std::uint64_t i) {
+  return ome::Fill{i, i + 1, 1, ome::Price(1000 + i % 8), static_cast<ome::Quantity>(1 + i % 5)};
+}
+std::uint64_t consume(const auto& events) {
+  std::uint64_t sum = 0;
+  for (const auto& e : events)
+    if (const auto* f = std::get_if<ome::Fill>(&e)) sum += f->qty;
+  return sum;
+}
+
+void scratch_row(const Lab& lab, Scratch kind, std::size_t events) {
+  const std::size_t requests = std::max<std::size_t>(lab.pairs / events, 64);
+  constexpr std::size_t kArenaBytes = 1 << 20;
+  alignas(64) static std::byte stack_buffer[kArenaBytes];
+  BoundedArena arena(kArenaBytes);
+  std::vector<ome::Event> reused;
+  std::size_t peak_bytes = 0;
+  auto one = [&](std::uint64_t r) -> std::uint64_t {
+    switch (kind) {
+      case Scratch::FreshVector: {
+        std::vector<ome::Event> v;
+        for (std::size_t i = 0; i < events; ++i) v.push_back(make_event(r + i));
+        return consume(v);
+      }
+      case Scratch::ReusedVector: {
+        reused.clear();
+        for (std::size_t i = 0; i < events; ++i) reused.push_back(make_event(r + i));
+        return consume(reused);
+      }
+      case Scratch::PmrMonotonic: {
+        std::pmr::monotonic_buffer_resource mono(stack_buffer, kArenaBytes,
+                                                 std::pmr::null_memory_resource());
+        std::pmr::vector<ome::Event> v(&mono);
+        for (std::size_t i = 0; i < events; ++i) v.push_back(make_event(r + i));
+        return consume(v);
+      }
+      case Scratch::BoundedArena: {
+        std::uint64_t sum;
+        {
+          std::pmr::vector<ome::Event> v(&arena);
+          for (std::size_t i = 0; i < events; ++i) v.push_back(make_event(r + i));
+          sum = consume(v);
+        }
+        peak_bytes = std::max(peak_bytes, arena.used());
+        arena.reset();
+        return sum;
+      }
+    }
+    return 0;
+  };
+  for (std::uint64_t r = 0; r < 64; ++r) g_sink = g_sink + one(r);  // warm up, reused grows
+  const auto calls = heap::calls;
+  for (std::uint64_t r = 0; r < requests; ++r) g_sink = g_sink + one(r);
+  const double allocs = static_cast<double>(heap::calls - calls) / static_cast<double>(requests);
+  std::vector<double> rounds;
+  for (int round = 0; round < kRounds; ++round) {
+    std::uint64_t sum = 0;
+    const auto start = lab.timer.read();
+    for (std::uint64_t r = 0; r < requests; ++r) sum += one(r);
+    const auto elapsed = lab.timer.nanoseconds(lab.timer.read() - start);
+    g_sink = g_sink + sum;
+    rounds.push_back(static_cast<double>(elapsed) / static_cast<double>(requests));
+  }
+  std::sort(rounds.begin(), rounds.end());
+  std::cout << std::left << std::setw(20) << name(kind) << std::right << std::setw(7) << events
+            << std::fixed << std::setprecision(1) << std::setw(10) << rounds[kRounds / 2]
+            << std::setw(9) << rounds.front() << std::setw(10) << std::setprecision(2)
+            << allocs << std::setw(12)
+            << (kind == Scratch::BoundedArena ? std::to_string(peak_bytes) : std::string("-"))
+            << std::setw(10) << events * sizeof(ome::Event) << '\n';
+}
+
+void scratch_section(const Lab& lab) {
+  std::cout << "== request-scoped scratch: build k events (sizeof(Event)=" << sizeof(ome::Event)
+            << ") per request, read them, drop them\n"
+            << std::left << std::setw(20) << "container" << std::right << std::setw(7) << "k"
+            << std::setw(10) << "ns/req" << std::setw(9) << "min" << std::setw(10) << "allocs/r"
+            << std::setw(12) << "arenaPeakB" << std::setw(10) << "needB" << '\n';
+  for (std::size_t k : {1U, 9U, 64U, 512U})
+    for (auto kind : {Scratch::FreshVector, Scratch::ReusedVector, Scratch::PmrMonotonic,
+                      Scratch::BoundedArena})
+      scratch_row(lab, kind, k);
+  std::cout << '\n';
+}
 }  // namespace
 
 int main(int argc, char** argv) try {
@@ -435,6 +540,7 @@ int main(int argc, char** argv) try {
   churn_section(lab);
   exhaustion_section();
   long_churn_section(lab.seed);
+  scratch_section(lab);
   return 0;
 } catch (const std::exception& error) {
   std::cerr << error.what() << '\n';
