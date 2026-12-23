@@ -100,10 +100,10 @@ bool body(Codec& codec, T& m) {
     fields(m.maker, m.taker, m.symbol, m.price, m.qty);
   else if constexpr (std::same_as<T, Rejected>) {
     fields(m.id, m.symbol, m.reason);
-    return m.reason <= Reason::Sequence;
+    return m.reason <= Reason::Phase;
   } else if constexpr (std::same_as<T, Cancelled>) {
     fields(m.id, m.symbol, m.qty, m.reason);
-    return m.reason <= Reason::Sequence;
+    return m.reason <= Reason::Phase;
   } else if constexpr (std::same_as<T, Modified>)
     fields(m.id, m.symbol, m.price, m.qty);
   else if constexpr (std::same_as<T, BookUpdate>) {

@@ -25,8 +25,12 @@ enum class Reason : std::uint8_t {
   Unfilled,
   SelfTrade,
   User,
-  Sequence
+  Sequence,
+  Phase  // Not allowed in the symbol's current trading phase.
 };
+// Continuous: orders match on arrival. Auction: a call phase in which limit
+// orders rest without matching until the symbol uncrosses at one price.
+enum class Phase : std::uint8_t { Continuous, Auction };
 
 struct NewOrder {
   OrderId id{};
@@ -121,6 +125,15 @@ using Event = std::variant<Accepted, Rejected, Fill, Cancelled, Modified, BookUp
 // quantity counts. Under ProRata and Split, self-trade prevention acts on the
 // whole level before allocation: CancelOldest removes every own order at that
 // price, CancelNewest stops the taker before it trades at that price.
+// An auction price search. `price` is 0 when nothing can execute.
+// Rules, in order: most executable volume, smallest |imbalance|, closest to
+// the reference price, lowest price.
+struct Clearing {
+  Price price{};
+  std::uint64_t volume{};
+  std::int64_t imbalance{};  // Buy minus sell quantity eligible at `price`.
+  bool operator==(const Clearing&) const = default;
+};
 struct Allocation {
   enum class Kind : std::uint8_t { Fifo, ProRata, Split };
   Kind kind = Kind::Fifo;

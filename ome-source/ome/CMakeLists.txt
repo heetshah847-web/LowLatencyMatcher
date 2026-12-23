@@ -61,7 +61,8 @@ if(BUILD_TESTING)
     set_tests_properties(${lane} PROPERTIES TIMEOUT 120)
   endfunction()
   ome_tests(core tests/unit/core.cpp tests/unit/book_view.cpp tests/unit/recovery.cpp
-            tests/unit/iceberg.cpp tests/unit/allocation.cpp)
+            tests/unit/iceberg.cpp tests/unit/allocation.cpp
+            tests/unit/auction.cpp)
   ome_tests(verify tests/reference/verify.cpp)
   ome_tests(infra tests/unit/infra.cpp tests/stress/infra_spsc.cpp tests/unit/infra_persist.cpp
             tests/unit/hash_maps.cpp)

@@ -48,6 +48,87 @@ class MatchingEngine {
   [[nodiscard]] Allocation allocation(Symbol symbol) const {
     return allocation_.at(symbol - 1);
   }
+  [[nodiscard]] Phase phase(Symbol symbol) const { return phase_.at(symbol - 1); }
+  // Starts a call phase: limit orders rest without matching, so the book may
+  // cross, until uncross(). Market, IOC and FOK orders are rejected meanwhile.
+  bool start_auction(Symbol symbol) {
+    if (!symbol || symbol > kMaxSymbol || phase_[symbol - 1] != Phase::Continuous)
+      return false;
+    phase_[symbol - 1] = Phase::Auction;
+    return true;
+  }
+  // Executes the call phase at a single price (see indicative()) and returns
+  // the symbol to continuous trading. `reference` is 0 for none.
+  std::optional<Clearing> uncross(Symbol symbol, Price reference) {
+    if (!symbol || symbol > kMaxSymbol || phase_[symbol - 1] != Phase::Auction ||
+        reference < 0 || reference > kMaxPrice)
+      return std::nullopt;
+    const auto result = indicative(symbol, reference);
+    cross(symbol, result);
+    phase_[symbol - 1] = Phase::Continuous;
+    return result;
+  }
+  // The price uncross() would choose now; changes nothing. Hidden iceberg
+  // quantity counts. Only prices between the best ask and the best bid can
+  // execute, and over that range each side's eligible quantity is a step
+  // function, so the candidates are each level price, the tick just past it,
+  // and the reference clamped into the range.
+  [[nodiscard]] Clearing indicative(Symbol symbol, Price reference) const {
+    if (!symbol || symbol > kMaxSymbol) return {};
+    const auto& book = books_[symbol - 1];
+    if (book.bids.first() == end || book.asks.first() == end) return {};
+    const auto high = detail::price_of(Side::Buy, book.bids.first());
+    const auto low = detail::price_of(Side::Sell, book.asks.first());
+    if (high < low) return {};
+    // (price, running total) from the best price inwards.
+    using Steps = std::vector<std::pair<Price, std::uint64_t>>;
+    auto collect = [&](const Levels& levels, Side side, Price stop) {
+      Steps out;
+      std::uint64_t total = 0;
+      for (unsigned r = levels.first(); r != end; r = levels.first(r + 1)) {
+        const auto p = detail::price_of(side, r);
+        if (side == Side::Buy ? p < stop : p > stop) break;
+        for (auto* n = levels.at(r).head; n; n = n->next)
+          total += n->data.qty + orders_.reserve_of(n);
+        out.emplace_back(p, total);
+      }
+      return out;
+    };
+    const auto bids = collect(book.bids, Side::Buy, low);
+    const auto asks = collect(book.asks, Side::Sell, high);
+    auto eligible = [](const Steps& steps, auto reaches) -> std::uint64_t {
+      auto it = std::partition_point(steps.begin(), steps.end(), reaches);
+      return it == steps.begin() ? 0 : std::prev(it)->second;
+    };
+    std::vector<Price> candidates{std::clamp(reference, low, high)};
+    for (const auto& [p, total] : bids) {
+      candidates.push_back(p);
+      if (p < high) candidates.push_back(p + 1);
+    }
+    for (const auto& [p, total] : asks) {
+      candidates.push_back(p);
+      if (p > low) candidates.push_back(p - 1);
+    }
+    Clearing best{};
+    std::uint64_t best_gap = 0;
+    Price best_distance = 0;
+    for (const auto p : candidates) {
+      const auto buy = eligible(bids, [p](const auto& s) { return s.first >= p; });
+      const auto sell = eligible(asks, [p](const auto& s) { return s.first <= p; });
+      const auto volume = std::min(buy, sell);
+      const auto gap = buy > sell ? buy - sell : sell - buy;
+      const auto distance = p > reference ? p - reference : reference - p;
+      if (best.price &&
+          (volume < best.volume || (volume == best.volume && gap > best_gap) ||
+           (volume == best.volume && gap == best_gap &&
+            (distance > best_distance || (distance == best_distance && p >= best.price)))))
+        continue;
+      best = {p, volume, static_cast<std::int64_t>(buy) - static_cast<std::int64_t>(sell)};
+      best_gap = gap;
+      best_distance = distance;
+    }
+    return best;
+  }
   // Resting orders in priority-acquisition order, with visible quantities.
   [[nodiscard]] std::vector<RestingOrder> snapshot() const {
     std::vector<const Order*> live;
@@ -73,14 +154,17 @@ class MatchingEngine {
       return false;
     if (orders_.lookup(d.id) || size() >= capacity_) return false;
     const auto other = detail::opposite(d.side);
-    if (levels_for(d.symbol, other).first() <= detail::rank_of(other, d.price)) return false;
+    if (phase_[d.symbol - 1] == Phase::Continuous &&
+        levels_for(d.symbol, other).first() <= detail::rank_of(other, d.price))
+      return false;
     rest(d, r.shown);
     return true;
   }
   [[nodiscard]] bool valid() const {
     for (Symbol s = 1; s <= kMaxSymbol; ++s) {
       const auto& book = books_[s - 1];
-      if (book.bids.first() != end && book.asks.first() != end &&
+      if (phase_[s - 1] == Phase::Continuous && book.bids.first() != end &&
+          book.asks.first() != end &&
           detail::price_of(Side::Buy, book.bids.first()) >= book.asks.first())
         return false;
     }
@@ -368,11 +452,43 @@ class MatchingEngine {
       subtract(node, traded, true);
     }
     if (!n.qty) return;
-    if (n.type == OrderType::Limit && n.tif == TimeInForce::GTC) {
-      const auto& level = rest(n, n.display ? std::min(n.display, n.qty) : n.qty);
-      publish(n, levels_for(n.symbol, n.side), level.total);
-    } else
+    if (n.type == OrderType::Limit && n.tif == TimeInForce::GTC)
+      enter(n);
+    else
       sink_.on(Cancelled{n.id, n.symbol, n.qty, Reason::Unfilled});
+  }
+  // Rests a GTC limit at the back of its level without matching.
+  void enter(const NewOrder& n) {
+    const auto& level = rest(n, n.display ? std::min(n.display, n.qty) : n.qty);
+    publish(n, levels_for(n.symbol, n.side), level.total);
+  }
+  // Uncross: pairs the best bid and best ask heads at the clearing price until
+  // the volume is done. The earlier of the two orders is reported as maker.
+  // Self-trade prevention does not apply. Emptied iceberg slices refresh as in
+  // continuous trading. Afterwards the book no longer crosses: a residual bid
+  // at or above a residual ask could have traded, so the volume was not maximal.
+  void cross(Symbol symbol, const Clearing& c) {
+    auto& bids = levels_for(symbol, Side::Buy);
+    auto& asks = levels_for(symbol, Side::Sell);
+    for (auto left = c.volume; left;) {
+      auto* bid = bids.at(bids.first()).head;
+      auto* ask = asks.at(asks.first()).head;
+      const auto qty =
+          static_cast<Quantity>(std::min<std::uint64_t>({bid->data.qty, ask->data.qty, left}));
+      const bool bid_first = bid->seq < ask->seq;
+      sink_.on(Fill{(bid_first ? bid : ask)->data.id, (bid_first ? ask : bid)->data.id, symbol,
+                    c.price, qty});
+      left -= qty;
+      subtract(bid, qty, true);
+      subtract(ask, qty, true);
+    }
+  }
+  // A call-phase order: only a GTC limit may join, and it never matches.
+  [[gnu::noinline]] void call(const NewOrder& n) {
+    if (n.type != OrderType::Limit || n.tif != TimeInForce::GTC)
+      return reject(n, Reason::Phase);
+    sink_.on(Accepted{n.id, n.symbol});
+    enter(n);
   }
   template <class R>
   static bool valid_key(const R& r) {
@@ -389,6 +505,8 @@ class MatchingEngine {
       return reject(n, Reason::Invalid);
     if (orders_.lookup(n.id)) return reject(n, Reason::Duplicate);
     if (size() >= capacity_) return reject(n, Reason::Capacity);
+    if (phase_[n.symbol - 1] != Phase::Continuous) [[unlikely]]
+      return call(n);
     if (n.tif == TimeInForce::FOK && !fillable(n)) return reject(n, Reason::Unfilled);
     sink_.on(Accepted{n.id, n.symbol});
     match(n);
@@ -430,7 +548,10 @@ class MatchingEngine {
       subtract(node, node->data.qty);
       d.price = m.price;
       d.qty = m.qty;
-      match(d);
+      if (phase_[d.symbol - 1] == Phase::Continuous)
+        match(d);
+      else
+        enter(d);
     }
   }
   Sink& sink_;
@@ -441,5 +562,6 @@ class MatchingEngine {
   std::vector<Slice> scratch_;
   std::vector<Share> shares_;
   std::array<Allocation, kMaxSymbol> allocation_{};
+  std::array<Phase, kMaxSymbol> phase_{};
 };
 }  // namespace ome
