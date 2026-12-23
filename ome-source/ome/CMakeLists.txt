@@ -75,7 +75,9 @@ target_compile_features(ome_raft INTERFACE cxx_std_20)
 if(BUILD_TESTING)
   ome_tests(raft tests/raft/log.cpp tests/raft/node.cpp tests/raft/commit.cpp
             tests/raft/sim.cpp tests/raft/checker.cpp
-            tests/raft/scenarios.cpp tests/raft/fuzz.cpp tests/raft/file_storage.cpp)
+            tests/raft/scenarios.cpp tests/raft/fuzz.cpp tests/raft/file_storage.cpp
+            tests/raft/engine.cpp)
+  target_link_libraries(ome_raft_tests PRIVATE ome_core)
 endif()
 if(OME_FUZZ)
   if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
