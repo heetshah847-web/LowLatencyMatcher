@@ -115,6 +115,47 @@ __attribute__((target("avx2"))) inline std::size_t first_nonzero(const std::uint
   return i + scalar::first_nonzero(words + i, n - i);
 }
 }  // namespace avx2
+
+namespace avx512 {
+// 16 orders per step; the 16-bit mask becomes bytes with one masked move.
+__attribute__((target("avx512f,avx512bw,avx512vl,popcnt"))) inline std::size_t
+validate_orders(const Price* price, const Quantity* qty, std::size_t n, std::uint8_t* ok,
+                OrderLimits limits = {}) noexcept {
+  const __m512i zero = _mm512_setzero_si512();
+  const __m512i max_price = _mm512_set1_epi64(limits.max_price);
+  const __m512i max_qty = _mm512_set1_epi32(static_cast<int>(limits.max_qty));
+  const __m128i one = _mm_set1_epi8(1);
+  std::size_t valid = 0, i = 0;
+  for (; i + 16 <= n; i += 16) {
+    const __m512i p0 = _mm512_loadu_si512(price + i);
+    const __m512i p1 = _mm512_loadu_si512(price + i + 8);
+    const __m512i q = _mm512_loadu_si512(qty + i);
+    const unsigned g0 = static_cast<unsigned>(_mm512_cmpgt_epi64_mask(p0, zero) &
+                                              ~_mm512_cmpgt_epi64_mask(p0, max_price));
+    const unsigned g1 = static_cast<unsigned>(_mm512_cmpgt_epi64_mask(p1, zero) &
+                                              ~_mm512_cmpgt_epi64_mask(p1, max_price));
+    const unsigned gq = _mm512_cmpneq_epu32_mask(q, zero) & _mm512_cmple_epu32_mask(q, max_qty);
+    const auto m = static_cast<__mmask16>(((g0 & 0xFFU) | (g1 & 0xFFU) << 8) & gq);
+    _mm_storeu_si128(reinterpret_cast<__m128i*>(ok + i), _mm_maskz_mov_epi8(m, one));
+    valid += static_cast<std::size_t>(__builtin_popcount(m));
+  }
+  return valid + scalar::validate_orders(price + i, qty + i, n - i, ok + i, limits);
+}
+
+// 16 words (two cache lines) per step.
+__attribute__((target("avx512f"))) inline std::size_t first_nonzero(const std::uint64_t* words,
+                                                                   std::size_t n) noexcept {
+  std::size_t i = 0;
+  for (; i + 16 <= n; i += 16) {
+    const __m512i a = _mm512_loadu_si512(words + i);
+    const __m512i b = _mm512_loadu_si512(words + i + 8);
+    const unsigned m = static_cast<unsigned>(_mm512_test_epi64_mask(a, a)) |
+                       static_cast<unsigned>(_mm512_test_epi64_mask(b, b)) << 8;
+    if (m) return i + static_cast<std::size_t>(__builtin_ctz(m));
+  }
+  return i + scalar::first_nonzero(words + i, n - i);
+}
+}  // namespace avx512
 #endif
 
 // True if this CPU and build can run `isa`. Scalar is always available.
@@ -127,7 +168,8 @@ __attribute__((target("avx2"))) inline std::size_t first_nonzero(const std::uint
       return __builtin_cpu_supports("avx2") && __builtin_cpu_supports("bmi2") &&
              __builtin_cpu_supports("popcnt");
     case Isa::Avx512:
-      return false;
+      return __builtin_cpu_supports("avx512f") && __builtin_cpu_supports("avx512bw") &&
+             __builtin_cpu_supports("avx512vl") && __builtin_cpu_supports("popcnt");
 #else
     case Isa::Avx2:
     case Isa::Avx512:
@@ -150,6 +192,8 @@ inline std::size_t validate_orders(Isa isa, const Price* price, const Quantity* 
                                    std::size_t n, std::uint8_t* ok,
                                    OrderLimits limits = {}) noexcept {
 #ifdef OME_SIMD_X86
+  if (isa == Isa::Avx512 && supported(isa))
+    return avx512::validate_orders(price, qty, n, ok, limits);
   if (isa == Isa::Avx2 && supported(isa)) return avx2::validate_orders(price, qty, n, ok, limits);
 #else
   (void)isa;
@@ -159,6 +203,7 @@ inline std::size_t validate_orders(Isa isa, const Price* price, const Quantity* 
 
 inline std::size_t first_nonzero(Isa isa, const std::uint64_t* words, std::size_t n) noexcept {
 #ifdef OME_SIMD_X86
+  if (isa == Isa::Avx512 && supported(isa)) return avx512::first_nonzero(words, n);
   if (isa == Isa::Avx2 && supported(isa)) return avx2::first_nonzero(words, n);
 #else
   (void)isa;
