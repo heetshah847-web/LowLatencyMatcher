@@ -33,6 +33,7 @@ The buy fills three units at the maker's price of 995. Two units rest at 1000. T
 | `ome_replay --generate FILE COUNT [SEED]` | Writes reproducible 70/25/5 traffic on four symbols. The default seed is 42. |
 | `ome_replay FILE [EVENTS]` | Runs requests through one engine and optionally writes every event in binary form. |
 | `ome_replay --journal FILE [EVENTS]` | Validates a closed server journal's sequence numbers and rejects inconsistent records. Allows up to 16 shards' worth of live orders. |
+| `ome_market_maker run\|replay\|sweep [options]` | Simulated two-sided market maker against seeded background flow, in process. Prints a per-period P&L table; `--record FILE` saves the request stream for `replay`. Run without arguments for the options. |
 | `ome_loadgen FILE [rate] [port]` | Replays at a target rate in requests/s, with up to 256 outstanding requests. Reports achieved rate, rejects and round-trip percentiles. |
 
 Generate a workload on a fresh book. Keep the stream, journal and event output in separate files. The generator and event writer truncate their output.
@@ -111,6 +112,18 @@ Every frame occupies 64 bytes, little endian. Bytes 0–1 hold length 64, 2–3 
 
 Login starts at sequence 1. Increment once per client frame. Every response echoes the request sequence, ending with a heartbeat. A sequence gap yields a sequence rejection without advancing the expected number. A malformed frame closes the connection. The server supports heartbeat requests but has no idle timeout.
 
+## Simulated trading
+
+`include/ome/sim/` holds a simulated market maker and the background traders it quotes against (P39). Both see the engine only through its events. A step counter and seeded randomness drive the run, so a seed reproduces it exactly.
+
+```sh
+build/ome_market_maker run --periods balanced:1000,selling:1000,buying:1000 --take 40 --bias 90 --limit 50 --record mm.bin
+build/ome_market_maker replay mm.bin
+build/ome_market_maker sweep --take 40 --bias 90 --limit 50
+```
+
+Each table row shows a period's fills, units bought and sold, inventory and its range, spread captured against the mid, fees and mark-to-market P&L. The replay rebuilds the bot's ledger from the recorded stream and the account number alone, and prints the same rows. The bot never holds more than `--limit` units, even if every resting quote fills. See [docs/experiments/P39-market-maker.md](docs/experiments/P39-market-maker.md).
+
 ## Verification
 
 ```sh
@@ -124,7 +137,7 @@ cmake --build build-tsan -j2
 ctest --test-dir build-tsan --output-on-failure
 ```
 
-Use `-DOME_HEADER_CHECKS=ON` to compile public headers independently. Lane targets are `ome_core`, `ome_infra`, `ome_net` and `ome_verify`. Append `_tests` to build each suite. The allocation test is separate because it replaces global allocation operators. It runs in Release and ASan/UBSan builds. TSan covers the SPSC stress test and concurrent server sessions. GitHub Actions also checks formatting, production code with clang-tidy, and same-run benchmark changes.
+Use `-DOME_HEADER_CHECKS=ON` to compile public headers independently. Lane targets are `ome_core`, `ome_infra`, `ome_net`, `ome_sim` and `ome_verify`. Append `_tests` to build each suite. The allocation test is separate because it replaces global allocation operators. It runs in Release and ASan/UBSan builds. TSan covers the SPSC stress test and concurrent server sessions. GitHub Actions also checks formatting, production code with clang-tidy, and same-run benchmark changes.
 
 ## Performance
 
