@@ -138,3 +138,10 @@ if(OME_HEADER_CHECKS)
     target_sources(ome_header_checks PRIVATE "${source}")
   endforeach()
 endif()
+
+# P42 latency simulator: deterministic discrete-event timing around the engine.
+add_library(ome_simtime INTERFACE)
+target_link_libraries(ome_simtime INTERFACE ome_core)
+if(BUILD_TESTING)
+  ome_tests(simtime tests/unit/simtime.cpp)
+endif()
