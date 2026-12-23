@@ -128,3 +128,38 @@ TEST(FixStore, SessionSurvivesAGatewayRestart) {
 }
 }  // namespace
 }  // namespace ome::fix
+
+namespace ome::fix {
+namespace {
+TEST(FixRecordLog, ReplaysCompleteRecordsAndTruncatesTheRest) {
+  TempDir dir;
+  const auto file = dir.path / "router.log";
+  {
+    RecordLog log(file, [](std::string_view) { return true; });
+    log.append("U A a1");
+    log.append("N 7");
+  }
+  {
+    std::ofstream out(file, std::ios::app | std::ios::binary);
+    out << "U A a2";  // Torn: no newline.
+  }
+  std::vector<std::string> seen;
+  {
+    RecordLog log(file, [&](std::string_view r) {
+      seen.emplace_back(r);
+      return true;
+    });
+    log.append("U A a3");
+  }
+  EXPECT_EQ(seen, (std::vector<std::string>{"U A a1", "N 7"}));
+  seen.clear();
+  // A refused record also ends the log.
+  RecordLog log(file, [&](std::string_view r) {
+    seen.emplace_back(r);
+    return r != "N 7";
+  });
+  EXPECT_EQ(seen, (std::vector<std::string>{"U A a1", "N 7"}));
+  EXPECT_EQ(fs::file_size(file), std::string("U A a1\n").size());
+}
+}  // namespace
+}  // namespace ome::fix

@@ -328,3 +328,77 @@ TEST(FixOrders, AssignsSequentialEngineIds) {
 }
 }  // namespace
 }  // namespace ome::fix
+
+namespace ome::fix {
+namespace {
+// A gateway restart: a second router replays the first one's records and
+// keeps working against the same engine (the engine outlives the gateway).
+TEST(FixOrdersPersistence, RestartKeepsDuplicateProtectionAndOrders) {
+  Harness h;
+  std::vector<std::string> log;
+  h.router.set_persist([&](const std::string& r) { log.push_back(r); });
+  h.send("A", order("a 1%", '2', 10, 1000));  // Space and '%' survive escaping.
+  h.send("B", order("b1", '1', 4, 1000));
+  h.send("A", replace("a2", "a 1%", 12, 1000));
+  h.send("B", order("b2", '1', 9, 990));
+  h.send("B", cancel("b3", "b2"));
+
+  OrderRouter restarted(
+      [&](const Request& r) {
+        h.sink.events.clear();
+        h.engine.process(r);
+        return h.sink.events;
+      },
+      kGatewayIdBase, "R");
+  for (const auto& record : log) ASSERT_TRUE(restarted.restore(record)) << record;
+  EXPECT_EQ(restarted.next_id(), h.router.next_id());
+  EXPECT_EQ(restarted.live_orders(), h.router.live_orders());
+  ASSERT_NE(restarted.order(kGatewayIdBase), nullptr);
+  EXPECT_EQ(*restarted.order(kGatewayIdBase), *h.router.order(kGatewayIdBase));
+  for (auto id : {"a 1%", "a2", "b1", "b2", "b3"}) EXPECT_TRUE(restarted.used(id[0] == 'a' ? "A" : "B", id)) << id;
+
+  // The resent order is refused; nothing reaches the engine.
+  auto dup = restarted.on_message("B", order("b1", '1', 4, 1000));
+  EXPECT_EQ(field(dup[0], tag::OrdRejReason), "6");
+  EXPECT_EQ(h.engine.find(kGatewayIdBase)->qty, 8u);
+  // A cancel of the order entered before the restart works, by either ClOrdID.
+  auto c = restarted.on_message("A", cancel("a3", "a 1%"));
+  ASSERT_EQ(c.size(), 1u);
+  EXPECT_EQ(field(c[0], tag::ExecType), "4");
+  EXPECT_EQ(field(c[0], tag::CumQty), "4");
+  EXPECT_EQ(field(c[0], tag::ExecID).front(), 'R');
+  // Cancelled before the restart: too late.
+  EXPECT_EQ(field(restarted.on_message("B", cancel("b4", "b2"))[0], tag::CxlRejReason), "0");
+  // New orders continue the ID sequence.
+  auto fresh = restarted.on_message("A", order("a4", '1', 1, 900));
+  EXPECT_EQ(field(fresh[0], tag::OrderID), std::to_string(kGatewayIdBase + 3));
+}
+
+TEST(FixOrdersPersistence, ClOrdIDIsRecordedBeforeTheEngineSeesTheOrder) {
+  std::vector<std::string> log;
+  std::size_t records_at_submit = 0;
+  OrderRouter router([&](const Request& r) {
+    records_at_submit = log.size();
+    return std::vector<Event>{Accepted{std::get<NewOrder>(r).id, 1}};
+  });
+  router.set_persist([&](const std::string& r) { log.push_back(r); });
+  router.on_message("A", order("a1", '1', 1, 1000));
+  ASSERT_GE(records_at_submit, 2u);
+  EXPECT_EQ(log[0], "U A a1");
+  EXPECT_EQ(log[1], "N " + std::to_string(kGatewayIdBase + 1));
+}
+
+TEST(FixOrdersPersistence, UnreadableRecordsAreRefused) {
+  OrderRouter router([](const Request&) { return std::vector<Event>{}; });
+  for (auto r : {"", "X", "N", "N x", "C A a", "C A a x", "S 1 A a 1 0 7 1000 10 0 10",
+                 "S 1 A a 1 2 7 1000 10 0 10 0", "S 1 A a 1 0 7 1000 10 0 -1 0"})
+    EXPECT_FALSE(router.restore(r)) << r;
+  EXPECT_TRUE(router.restore("S 5 A a%20b 1 1 7 1000 10 2 8 2000"));
+  ASSERT_NE(router.order(5), nullptr);
+  EXPECT_EQ(router.order(5)->clordid, "a b");
+  EXPECT_EQ(router.order(5)->side, Side::Sell);
+  EXPECT_TRUE(router.restore("S 5 A a%20b 1 1 7 1000 10 10 0 10000"));
+  EXPECT_EQ(router.order(5), nullptr);
+}
+}  // namespace
+}  // namespace ome::fix

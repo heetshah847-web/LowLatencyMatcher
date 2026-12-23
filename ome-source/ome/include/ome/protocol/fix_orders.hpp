@@ -3,6 +3,7 @@
 // OrderCancelReplaceRequest become engine requests, and the engine's events
 // become ExecutionReports and OrderCancelRejects. Transport-free: the engine is
 // a callback, so tests can run it in process. See docs/protocols/fix.md.
+#include <charconv>
 #include <functional>
 #include <map>
 #include <set>
@@ -66,11 +67,73 @@ struct Outbound {
 // cancelled orders. A NewOrderSingle, cancel or replace whose ClOrdID was
 // already used is answered without reaching the engine, so a resent command
 // cannot execute twice.
+//
+// Persistence: with set_persist(), every state change is written as one text
+// record, and restore() replays them in a new process. The ClOrdID and the next
+// engine ID are recorded before the request reaches the engine, so a crash
+// cannot let a resent order through. Order state is recorded after the
+// engine answers; reports produced in the instant before a crash can be lost.
 class OrderRouter {
  public:
   using Submit = std::function<std::vector<Event>(const Request&)>;
-  explicit OrderRouter(Submit submit, OrderId first_id = kGatewayIdBase)
-      : submit_(std::move(submit)), next_id_(first_id) {}
+  using Persist = std::function<void(const std::string& record)>;
+  // `exec_prefix` starts every ExecID. Give each process run its own (the
+  // gateway uses its start time) so IDs stay unique across restarts.
+  explicit OrderRouter(Submit submit, OrderId first_id = kGatewayIdBase,
+                       std::string exec_prefix = "E")
+      : submit_(std::move(submit)), next_id_(first_id), exec_prefix_(std::move(exec_prefix)) {}
+
+  void set_persist(Persist persist) { persist_ = std::move(persist); }
+
+  // Applies one record written through set_persist(). Returns false for a
+  // record it cannot read, which the caller should treat as the end of a torn
+  // log.
+  bool restore(std::string_view record) {
+    std::vector<std::string> f;
+    for (std::size_t at = 0; at <= record.size();) {
+      auto end = record.find(' ', at);
+      if (end == std::string_view::npos) end = record.size();
+      f.push_back(unescape(record.substr(at, end - at)));
+      at = end + 1;
+    }
+    auto num = [](const std::string& s, auto& out) {
+      auto [p, ec] = std::from_chars(s.data(), s.data() + s.size(), out);
+      return ec == std::errc{} && p == s.data() + s.size();
+    };
+    if (f[0] == "N" && f.size() == 2) {
+      OrderId id{};
+      if (!num(f[1], id)) return false;
+      next_id_ = std::max(next_id_, id);
+      return true;
+    }
+    if (f[0] == "U" && f.size() == 3) {
+      used_[f[1]].insert(f[2]);
+      return true;
+    }
+    if (f[0] == "C" && f.size() == 4) {
+      OrderId id{};
+      if (!num(f[3], id)) return false;
+      by_clordid_[{f[1], f[2]}] = id;
+      return true;
+    }
+    if (f[0] == "S" && f.size() == 12) {
+      OrderState s;
+      s.session = f[2];
+      s.clordid = f[3];
+      unsigned side = 0;
+      if (!num(f[1], s.id) || !num(f[4], s.symbol) || !num(f[5], side) || side > 1 ||
+          !num(f[6], s.account) || !num(f[7], s.price) || !num(f[8], s.order_qty) ||
+          !num(f[9], s.cum) || !num(f[10], s.leaves) || !num(f[11], s.notional))
+        return false;
+      s.side = static_cast<Side>(side);
+      if (s.leaves)
+        live_[s.id] = std::move(s);
+      else
+        live_.erase(s.id);
+      return true;
+    }
+    return false;
+  }
 
   // Handles one application message from `session` (already sequenced by the
   // session layer). Unsupported types get a session-level Reject.
@@ -193,13 +256,13 @@ class OrderRouter {
       out.push_back({session, session_reject(m, bad->tag, bad->reason, bad->text)});
       return;
     }
-    auto& used = used_[session];
-    if (!used.insert(*clordid).second) {
+    if (!use(session, *clordid)) {
       out.push_back({session, order_reject(m, *clordid, ord_reject::DuplicateOrder,
                                            "duplicate ClOrdID")});
       return;
     }
     n.id = next_id_++;
+    record({"N", std::to_string(next_id_)});
     OrderState state{session, *clordid, n.id, n.symbol, n.side, n.account, n.price, n.qty, 0,
                      n.qty, 0};
     pending_ = Pending{Kind::New, n.id, session, *clordid, {}, &state};
@@ -228,7 +291,7 @@ class OrderRouter {
       out.push_back({session, session_reject(m, bad->tag, bad->reason, bad->text)});
       return;
     }
-    if (!used_[session].insert(*clordid).second) {
+    if (!use(session, *clordid)) {
       out.push_back({session, cancel_reject(*clordid, *orig, nullptr, '1',
                                             cxl_reject::DuplicateClOrdID, "duplicate ClOrdID")});
       return;
@@ -258,7 +321,7 @@ class OrderRouter {
       out.push_back({session, session_reject(m, bad->tag, bad->reason, bad->text)});
       return;
     }
-    if (!used_[session].insert(*clordid).second) {
+    if (!use(session, *clordid)) {
       out.push_back({session, cancel_reject(*clordid, *orig, nullptr, '2',
                                             cxl_reject::DuplicateClOrdID, "duplicate ClOrdID")});
       return;
@@ -312,8 +375,9 @@ class OrderRouter {
     auto* s = find(a.id);
     if (!s) return;
     accepted_ = true;
-    by_clordid_[{s->session, s->clordid}] = s->id;
+    map_clordid(*s);
     out.push_back({s->session, report(*s, exec::New)});
+    record_state(*s);
   }
   void on(const Rejected& r, std::vector<Outbound>& out) {
     if (!pending_ || pending_->id != r.id) return;
@@ -345,6 +409,7 @@ class OrderRouter {
       m.set(tag::LastQty, f.qty);
       m.set(tag::LastPx, f.price);
       out.push_back({s->session, std::move(m)});
+      record_state(*s);
       if (!s->leaves) retire(id);
     }
   }
@@ -355,7 +420,7 @@ class OrderRouter {
     Message m;
     if (pending_ && pending_->kind == Kind::Cancel && pending_->id == c.id) {
       s->clordid = pending_->clordid;
-      by_clordid_[{s->session, s->clordid}] = s->id;
+      map_clordid(*s);
       m = report(*s, exec::Canceled);
       m.set(tag::OrigClOrdID, pending_->orig);
     } else {
@@ -363,6 +428,7 @@ class OrderRouter {
       m.set(tag::Text, reason_text(c.reason));
     }
     out.push_back({s->session, std::move(m)});
+    record_state(*s);
     retire(c.id);
   }
   void on(const Modified& mod, std::vector<Outbound>& out) {
@@ -376,11 +442,71 @@ class OrderRouter {
       s->clordid = pending_->clordid;
       orig = pending_->orig;
     }
-    by_clordid_[{s->session, s->clordid}] = s->id;
+    map_clordid(*s);
     auto m = report(*s, exec::Replaced);
     m.set(tag::OrigClOrdID, orig);
     out.push_back({s->session, std::move(m)});
+    record_state(*s);
   }
+  bool use(const std::string& session, const std::string& clordid) {
+    if (!used_[session].insert(clordid).second) return false;
+    record({"U", session, clordid});
+    return true;
+  }
+  void map_clordid(const OrderState& s) {
+    auto [it, fresh] = by_clordid_.try_emplace({s.session, s.clordid}, s.id);
+    if (!fresh && it->second == s.id) return;
+    it->second = s.id;
+    record({"C", s.session, s.clordid, std::to_string(s.id)});
+  }
+  void record_state(const OrderState& s) {
+    if (!persist_) return;
+    record({"S", std::to_string(s.id), s.session, s.clordid, std::to_string(s.symbol),
+            std::to_string(static_cast<unsigned>(s.side)), std::to_string(s.account),
+            std::to_string(s.price), std::to_string(s.order_qty), std::to_string(s.cum),
+            std::to_string(s.leaves), std::to_string(s.notional)});
+  }
+  void record(std::initializer_list<std::string> fields) {
+    if (!persist_) return;
+    std::string line;
+    for (const auto& f : fields) {
+      if (!line.empty()) line += ' ';
+      line += escape(f);
+    }
+    persist_(line);
+  }
+  // Records are space-separated and FIX strings may contain spaces, so bytes
+  // at or below space, '%' and DEL are written as %XX.
+  static std::string escape(std::string_view v) {
+    std::string out;
+    for (unsigned char c : v) {
+      if (c <= ' ' || c == '%' || c == 0x7f) {
+        constexpr char hex[] = "0123456789ABCDEF";
+        out += '%';
+        out += hex[c >> 4];
+        out += hex[c & 15];
+      } else {
+        out += static_cast<char>(c);
+      }
+    }
+    return out;
+  }
+  static std::string unescape(std::string_view v) {
+    std::string out;
+    auto digit = [](char c) {
+      return c >= '0' && c <= '9' ? c - '0' : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+    };
+    for (std::size_t i = 0; i < v.size(); ++i) {
+      if (v[i] == '%' && i + 2 < v.size() && digit(v[i + 1]) >= 0 && digit(v[i + 2]) >= 0) {
+        out += static_cast<char>(digit(v[i + 1]) * 16 + digit(v[i + 2]));
+        i += 2;
+      } else {
+        out += v[i];
+      }
+    }
+    return out;
+  }
+
   // A terminal order stays resolvable by ClOrdID (for "too late" answers) but
   // leaves the live table.
   void retire(OrderId id) {
@@ -408,7 +534,7 @@ class OrderRouter {
     Message m(msg::ExecutionReport);
     m.set(tag::OrderID, s.id);
     m.set(tag::ClOrdID, s.clordid);
-    m.set(tag::ExecID, "E" + std::to_string(++exec_id_));
+    m.set(tag::ExecID, exec_prefix_ + std::to_string(++exec_id_));
     m.set(tag::ExecType, exec_type);
     m.set(tag::OrdStatus, status(s, exec_type));
     m.set(tag::Symbol, s.symbol);
@@ -427,7 +553,7 @@ class OrderRouter {
     Message r(msg::ExecutionReport);
     r.set(tag::OrderID, "NONE");
     r.set(tag::ClOrdID, clordid);
-    r.set(tag::ExecID, "E" + std::to_string(++exec_id_));
+    r.set(tag::ExecID, exec_prefix_ + std::to_string(++exec_id_));
     r.set(tag::ExecType, exec::Rejected);
     r.set(tag::OrdStatus, exec::Rejected);
     for (int t : {tag::Symbol, tag::Side, tag::OrderQty})
@@ -490,6 +616,8 @@ class OrderRouter {
   std::map<std::pair<std::string, std::string>, OrderId> by_clordid_;
   std::unordered_map<std::string, std::set<std::string>> used_;
   std::optional<Pending> pending_;
+  std::string exec_prefix_;
+  Persist persist_;
   bool accepted_ = false;
 };
 }  // namespace ome::fix

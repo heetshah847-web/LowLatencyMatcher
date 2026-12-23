@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <map>
 #include <system_error>
 
@@ -103,5 +104,42 @@ class FileStore : public Store {
   std::FILE* file_ = nullptr;
   std::uint64_t in_ = 1, out_ = 1;
   std::map<std::uint64_t, std::string> sent_;
+};
+
+// Append-only log of one-line records, such as OrderRouter state. Opening
+// passes each complete record to `replay`; the first line without a newline,
+// or one that `replay` refuses, ends the log and is truncated away.
+class RecordLog {
+ public:
+  RecordLog(std::filesystem::path path, const std::function<bool(std::string_view)>& replay)
+      : path_(std::move(path)) {
+    if (path_.has_parent_path()) std::filesystem::create_directories(path_.parent_path());
+    std::uintmax_t good = 0;
+    {
+      std::ifstream in(path_, std::ios::binary);
+      for (std::string line; in && std::getline(in, line);) {
+        if (in.eof() || !replay(line)) break;
+        good = static_cast<std::uintmax_t>(in.tellg());
+      }
+    }
+    if (std::filesystem::exists(path_) && std::filesystem::file_size(path_) != good)
+      std::filesystem::resize_file(path_, good);
+    file_ = std::fopen(path_.c_str(), "ab");
+    if (!file_) throw std::system_error(errno, std::generic_category(), "open record log");
+  }
+  ~RecordLog() {
+    if (file_) std::fclose(file_);
+  }
+  RecordLog(const RecordLog&) = delete;
+  RecordLog& operator=(const RecordLog&) = delete;
+  void append(const std::string& record) {
+    if (std::fwrite(record.data(), 1, record.size(), file_) != record.size() ||
+        std::fputc('\n', file_) == EOF || std::fflush(file_) != 0)
+      throw std::system_error(errno, std::generic_category(), "write record log");
+  }
+
+ private:
+  std::filesystem::path path_;
+  std::FILE* file_ = nullptr;
 };
 }  // namespace ome::fix
