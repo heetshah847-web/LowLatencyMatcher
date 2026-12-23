@@ -156,6 +156,7 @@ class Message {
     fields_.push_back({t, std::move(value)});
     return *this;
   }
+  void reserve(std::size_t n) { fields_.reserve(n); }
   Message& erase(int t) {
     std::erase_if(fields_, [t](const Field& f) { return f.tag == t; });
     return *this;
@@ -285,7 +286,8 @@ inline Parsed garbled(std::string_view s, std::size_t from, std::string error) {
     return garbled(s, total, "CheckSum mismatch");
 
   Parsed out{Status::Ok, total, {}, {}};
-  std::vector<Field> fields;
+  // One allocation for the field list, filled in place.
+  out.message.reserve(static_cast<std::size_t>(std::ranges::count(body, kSoh)));
   for (std::size_t at = 0; at < body.size();) {
     const auto next = body.find(kSoh, at);
     const auto item = body.substr(at, next - at);
@@ -298,11 +300,10 @@ inline Parsed garbled(std::string_view s, std::size_t from, std::string error) {
       return garbled(s, total, "malformed field");
     if (t == tag::BeginString || t == tag::BodyLength || t == tag::CheckSum)
       return garbled(s, total, "misplaced standard field");
-    fields.push_back({t, std::string(item.substr(eq + 1))});
+    if (out.message.fields().empty() && t != tag::MsgType)
+      return garbled(s, total, "MsgType must be the third field");
+    out.message.add(t, std::string(item.substr(eq + 1)));
   }
-  if (fields.empty() || fields.front().tag != tag::MsgType)
-    return garbled(s, total, "MsgType must be the third field");
-  for (auto& f : fields) out.message.add(f.tag, std::move(f.value));
   return out;
 }
 
