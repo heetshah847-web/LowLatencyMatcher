@@ -124,7 +124,7 @@ cmake --build build-tsan -j2
 ctest --test-dir build-tsan --output-on-failure
 ```
 
-Use `-DOME_HEADER_CHECKS=ON` to compile public headers independently. Lane targets are `ome_core`, `ome_infra`, `ome_net` and `ome_verify`. Append `_tests` to build each suite. The allocation test is separate because it replaces global allocation operators. It runs in Release and ASan/UBSan builds. TSan covers the SPSC stress test and concurrent server sessions. GitHub Actions also checks formatting, production code with clang-tidy, and same-run benchmark changes.
+Use `-DOME_HEADER_CHECKS=ON` to compile public headers independently. Lane targets are `ome_core`, `ome_infra`, `ome_net` and `ome_verify`. Append `_tests` to build each suite. The allocation test is separate because it replaces global allocation operators. It runs in Release and ASan/UBSan builds. TSan covers the SPSC stress test for every cursor layout and concurrent server sessions. Under WSL2, run TSan binaries through `setarch x86_64 -R` if they abort with an unexpected memory mapping. GitHub Actions also checks formatting, production code with clang-tidy, and same-run benchmark changes.
 
 ## Performance
 
@@ -166,6 +166,8 @@ Google Benchmark measured ten repetitions on the same host with a 25 ms minimum 
 | Mixed flow | 166.13 ns | 32.15 ns |
 
 `build-rel/ome_hash_lab` compares the order-ID index against identity hashing, Robin Hood, Swiss-table-style and `std::unordered_map` tables. See the [P21 experiment](docs/experiments/P21-hash-tables.md).
+
+`build-rel/ome_false_sharing` compares SPSC cursor layouts (`spsc_layout::Packed`, `Line64`, `Line128`) for throughput, ping-pong handoff latency and memory with fixed thread placement. See the [P22 experiment](docs/experiments/P22-false-sharing.md).
 
 The [infrastructure results](bench/results/p4_baseline.json) include pool versus new, flat versus unordered lookup, two pinned queue threads and the price index experiment. At 1,024 levels the flat index measured 3.07 ns per insert/erase pair, the tree 198 ns and the sorted vector 486 ns. This isolated test excludes order matching.
 
