@@ -88,15 +88,16 @@ inline std::string to_string(const WaitPolicy& policy) {
 
 // A futex event count. A consumer announces itself with prepare(), checks its
 // condition once more, then either cancel()s or wait()s. A producer makes the
-// condition true and then calls notify(). The seq_cst fences on both sides
-// order "announce, then check" against "publish, then look for waiters", so a
-// wake-up cannot be lost. Placed in shared memory with shared=true it works
+// condition true and then calls notify(). Both sides use a read-modify-write
+// on `waiters_`: whichever comes second in its modification order either sees
+// the waiter (producer) or synchronizes with the producer's publication
+// (consumer), so a wake-up cannot be lost. RMWs rather than fences keep the
+// argument visible to ThreadSanitizer. Placed in shared memory with shared=true it works
 // between processes: the futex word is addressed by its physical page.
 class EventCount {
  public:
   std::uint32_t prepare() noexcept {
     waiters_.fetch_add(1, std::memory_order_seq_cst);
-    std::atomic_thread_fence(std::memory_order_seq_cst);
     return epoch_.load(std::memory_order_acquire);
   }
   void cancel() noexcept { waiters_.fetch_sub(1, std::memory_order_relaxed); }
@@ -124,8 +125,7 @@ class EventCount {
   }
 
   void notify(bool shared = false) noexcept {
-    std::atomic_thread_fence(std::memory_order_seq_cst);
-    if (waiters_.load(std::memory_order_relaxed) == 0) return;
+    if (waiters_.fetch_add(0, std::memory_order_seq_cst) == 0) return;
     epoch_.fetch_add(1, std::memory_order_release);
     ::syscall(SYS_futex, word(), shared ? FUTEX_WAKE : FUTEX_WAKE_PRIVATE, INT_MAX, nullptr,
               nullptr, 0);
@@ -168,8 +168,8 @@ unsigned wait_until(const WaitPolicy& policy, EventCount& events, Ready&& ready,
 }
 
 // One consumer's policy, event count and sleep counter. Producers call
-// notify() after each push; it costs a fence and a load unless the policy
-// blocks and the consumer is asleep.
+// notify() after each push. It does nothing unless the policy blocks; then it
+// costs one locked instruction, plus a futex wake if the consumer sleeps.
 class Waiter {
  public:
   explicit Waiter(WaitPolicy policy = {}) : policy_(policy) {}

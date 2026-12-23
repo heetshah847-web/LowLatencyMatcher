@@ -38,7 +38,7 @@ TEST(EventCount, TimesOutWithoutNotifyAndWakesWithIt) {
     events.notify();
   });
   EXPECT_TRUE(events.wait(key, false, 10s));
-  // Nobody waiting: notify is a fence and a load, and must not hang.
+  // Nobody waiting: notify is one atomic RMW and must not hang.
   events.notify();
 }
 
