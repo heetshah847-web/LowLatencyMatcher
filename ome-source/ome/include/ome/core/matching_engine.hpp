@@ -39,6 +39,13 @@ class MatchingEngine {
     return std::nullopt;
   }
   [[nodiscard]] std::size_t size() const { return orders_.size(); }
+  // Configuration, not state: set before submitting orders for the symbol.
+  bool set_allocation(Symbol symbol, Allocation policy) {
+    if (!symbol || symbol > kMaxSymbol || !valid_allocation(policy)) return false;
+    allocation_[symbol - 1] = policy;
+    return true;
+  }
+  [[nodiscard]] Allocation allocation(Symbol symbol) const { return allocation_.at(symbol - 1); }
   // Resting orders in priority-acquisition order, with visible quantities.
   [[nodiscard]] std::vector<RestingOrder> snapshot() const {
     std::vector<const Order*> live;
@@ -223,10 +230,25 @@ class MatchingEngine {
     const auto side = detail::opposite(n.side);
     auto& levels = levels_for(n.symbol, side);
     const bool hidden = books_[n.symbol - 1].icebergs[index(side)] != 0;
+    const bool fifo = allocation_[n.symbol - 1].kind == Allocation::Kind::Fifo;
     auto remaining = n.qty;
     for (auto r = levels.first(); r <= worst_rank(n); r = levels.first(r + 1)) {
       const auto& level = levels.at(r);
-      if (n.stp == Stp::None && !hidden) {
+      if (!fifo) {
+        // Sharing repeats until the taker is done or the level is empty, so
+        // every non-own unit (hidden included) is executable; an own order
+        // under CancelNewest stops the taker before this price.
+        std::uint64_t executable = 0;
+        for (auto* node = level.head; node; node = node->next) {
+          if (n.stp != Stp::None && node->data.account == n.account) {
+            if (n.stp == Stp::CancelNewest) return false;
+            continue;
+          }
+          executable += node->data.qty + orders_.reserve_of(node);
+        }
+        if (executable >= remaining) return true;
+        remaining -= static_cast<Quantity>(executable);
+      } else if (n.stp == Stp::None && !hidden) {
         if (level.total >= remaining) return true;
         remaining -= static_cast<Quantity>(level.total);
       } else if (n.stp == Stp::None) {
@@ -252,10 +274,81 @@ class MatchingEngine {
     }
     return false;
   }
+  struct Share {
+    Order* node;
+    std::uint64_t visible, give;
+  };
+  // Pro-rata or split allocation of one price level (see Allocation). Returns
+  // false if CancelNewest stopped the taker. After cancelling own orders it
+  // returns true without trading, so match() re-reads the level.
+  [[gnu::noinline]] bool share(NewOrder& n, const PriceLevel& level) {
+    if (n.stp != Stp::None) {
+      bool cancelled = false;
+      for (auto* node = level.head; node;) {
+        auto* next = node->next;
+        if (node->data.account == n.account) {
+          if (n.stp == Stp::CancelNewest) {
+            sink_.on(Cancelled{n.id, n.symbol, n.qty, Reason::SelfTrade});
+            return false;
+          }
+          cancel(node, Reason::SelfTrade);
+          cancelled = true;
+        }
+        node = next;
+      }
+      if (cancelled) return true;
+    }
+    if (shares_.capacity() < capacity_) shares_.reserve(capacity_);
+    shares_.clear();
+    std::uint64_t total = 0;
+    for (auto* node = level.head; node; node = node->next) {
+      shares_.push_back({node, node->data.qty, 0});
+      total += node->data.qty;
+    }
+    const auto policy = allocation_[n.symbol - 1];
+    const auto executed = std::min<std::uint64_t>(n.qty, total);
+    auto fifo = policy.kind == Allocation::Kind::Split ? executed * policy.fifo_percent / 100 : 0;
+    const auto rest = executed - fifo;
+    for (auto& s : shares_) {
+      if (!fifo) break;
+      s.give = std::min(fifo, s.visible);
+      fifo -= s.give;
+    }
+    if (rest) {
+      const auto base = total - (executed - rest);
+      std::uint64_t handed = 0;
+      for (auto& s : shares_) {
+        const auto share = rest * (s.visible - s.give) / base;
+        s.give += share;
+        handed += share;
+      }
+      // Each maker's pro-rata part is below what it has left, so one extra
+      // lot per maker never over-allocates.
+      for (auto it = shares_.begin(); handed < rest; ++it) {
+        if (it->give < it->visible) {
+          ++it->give;
+          ++handed;
+        }
+      }
+    }
+    for (const auto& s : shares_) {
+      if (!s.give) continue;
+      const auto qty = static_cast<Quantity>(s.give);
+      sink_.on(Fill{s.node->data.id, n.id, n.symbol, s.node->data.price, qty});
+      n.qty -= qty;
+      subtract(s.node, qty, true);
+    }
+    return true;
+  }
   void match(NewOrder n) {
     auto& others = levels_for(n.symbol, detail::opposite(n.side));
     const auto limit = worst_rank(n);
+    const bool fifo = allocation_[n.symbol - 1].kind == Allocation::Kind::Fifo;
     while (n.qty && others.first() <= limit) {
+      if (!fifo) [[unlikely]] {
+        if (!share(n, others.at(others.first()))) return;
+        continue;
+      }
       auto* node = others.at(others.first()).head;
       const auto& maker = node->data;
       if (n.stp != Stp::None && maker.account == n.account) {
@@ -343,5 +436,7 @@ class MatchingEngine {
   std::unique_ptr<Book[]> books_;
   std::uint64_t sequence_ = 0;
   std::vector<Slice> scratch_;
+  std::vector<Share> shares_;
+  std::array<Allocation, kMaxSymbol> allocation_{};
 };
 }  // namespace ome
