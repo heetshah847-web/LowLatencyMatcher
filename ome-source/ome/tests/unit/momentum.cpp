@@ -1,9 +1,12 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <optional>
 #include <vector>
 
 #include "ome/simtime/ledger.hpp"
 #include "ome/simtime/order_tracker.hpp"
+#include "ome/simtime/price_window.hpp"
 #include "ome/simtime/rng.hpp"
 
 namespace ome::simtime {
@@ -160,6 +163,76 @@ TEST(Tracker, SelfTradeBooksBothSides) {
   EXPECT_EQ(l.position, 0);
   EXPECT_EQ(l.fees, 1);  // Taker 2 ticks, maker rebate 1.
   EXPECT_EQ(l.cash, -1);
+}
+
+TEST(Window, EmptyUntilHistoryCoversTheLookback) {
+  PriceWindow w(1000);
+  EXPECT_FALSE(w.move(5000));
+  w.observe(100, 50);
+  EXPECT_FALSE(w.move(1099));  // Oldest point is 999 old.
+  ASSERT_TRUE(w.move(1100));
+  EXPECT_EQ(*w.move(1100), 0);
+}
+
+TEST(Window, MoveIsLatestMinusPriceAtWindowStart) {
+  PriceWindow w(1000);
+  w.observe(0, 100);
+  w.observe(400, 104);
+  w.observe(900, 103);
+  w.observe(1500, 110);
+  // At 1500 the window starts at 500; the price then was 104.
+  EXPECT_EQ(*w.move(1500), 6);
+  // At 1950 it starts at 950; the price then was 103.
+  EXPECT_EQ(*w.move(1950), 7);
+  EXPECT_EQ(w.size(), 2U);  // Older points pruned, reference kept.
+  // Long after the last trade the window compares the last price with itself.
+  EXPECT_EQ(*w.move(10'000), 0);
+  EXPECT_EQ(*w.last(), 110);
+}
+
+TEST(Window, BoundaryPointCountsAsReference) {
+  PriceWindow w(100);
+  w.observe(0, 10);
+  w.observe(100, 20);
+  w.observe(150, 25);
+  // At 200 the start is 100 exactly: the point at 100 is the reference.
+  EXPECT_EQ(*w.move(200), 5);
+}
+
+TEST(Window, RefusesFutureObservationsAndDisorder) {
+  PriceWindow w(100);
+  w.observe(500, 10);
+  EXPECT_THROW((void)w.move(499), std::logic_error);
+  EXPECT_THROW(w.observe(400, 11), std::logic_error);
+  EXPECT_THROW(PriceWindow(0), std::invalid_argument);
+}
+
+TEST(Window, MatchesBruteForceOnRandomHistory) {
+  Rng rng(17);
+  PriceWindow w(5000);
+  struct P {
+    Nanos at;
+    Price price;
+  };
+  std::vector<P> all;
+  Nanos t = 0, now = 0;
+  for (int i = 0; i < 5000; ++i) {
+    t += rng.between(0, 700);
+    all.push_back({t, static_cast<Price>(rng.between(90, 110))});
+    w.observe(all.back().at, all.back().price);
+    now = std::max(now, t + rng.between(0, 300));
+    // Brute force: latest at or before now, latest at or before now - 5000.
+    std::optional<Price> ref, last;
+    for (const auto& p : all) {
+      if (p.at <= now - 5000) ref = p.price;
+      if (p.at <= now) last = p.price;
+    }
+    const auto got = w.move(now);
+    ASSERT_EQ(got.has_value(), ref.has_value()) << i;
+    if (got) {
+      ASSERT_EQ(*got, *last - *ref) << i;
+    }
+  }
 }
 
 }  // namespace
