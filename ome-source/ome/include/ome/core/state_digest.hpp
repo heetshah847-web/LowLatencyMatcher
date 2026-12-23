@@ -3,7 +3,9 @@
 #include <array>
 #include <concepts>
 #include <cstdint>
+#include <optional>
 #include <span>
+#include <string>
 #include <type_traits>
 #include <vector>
 
@@ -172,5 +174,72 @@ inline std::uint64_t checksum(const CanonicalState& state) {
 template <StateSource Engine>
 std::uint64_t checksum(const Engine& engine) {
   return checksum(canonical(engine));
+}
+
+// Diagnosis. A checksum only says that two states differ; these name where.
+// The text uses the server's allocation spelling (fifo, prorata, splitNN).
+inline std::string describe(const SymbolState& s) {
+  std::string out = s.phase == Phase::Auction ? "auction " : "continuous ";
+  switch (s.allocation.kind) {
+    case Allocation::Kind::Fifo:
+      return out + "fifo";
+    case Allocation::Kind::ProRata:
+      return out + "prorata";
+    case Allocation::Kind::Split:
+      return out + "split" + std::to_string(s.allocation.fifo_percent);
+  }
+  return out + "allocation?";
+}
+inline std::string describe(const CanonicalOrder& o) {
+  static constexpr const char* stp[] = {"none", "newest", "oldest"};
+  return std::string(o.side == Side::Buy ? "buy " : "sell ") + std::to_string(o.price) + " #" +
+         std::to_string(o.priority) + " id=" + std::to_string(o.id) +
+         " account=" + std::to_string(o.account) + " shown=" + std::to_string(o.shown) +
+         " hidden=" + std::to_string(o.hidden) + " display=" + std::to_string(o.display) +
+         " stp=" + (o.stp <= Stp::CancelOldest ? stp[static_cast<int>(o.stp)] : "?");
+}
+// One header line per symbol that has orders or non-default settings, then
+// one line per order in canonical order. Equal states give equal text.
+inline std::string describe(const CanonicalState& state) {
+  std::string out;
+  auto it = state.orders.begin();
+  for (Symbol s = 1; s <= kMaxSymbol; ++s) {
+    const auto end = std::find_if(it, state.orders.end(),
+                                  [s](const CanonicalOrder& o) { return o.symbol != s; });
+    if (it != end || state.symbols[s - 1] != SymbolState{}) {
+      out += "symbol " + std::to_string(s) + ' ' + describe(state.symbols[s - 1]) +
+             " orders=" + std::to_string(end - it) + '\n';
+      for (; it != end; ++it) out += "  " + describe(*it) + '\n';
+    }
+    it = end;
+  }
+  return out;
+}
+
+// The first place, in canonical order, where `actual` departs from
+// `expected`, or nullopt if the states are equal.
+inline std::optional<std::string> first_difference(const CanonicalState& expected,
+                                                   const CanonicalState& actual) {
+  auto range = [](const CanonicalState& state, Symbol s) {
+    auto first = std::find_if(state.orders.begin(), state.orders.end(),
+                              [s](const CanonicalOrder& o) { return o.symbol >= s; });
+    auto last = std::find_if(first, state.orders.end(),
+                             [s](const CanonicalOrder& o) { return o.symbol != s; });
+    return std::span<const CanonicalOrder>(first, last);
+  };
+  for (Symbol s = 1; s <= kMaxSymbol; ++s) {
+    const auto prefix = "symbol " + std::to_string(s) + ": ";
+    const auto& want = expected.symbols[s - 1];
+    const auto& got = actual.symbols[s - 1];
+    if (want != got) return prefix + "expected " + describe(want) + ", got " + describe(got);
+    const auto a = range(expected, s), b = range(actual, s);
+    for (std::size_t i = 0; i < std::max(a.size(), b.size()); ++i) {
+      const auto at = prefix + "order " + std::to_string(i) + ": ";
+      if (i >= a.size()) return at + "unexpected " + describe(b[i]);
+      if (i >= b.size()) return at + "missing " + describe(a[i]);
+      if (a[i] != b[i]) return at + "expected " + describe(a[i]) + ", got " + describe(b[i]);
+    }
+  }
+  return std::nullopt;
 }
 }  // namespace ome

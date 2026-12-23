@@ -183,6 +183,47 @@ TEST(StateDigest, ShardedEnginesMatchOneEngine) {
   EXPECT_EQ(checksum(canonical(resting, symbols)), checksum(single));
 }
 
+TEST(StateDigest, DescribeListsSettingsAndOrdersInCanonicalOrder) {
+  RecordingSink sink;
+  MatchingEngine<RecordingSink> engine(sink, 8);
+  ASSERT_TRUE(engine.set_allocation(2, {Allocation::Kind::Split, 40}));
+  run(engine, {limit(1, 1, Side::Sell, 101, 30, 7, 10), limit(2, 1, Side::Buy, 100, 5, 8)});
+  EXPECT_EQ(describe(canonical(engine)),
+            "symbol 1 continuous fifo orders=2\n"
+            "  buy 100 #1 id=2 account=8 shown=5 hidden=0 display=0 stp=none\n"
+            "  sell 101 #0 id=1 account=7 shown=10 hidden=20 display=10 stp=none\n"
+            "symbol 2 continuous split40 orders=0\n");
+}
+
+TEST(StateDigest, FirstDifferenceNamesTheDivergingOrder) {
+  RecordingSink s1, s2;
+  MatchingEngine<RecordingSink> a(s1, 64), b(s2, 64);
+  auto requests = scenario();
+  run(a, requests);
+  EXPECT_EQ(first_difference(canonical(a), canonical(a)), std::nullopt);
+  std::get<NewOrder>(requests[5]).qty += 1;
+  run(b, requests);
+  EXPECT_EQ(first_difference(canonical(a), canonical(b)),
+            "symbol 2: order 0: expected sell 500 #0 id=6 account=6 shown=7 hidden=0 "
+            "display=0 stp=none, got sell 500 #0 id=6 account=6 shown=8 hidden=0 display=0 "
+            "stp=none");
+}
+
+TEST(StateDigest, FirstDifferenceReportsMissingOrdersAndSettings) {
+  RecordingSink s1, s2;
+  MatchingEngine<RecordingSink> a(s1, 8), b(s2, 8);
+  run(a, {limit(1, 4, Side::Buy, 100, 5), limit(2, 4, Side::Buy, 99, 5)});
+  run(b, {limit(1, 4, Side::Buy, 100, 5)});
+  EXPECT_EQ(first_difference(canonical(a), canonical(b)),
+            "symbol 4: order 1: missing buy 99 #1 id=2 account=1 shown=5 hidden=0 display=0 "
+            "stp=none");
+  EXPECT_EQ(first_difference(canonical(b), canonical(a)).value().substr(0, 31),
+            "symbol 4: order 1: unexpected b");
+  ASSERT_TRUE(b.start_auction(4));
+  EXPECT_EQ(first_difference(canonical(a), canonical(b)),
+            "symbol 4: expected continuous fifo, got auction fifo");
+}
+
 TEST(StateDigest, RejectsSymbolsOutsideTheRange) {
   const std::vector<RestingOrder> bad{{limit(1, kMaxSymbol + 1, Side::Buy, 10, 1), 1}};
   EXPECT_THROW((void)canonical(bad), std::out_of_range);
