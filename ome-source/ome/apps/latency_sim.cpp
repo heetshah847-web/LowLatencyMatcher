@@ -145,7 +145,13 @@ std::vector<Request> load(const char* path, std::uint64_t limit) {
 }
 
 Account account_of(const Request& r) {
-  return std::visit([](const auto& v) { return v.account; }, r);
+  return std::visit(
+      [](const auto& v) -> Account {
+        // An auction phase command (P15) belongs to no account.
+        if constexpr (requires { v.account; }) return v.account;
+        else return 0;
+      },
+      r);
 }
 
 void row(const char* name, const Percentiles& p) {

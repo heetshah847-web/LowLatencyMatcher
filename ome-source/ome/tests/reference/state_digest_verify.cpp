@@ -43,7 +43,13 @@ class Trio {
     flat_.process(request);
     tree_.process(request);
   }
-  [[nodiscard]] CanonicalState model() const { return canonical(model_.snapshot(), policies()); }
+  // The generator also drives auction phases (P15), so the model's own phase
+  // goes into its expected state.
+  [[nodiscard]] CanonicalState model() const {
+    auto states = policies();
+    for (Symbol s = 1; s <= kMaxSymbol; ++s) states[s - 1].phase = model_.phase(s);
+    return canonical(model_.snapshot(), states);
+  }
   const MatchingEngine<RecordingSink, true>& flat() const { return flat_; }
   const MatchingEngine<RecordingSink, false>& tree() const { return tree_; }
 
@@ -76,6 +82,12 @@ void agree(std::uint64_t seed, std::size_t capacity, std::size_t steps) {
     RecordingSink sink;
     MatchingEngine<RecordingSink> restored(sink, capacity);
     configure(restored);
+    // A crossed call-phase book restores only once its symbol is in auction,
+    // as the server journal does with a SetPhase record before the orders.
+    for (Symbol s = 1; s <= kMaxSymbol; ++s)
+      if (trio.flat().phase(s) == Phase::Auction) {
+        ASSERT_TRUE(restored.start_auction(s));
+      }
     for (const auto& r : trio.flat().snapshot()) ASSERT_TRUE(restored.restore(r));
     ASSERT_EQ(checksum(restored), checksum(expected)) << "restore at step " << i;
   }

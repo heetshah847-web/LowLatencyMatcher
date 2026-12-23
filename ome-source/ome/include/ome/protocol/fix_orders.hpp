@@ -371,6 +371,8 @@ class OrderRouter {
     for (const auto& e : events) std::visit([&](const auto& v) { on(v, out); }, e);
   }
   void on(const BookUpdate&, std::vector<Outbound>&) {}
+  // Auction phase changes (P15) are market-wide, not execution reports.
+  void on(const PhaseChanged&, std::vector<Outbound>&) {}
   void on(const Accepted& a, std::vector<Outbound>& out) {
     auto* s = find(a.id);
     if (!s) return;
@@ -588,6 +590,7 @@ class OrderRouter {
       case Reason::Duplicate:
         return ord_reject::DuplicateOrder;
       case Reason::Capacity:
+      case Reason::Risk:
         return ord_reject::ExceedsLimit;
       default:
         return ord_reject::Other;
@@ -605,6 +608,7 @@ class OrderRouter {
       case Reason::User: return "cancelled";
       case Reason::Sequence: return "sequence";
       case Reason::Phase: return "not allowed in current trading phase";
+      case Reason::Risk: return "pre-trade risk limit";
     }
     return "rejected";
   }

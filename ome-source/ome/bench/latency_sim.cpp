@@ -35,7 +35,12 @@ void BM_SimulateFlow(benchmark::State& state) {
     std::vector<Links> links(participants, Links{.entry = link, .response = link, .feed = link});
     LatencySim sim(config, links);
     for (std::size_t i = 0; i < requests.size(); ++i) {
-      const auto account = std::visit([](const auto& v) { return v.account; }, requests[i]);
+      const auto account = std::visit(
+          [](const auto& v) -> Account {
+            if constexpr (requires { v.account; }) return v.account;
+            else return 0;
+          },
+          requests[i]);
       sim.send(account % participants, static_cast<Nanos>(i) * 2000, requests[i]);
     }
     sim.run();

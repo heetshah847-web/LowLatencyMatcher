@@ -63,7 +63,7 @@ int main(int argc, char** argv) try {
   if (port < 0 || port > 65535 || shards < 1 || shards > static_cast<int>(ome::kMaxSymbol) ||
       argc > 7)
     throw std::invalid_argument(
-        "usage: ome_server [port] [shards] [journal] [allocation] [risk] [checksum_every] "
+        "usage: ome_server [port] [shards] [journal] [allocation] [checksum_every] [risk] "
         "[--wait=P] [--stage-wait=P]");
   config.port = port;
   config.shards = shards;
@@ -71,9 +71,16 @@ int main(int argc, char** argv) try {
   // "2:prorata,3:split40" -> pro-rata on symbol 2, 40% FIFO split on symbol
   // 3; "-" keeps every symbol FIFO.
   if (argc > 4) config.allocation = ome::parse_allocation_spec(argv[4]);
-  // "-" leaves every risk limit off.
-  if (argc > 5 && std::string(argv[5]) != "-") parse_risk(argv[5], config);
-  if (argc > 6) config.checksum_every = std::stoull(argv[6]);
+  // After the allocation, in either order: a number sets checksum_every and a
+  // NAME=VALUE list sets the risk limits ("-" leaves them off).
+  for (int i = 5; i < argc; ++i) {
+    const std::string arg = argv[i];
+    if (arg == "-") continue;
+    if (arg.find('=') != std::string::npos)
+      parse_risk(arg, config);
+    else
+      config.checksum_every = std::stoull(arg);
+  }
   std::signal(SIGINT, request_stop);
   std::signal(SIGTERM, request_stop);
   ome::run_server(config, stop);
