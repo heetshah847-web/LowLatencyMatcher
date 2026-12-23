@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <string>
 #include <vector>
 
 #include "ome/simtime/latency_sim.hpp"
@@ -109,6 +110,103 @@ TEST(LatencySim, RejectsInvalidConfiguration) {
   sim.send(0, 10, limit(1, Side::Buy, 1, 1, 1));
   sim.run();
   EXPECT_THROW(sim.send(0, 5, limit(2, Side::Buy, 1, 1, 1)), std::invalid_argument);
+}
+
+// Returns the maker id of the first fill in the run.
+OrderId first_maker(const LatencySim& sim) {
+  for (const auto& d : sim.deliveries())
+    if (const auto* f = std::get_if<Fill>(&d.event)) return f->maker;
+  return 0;
+}
+
+TEST(LatencySim, SimultaneousArrivalsBreakTiesByParticipantId) {
+  // Two bids reach the matcher at the same nanosecond. The lower participant
+  // id is processed first and so holds time priority, whatever order the
+  // sends were scheduled in.
+  for (bool p1_first : {false, true}) {
+    LatencySim sim(SimConfig{}, {fixed(1000, 0, 0), fixed(1000, 0, 0), fixed(0, 0, 0)});
+    if (p1_first) sim.send(1, 0, limit(11, Side::Buy, 100, 1, 1));
+    sim.send(0, 0, limit(10, Side::Buy, 100, 1, 0));
+    if (!p1_first) sim.send(1, 0, limit(11, Side::Buy, 100, 1, 1));
+    sim.send(2, 5000, limit(20, Side::Sell, 100, 1, 2));
+    sim.run();
+    // Sends due at the same instant are recorded by participant id too.
+    EXPECT_EQ(sim.requests()[0].participant, 0U);
+    EXPECT_EQ(first_maker(sim), 10U) << "p1_first=" << p1_first;
+  }
+}
+
+TEST(LatencySim, FasterLinkWinsARaceSentLater) {
+  // Participant 1 sends 300 ns later but over a link 500 ns faster.
+  LatencySim sim(SimConfig{}, {fixed(1000, 0, 0), fixed(500, 0, 0), fixed(0, 0, 0)});
+  sim.send(0, 0, limit(10, Side::Buy, 100, 1, 0));
+  sim.send(1, 300, limit(11, Side::Buy, 100, 1, 1));
+  sim.send(2, 5000, limit(20, Side::Sell, 100, 1, 2));
+  sim.run();
+  EXPECT_EQ(first_maker(sim), 11U);
+}
+
+TEST(LatencySim, RoutesPrivateEventsToTheirOwners) {
+  LatencySim sim(SimConfig{}, {fixed(0, 0, 0), fixed(10, 0, 0)});
+  sim.send(0, 0, limit(1, Side::Sell, 100, 5, 7));
+  // Same id from another participant: rejected as a duplicate, to the sender.
+  sim.send(1, 100, limit(1, Side::Buy, 90, 5, 8));
+  // Self-trade prevention cancelling the resting maker reports to its owner.
+  auto stp = limit(3, Side::Buy, 100, 5, 7);
+  stp.stp = Stp::CancelOldest;
+  sim.send(1, 200, stp);
+  sim.run();
+
+  bool reject_to_sender = false, cancel_to_owner = false;
+  for (const auto& d : sim.deliveries()) {
+    if (const auto* r = std::get_if<Rejected>(&d.event)) {
+      reject_to_sender = d.participant == 1 && r->reason == Reason::Duplicate;
+      EXPECT_EQ(d.route, Route::Private);
+    }
+    if (const auto* c = std::get_if<Cancelled>(&d.event)) {
+      if (c->id == 1) cancel_to_owner = d.participant == 0 && d.route == Route::Private;
+    }
+  }
+  EXPECT_TRUE(reject_to_sender);
+  EXPECT_TRUE(cancel_to_owner);
+}
+
+TEST(LatencySim, UnsubscribedParticipantGetsOnlyPrivateEvents) {
+  auto quiet = fixed(0, 0, 0);
+  quiet.subscribe = false;
+  LatencySim sim(SimConfig{}, {fixed(0, 0, 0), quiet});
+  sim.send(0, 0, limit(1, Side::Sell, 100, 5, 1));
+  sim.send(1, 10, limit(2, Side::Buy, 100, 2, 2));
+  sim.run();
+  int fills = 0;
+  for (const auto* d : to(sim, 1)) {
+    EXPECT_EQ(d->route, Route::Private);
+    fills += std::holds_alternative<Fill>(d->event);
+  }
+  EXPECT_EQ(fills, 1);
+}
+
+struct Probe : Agent {
+  std::vector<std::string> log;
+  void on_wake(Context& ctx, std::uint64_t tag) override {
+    log.push_back("wake " + std::to_string(tag) + " @" + std::to_string(ctx.now()));
+    if (tag == 0) ctx.wake_at(1500, 1);  // Same instant as the ack below.
+  }
+  void on_delivery(Context& ctx, const Delivery& d) override {
+    log.push_back(std::string(d.route == Route::Private ? "private" : "public") + " @" +
+                  std::to_string(ctx.now()));
+  }
+};
+
+TEST(LatencySim, DeliveryAtTheSameInstantPrecedesAWakeup) {
+  LatencySim sim(SimConfig{.matching = DelayModel::constant(200)}, {fixed(1000, 300, 500)});
+  Probe probe;
+  sim.attach(0, probe);
+  sim.send(0, 0, limit(1, Side::Buy, 100, 1, 1));
+  sim.run();
+  const std::vector<std::string> expected{"wake 0 @0", "private @1500", "wake 1 @1500",
+                                          "public @1700"};
+  EXPECT_EQ(probe.log, expected);
 }
 
 }  // namespace
