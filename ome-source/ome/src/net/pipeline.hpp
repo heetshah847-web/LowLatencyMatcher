@@ -11,8 +11,10 @@
 #include "ome/concurrency/spsc_queue.hpp"
 #include "ome/concurrency/thread_utils.hpp"
 #include "ome/core/matching_engine.hpp"
+#include "ome/core/state_digest.hpp"
 #include "ome/persist/journal.hpp"
 #include "ome/persist/snapshot.hpp"
+#include "ome/persist/state_log.hpp"
 #include "ome/protocol/codec.hpp"
 
 namespace ome::net {
@@ -102,9 +104,16 @@ class Pipeline {
   };
 
  public:
+  // `checksum_every` > 0 also records the state checksum (P45) in
+  // `path`.state after the first batch that ends at or past each multiple of
+  // that many journal records. A clean checkpoint always records one.
   Pipeline(unsigned count, const std::filesystem::path& path,
-           const std::array<Allocation, kMaxSymbol>& allocation = {})
-      : journal_(path), snapshot_(path.string() + ".snapshot") {
+           const std::array<Allocation, kMaxSymbol>& allocation = {},
+           std::uint64_t checksum_every = 0)
+      : journal_(path),
+        snapshot_(path.string() + ".snapshot"),
+        states_(path.string() + ".state", allocation),
+        checksum_every_(checksum_every) {
     if (count == 0 || count > kMaxSymbol) throw std::invalid_argument("invalid shard count");
     for (unsigned i = 0; i < count; ++i) {
       shards_.push_back(std::make_unique<Shard>());
@@ -113,6 +122,7 @@ class Pipeline {
           throw std::invalid_argument("invalid allocation policy");
     }
     restore();
+    schedule_checksum();
     for (unsigned i = 0; i < count; ++i) {
       auto* shard = shards_[i].get();
       shard->worker =
@@ -185,6 +195,10 @@ class Pipeline {
       for (const auto& job : batch.jobs) track(job, session);
       jobs = jobs.subspan(n);
     }
+    if (checksum_every_ && journal_.size() >= next_checksum_) {
+      states_.append({journal_.size(), checksum()});
+      schedule_checksum();
+    }
   }
   void disconnect(std::uint64_t session) {
     std::vector<CancelOrder> cancels;
@@ -203,7 +217,24 @@ class Pipeline {
       for (auto order : shard->engine.snapshot())
         records.push_back(encode({records.size() + 1, order}));
     save_snapshot(snapshot_, journal_.size(), records);
+    states_.append({journal_.size(), checksum()});
   }
+  // Canonical state of every shard together; independent of the shard count.
+  // Call only between batches, like checkpoint().
+  [[nodiscard]] std::uint64_t checksum() const {
+    std::vector<RestingOrder> resting;
+    for (const auto& shard : shards_) {
+      const auto orders = shard->engine.snapshot();
+      resting.insert(resting.end(), orders.begin(), orders.end());
+    }
+    SymbolStates symbols{};
+    for (Symbol s = 1; s <= kMaxSymbol; ++s) {
+      const auto& engine = shards_[route(s)]->engine;
+      symbols[s - 1] = {engine.phase(s), engine.allocation(s)};
+    }
+    return ome::checksum(canonical(resting, symbols));
+  }
+  [[nodiscard]] std::uint64_t journal_size() const { return journal_.size(); }
 
  private:
   std::size_t route(const Request& request) const {
@@ -235,7 +266,24 @@ class Pipeline {
       }
     }
   }
+  void schedule_checksum() {
+    if (checksum_every_) next_checksum_ = (journal_.size() / checksum_every_ + 1) * checksum_every_;
+  }
+  // Every recorded checkpoint at or after the snapshot is recomputed while
+  // recovery passes it, so a restore or replay that reaches a different state
+  // stops startup at the first checkpoint that disagrees.
+  void verify(std::uint64_t seq, std::span<const StateRecord>& pending) const {
+    while (!pending.empty() && pending.front().seq < seq) pending = pending.subspan(1);
+    if (pending.empty() || pending.front().seq != seq) return;
+    if (checksum() != pending.front().checksum)
+      throw std::runtime_error("state checksum mismatch after recovery at journal record " +
+                               std::to_string(seq));
+    pending = pending.subspan(1);
+  }
   void restore() {
+    std::span<const StateRecord> pending = states_.log().records;
+    if (!pending.empty() && pending.back().seq > journal_.size())
+      throw std::runtime_error("state log is ahead of the journal");
     Job job;
     std::uint64_t offset = 0;
     std::uint64_t expected_seq = 0;
@@ -274,12 +322,18 @@ class Pipeline {
       for (auto& record : snapshot->second) apply(record, true);
     }
     expected_seq = offset;
-    journal_.read(offset, [&](const Bytes& bytes) { apply(bytes, false); });
+    verify(offset, pending);
+    journal_.read(offset, [&](const Bytes& bytes) {
+      apply(bytes, false);
+      verify(expected_seq, pending);
+    });
   }
   std::vector<std::unique_ptr<Shard>> shards_;
   std::unordered_map<OrderId, Owner> owners_;
   Journal<Bytes> journal_;
   std::filesystem::path snapshot_;
+  StateLogWriter states_;
+  std::uint64_t checksum_every_, next_checksum_ = 0;
   Mailbox to_journal_, to_publish_;
   std::jthread publisher_, writer_;
 };

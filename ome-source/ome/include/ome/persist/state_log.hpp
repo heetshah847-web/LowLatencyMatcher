@@ -5,12 +5,15 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <optional>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
 
 #include "ome/contracts/types.hpp"
+#include "ome/persist/io.hpp"
 
 // State checkpoint log (P45). A text file: a header naming the format and the
 // per-symbol allocation policies, then one "SEQ CHECKSUM" line per checkpoint,
@@ -142,4 +145,50 @@ inline StateLog read_state_log(const std::filesystem::path& path) {
   const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
   return parse_state_log(text);
 }
+
+// Appends checkpoints for one owner (the server holds the journal lock). An
+// existing log is reopened: a torn last line from a crash is cut off, like the
+// journal's partial tail, and a header with different allocation policies is
+// refused because the journal would then replay into a different state.
+class StateLogWriter {
+ public:
+  StateLogWriter(const std::filesystem::path& path, const Allocations& policies) {
+    std::string text;
+    if (std::ifstream in(path, std::ios::binary); in)
+      text.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    const auto whole = text.rfind('\n');
+    text.resize(whole == std::string::npos ? 0 : whole + 1);
+    if (text.empty()) {
+      text = state_header(policies) + '\n';
+      std::filesystem::remove(path);
+    } else {
+      log_ = parse_state_log(text);
+      if (log_.allocation != policies)
+        throw std::runtime_error("state log: allocation " + allocation_spec(log_.allocation) +
+                                 " was configured when it was written, not " +
+                                 allocation_spec(policies));
+      std::filesystem::resize_file(path, text.size());
+      text.clear();
+    }
+    file_.emplace(path, O_WRONLY | O_CREAT | O_APPEND);
+    if (!text.empty()) write(text);
+    log_.allocation = policies;
+  }
+  // Records only checkpoints past the last one; returns whether it did.
+  bool append(const StateRecord& r) {
+    if (!log_.records.empty() && r.seq <= log_.records.back().seq) return false;
+    write(state_line(r) + '\n');
+    log_.records.push_back(r);
+    return true;
+  }
+  [[nodiscard]] const StateLog& log() const { return log_; }
+
+ private:
+  void write(const std::string& text) {
+    file_->write_all(std::as_bytes(std::span{text.data(), text.size()}));
+    file_->sync();
+  }
+  StateLog log_;
+  std::optional<persist_detail::File> file_;
+};
 }  // namespace ome

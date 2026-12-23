@@ -14,6 +14,9 @@ struct ServerConfig {
   // Per-symbol matching policy, index symbol - 1. Keep it unchanged across
   // restarts: the journal records requests, not how they were allocated.
   std::array<Allocation, kMaxSymbol> allocation{};
+  // Record the state checksum in `journal`.state every this many journal
+  // records (0: only at the shutdown checkpoint). See P45 in the README.
+  std::uint64_t checksum_every = 0;
 };
 void run_server(const ServerConfig& config, const std::atomic_bool& stop);
 }  // namespace ome

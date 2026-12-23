@@ -2,6 +2,10 @@
 
 #include <gtest/gtest.h>
 
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+
 namespace ome {
 namespace {
 TEST(StateLog, AllocationSpecRoundTrips) {
@@ -57,6 +61,79 @@ TEST(StateLog, RejectsMalformedLogs) {
            "ome-state 1 allocation=-\n20 00000000000000ff\n10 00000000000000ff\n",
        })
     EXPECT_THROW((void)parse_state_log(bad), std::runtime_error) << bad;
+}
+class StateLogFile : public ::testing::Test {
+ protected:
+  void SetUp() override {
+    auto pattern = (std::filesystem::temp_directory_path() / "statelog.XXXXXX").string();
+    ASSERT_NE(::mkdtemp(pattern.data()), nullptr);
+    dir = pattern;
+    path = dir / "orders.bin.state";
+  }
+  void TearDown() override { std::filesystem::remove_all(dir); }
+  std::string text() const {
+    std::ifstream in(path, std::ios::binary);
+    return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+  }
+  void put(const std::string& content) const {
+    std::ofstream(path, std::ios::binary | std::ios::trunc) << content;
+  }
+  std::filesystem::path dir, path;
+};
+
+TEST_F(StateLogFile, WritesHeaderThenOnlyIncreasingCheckpoints) {
+  Allocations policies{};
+  policies[1] = {Allocation::Kind::ProRata, 0};
+  {
+    StateLogWriter writer(path, policies);
+    EXPECT_TRUE(writer.append({5, 0x55}));
+    EXPECT_FALSE(writer.append({5, 0x66}));  // Same sequence: nothing new.
+    EXPECT_FALSE(writer.append({4, 0x44}));
+    EXPECT_TRUE(writer.append({9, 0x99}));
+  }
+  EXPECT_EQ(text(),
+            "ome-state 1 allocation=2:prorata\n"
+            "5 0000000000000055\n"
+            "9 0000000000000099\n");
+  StateLogWriter reopened(path, policies);  // Continues the same log.
+  ASSERT_EQ(reopened.log().records.size(), 2U);
+  EXPECT_FALSE(reopened.append({9, 0x99}));
+  EXPECT_TRUE(reopened.append({12, 0x12}));
+  EXPECT_EQ(read_state_log(path).records.back(), (StateRecord{12, 0x12}));
+}
+
+TEST_F(StateLogFile, CutsATornLastLineLikeTheJournalTail) {
+  put("ome-state 1 allocation=-\n5 0000000000000055\n9 00000000");
+  StateLogWriter writer(path, {});
+  ASSERT_EQ(writer.log().records.size(), 1U);
+  EXPECT_TRUE(writer.append({9, 0x99}));
+  EXPECT_EQ(text(), "ome-state 1 allocation=-\n5 0000000000000055\n9 0000000000000099\n");
+}
+
+TEST_F(StateLogFile, ATornHeaderStartsAFreshLog) {
+  put("ome-sta");
+  StateLogWriter writer(path, {});
+  EXPECT_TRUE(writer.log().records.empty());
+  EXPECT_EQ(text(), "ome-state 1 allocation=-\n");
+}
+
+TEST_F(StateLogFile, RefusesDifferentAllocationPolicies) {
+  { StateLogWriter writer(path, {}); }
+  Allocations changed{};
+  changed[2] = {Allocation::Kind::Split, 40};
+  try {
+    StateLogWriter writer(path, changed);
+    FAIL() << "a changed policy was accepted";
+  } catch (const std::runtime_error& e) {
+    EXPECT_STREQ(e.what(),
+                 "state log: allocation - was configured when it was written, not 3:split40");
+  }
+  EXPECT_EQ(text(), "ome-state 1 allocation=-\n");  // Untouched.
+}
+
+TEST_F(StateLogFile, RefusesAMalformedCompleteLine) {
+  put("ome-state 1 allocation=-\nnot a record\n");
+  EXPECT_THROW(StateLogWriter(path, {}), std::runtime_error);
 }
 }  // namespace
 }  // namespace ome
