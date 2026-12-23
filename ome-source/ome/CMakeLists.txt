@@ -70,7 +70,8 @@ if(BUILD_TESTING)
   ome_tests(infra tests/unit/infra.cpp tests/stress/infra_spsc.cpp tests/unit/infra_persist.cpp
             tests/unit/hash_maps.cpp)
   ome_tests(sim tests/unit/sim_ledger.cpp tests/unit/sim_market_view.cpp
-            tests/unit/sim_quote.cpp tests/unit/sim_market_maker.cpp)
+            tests/unit/sim_quote.cpp tests/unit/sim_market_maker.cpp
+            tests/unit/sim_flow.cpp)
 endif()
 if(OME_FUZZ)
   if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
