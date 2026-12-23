@@ -72,7 +72,9 @@ struct Packet {
   bool operator==(const Packet&) const = default;
 };
 
-inline LevelUpdate level_of(const BookUpdate& u) { return {u.symbol, u.side, u.price, u.total}; }
+inline LevelUpdate level_of(const BookUpdate& u) {
+  return {u.symbol, u.side, u.price, u.total};
+}
 inline Trade trade_of(const Fill& f) { return {f.symbol, f.price, f.qty, f.maker, f.taker}; }
 
 namespace detail {
@@ -118,8 +120,9 @@ bool parse(std::uint8_t type, wire::Reader& reader, Message& m, std::index_seque
 
 // Encoded size of one message, including its 3-byte prefix.
 inline std::size_t encoded_size(const Message& m) {
-  return 3 + std::visit([](const auto& v) { return detail::body_size<std::decay_t<decltype(v)>>(); },
-                        m);
+  return 3 + std::visit(
+                 [](const auto& v) { return detail::body_size<std::decay_t<decltype(v)>>(); },
+                 m);
 }
 
 // Appends messages into one packet without exceeding `mtu` bytes.
@@ -203,7 +206,8 @@ inline Buffer encode(const Header& header, std::span<const Message> messages,
       ++out.unknown;
       continue;
     }
-    if (!detail::parse(type, body, m, std::make_index_sequence<std::variant_size_v<Message>>{}) ||
+    constexpr auto types = std::make_index_sequence<std::variant_size_v<Message>>{};
+    if (!detail::parse(type, body, m, types) ||
         !body.valid || !body.buffer.empty())
       return false;
     out.messages.push_back(m);

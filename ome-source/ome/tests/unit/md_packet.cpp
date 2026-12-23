@@ -28,7 +28,8 @@ const Trade kTrade{1, 995, 3, 101, 102};
 // version 1, flags 0, count 2, session 0x29, first sequence 5
 const std::string kGoldenHeader = "01000200" "29000000" "0500000000000000";
 // length 24, type 1, symbol 1, buy, price 1000, total 7
-const std::string kGoldenLevel = "1800" "01" "01000000" "00" "e803000000000000" "0700000000000000";
+const std::string kGoldenLevel =
+    "1800" "01" "01000000" "00" "e803000000000000" "0700000000000000";
 // length 35, type 2, symbol 1, price 995, qty 3, maker 101, taker 102
 const std::string kGoldenTrade =
     "2300" "02" "01000000" "e303000000000000" "03000000" "6500000000000000" "6600000000000000";
