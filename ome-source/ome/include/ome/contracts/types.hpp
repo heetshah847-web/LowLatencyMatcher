@@ -26,7 +26,8 @@ enum class Reason : std::uint8_t {
   SelfTrade,
   User,
   Sequence,
-  Phase  // Not allowed in the symbol's current trading phase.
+  Phase,  // Not allowed in the symbol's current trading phase.
+  Risk    // Would break the account's pre-trade risk limits.
 };
 // Continuous: orders match on arrival. Auction: a call phase in which limit
 // orders rest without matching until the symbol uncrosses at one price.
@@ -69,7 +70,17 @@ struct ModifyOrder {
   Account account = 0;
   bool operator==(const ModifyOrder&) const = default;
 };
-using Request = std::variant<NewOrder, CancelOrder, ModifyOrder>;
+// Moves a symbol between trading phases. Entering Auction starts a call
+// phase. Leaving it (phase = Continuous) uncrosses the book at one price,
+// using `reference` (0 for none) as the third tie-breaker; see Clearing.
+// Rejected with Phase if the symbol is already in the requested phase.
+struct SetPhase {
+  Symbol symbol{};
+  Phase phase{};
+  Price reference{};
+  bool operator==(const SetPhase&) const = default;
+};
+using Request = std::variant<NewOrder, CancelOrder, ModifyOrder, SetPhase>;
 struct Accepted {
   OrderId id;
   Symbol symbol;
@@ -111,7 +122,19 @@ struct BookUpdate {
   std::uint64_t best_total;
   bool operator==(const BookUpdate&) const = default;
 };
-using Event = std::variant<Accepted, Rejected, Fill, Cancelled, Modified, BookUpdate>;
+// First event of a successful SetPhase. Leaving an auction also reports the
+// clearing price, volume and imbalance (all zero if nothing could trade); the
+// uncross fills and book updates follow it.
+struct PhaseChanged {
+  Symbol symbol;
+  Phase phase;
+  Price price;
+  std::uint64_t volume;
+  std::int64_t imbalance;
+  bool operator==(const PhaseChanged&) const = default;
+};
+using Event =
+    std::variant<Accepted, Rejected, Fill, Cancelled, Modified, BookUpdate, PhaseChanged>;
 
 // How a price level shares an aggressive order among its makers. Configured
 // per symbol; it is engine configuration, not book state, so a restarted
@@ -144,6 +167,29 @@ constexpr bool valid_allocation(const Allocation& a) {
   return a.kind <= Allocation::Kind::Split && a.fifo_percent <= 100 &&
          (a.kind == Allocation::Kind::Split || a.fifo_percent == 0);
 }
+
+// Pre-trade limits for one account, checked by the gateway before an order or
+// modification reaches its shard (see risk::RiskBook). The defaults allow
+// everything. Notional is price x quantity in ticks; a market order counts at
+// kMaxPrice, its worst possible price.
+//   max_order_qty, max_order_notional: one order as submitted.
+//   max_open_notional: total notional of the account's open orders, both sides.
+//   max_position: per symbol, |net units| if every open buy (or every open
+//                 sell) filled.
+struct RiskLimits {
+  Quantity max_order_qty = UINT32_MAX;
+  std::uint64_t max_order_notional = UINT64_MAX;
+  std::uint64_t max_open_notional = UINT64_MAX;
+  std::uint64_t max_position = UINT64_MAX;
+  bool operator==(const RiskLimits&) const = default;
+};
+// Net units an account holds in a symbol: bought minus sold. Snapshot only.
+struct Position {
+  Account account{};
+  Symbol symbol{};
+  std::int64_t qty{};
+  bool operator==(const Position&) const = default;
+};
 
 // Recovery state of one resting order: `order.qty` is the total remaining and
 // `shown` the visible part. They differ only for an iceberg whose current

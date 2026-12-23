@@ -55,6 +55,13 @@ inline Request generate(std::uint64_t bits, const Book& model) {
       price = 1;
       break;
   }
+  // One request in 16 moves a symbol between continuous trading and a call
+  // phase, so books build up crossed and uncross with hidden quantity, ties
+  // and empty sides. Half are redundant and must be rejected.
+  if (choice == 15) {
+    const auto phase = take(4) == 0 ? Phase{2} : take(1) ? Phase::Auction : Phase::Continuous;
+    return SetPhase{symbol, phase, take(2) == 0 ? 0 : price};
+  }
   if (choice < 3) return CancelOrder{id, symbol, account};
   if (choice < 6) return ModifyOrder{id, symbol, price, qty, account};
   const auto side = take(1) ? Side::Buy : Side::Sell;
@@ -100,6 +107,8 @@ class Differential {
     model_.process(request);
     engine_.process(request);
     ++count_;
+    for (const auto& e : expected_.events)
+      if (const auto* p = std::get_if<PhaseChanged>(&e); p && p->volume) ++uncrosses_;
     if (expected_.events != actual_.events) {
       std::size_t i = 0;
       while (i < expected_.events.size() && i < actual_.events.size() &&
@@ -112,7 +121,11 @@ class Differential {
   void check() const {
     if (!engine_.valid()) fail("engine invariant failed");
     if (engine_.snapshot() != model_.snapshot()) fail("snapshot mismatch");
+    for (Symbol s = 1; s <= kMaxSymbol; ++s)
+      if (engine_.phase(s) != model_.phase(s)) fail("phase mismatch");
   }
+  // Uncrosses that traded, for coverage checks.
+  [[nodiscard]] std::uint64_t uncrosses() const { return uncrosses_; }
 
   // Reuse preallocated engine storage across libFuzzer inputs.
   void reset() {
@@ -122,6 +135,13 @@ class Differential {
       model_.process(c);
       engine_.process(c);
     }
+    for (Symbol s = 1; s <= kMaxSymbol; ++s) {
+      const SetPhase open{s, Phase::Continuous, 0};
+      model_.process(open);
+      engine_.process(open);
+    }
+    expected_.events.clear();
+    actual_.events.clear();
     count_ = 0;
   }
 
@@ -133,6 +153,7 @@ class Differential {
   Book model_;
   MatchingEngine<RecordingSink, Optimized> engine_;
   std::uint64_t count_{};
+  std::uint64_t uncrosses_{};
 };
 
 }  // namespace ome::reference

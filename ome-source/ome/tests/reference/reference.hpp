@@ -25,6 +25,7 @@ class Book {
   }
   [[nodiscard]] const std::vector<RestingOrder>& snapshot() const { return orders_; }
   void set_allocation(Symbol symbol, Allocation policy) { policies_.at(symbol) = policy; }
+  [[nodiscard]] Phase phase(Symbol symbol) const { return phases_.at(symbol); }
 
  private:
   using Iterator = std::vector<RestingOrder>::iterator;
@@ -170,11 +171,103 @@ class Book {
       settle(it);
     }
     if (n.qty == 0) return;
-    if (n.type == OrderType::Limit && n.tif == TimeInForce::GTC) {
-      orders_.push_back({n, n.display ? std::min(n.display, n.qty) : n.qty});
-      update(n);
-    } else
+    if (n.type == OrderType::Limit && n.tif == TimeInForce::GTC)
+      rest(n);
+    else
       sink_.on(Cancelled{n.id, n.symbol, n.qty, Reason::Unfilled});
+  }
+  void rest(const NewOrder& n) {
+    orders_.push_back({n, n.display ? std::min(n.display, n.qty) : n.qty});
+    update(n);
+  }
+
+  // The auction price, found the slow way: every tick between the best ask
+  // and the best bid, each scored on the four rules in order. Eligible
+  // quantities include hidden iceberg reserve.
+  Clearing clearing(Symbol symbol, Price reference) const {
+    Price high = 0, low = kMaxPrice + 1;
+    for (const auto& [o, shown] : orders_) {
+      if (o.symbol != symbol) continue;
+      if (o.side == Side::Buy) high = std::max(high, o.price);
+      if (o.side == Side::Sell) low = std::min(low, o.price);
+    }
+    if (high < low) return {};
+    // buy[i]: bids at or above low + i; sell[i]: asks at or below low + i.
+    const auto ticks = static_cast<std::size_t>(high - low + 1);
+    std::vector<std::uint64_t> buy(ticks + 1, 0), sell(ticks + 1, 0);
+    for (const auto& [o, shown] : orders_) {
+      if (o.symbol != symbol) continue;
+      if (o.side == Side::Buy && o.price >= low)
+        buy[static_cast<std::size_t>(std::min(o.price, high) - low)] += o.qty;
+      if (o.side == Side::Sell && o.price <= high)
+        sell[static_cast<std::size_t>(std::max(o.price, low) - low)] += o.qty;
+    }
+    for (std::size_t i = ticks - 1; i-- > 0;) buy[i] += buy[i + 1];
+    for (std::size_t i = 1; i < ticks; ++i) sell[i] += sell[i - 1];
+    Clearing best{};
+    std::uint64_t best_gap = 0;
+    Price best_distance = 0;
+    for (std::size_t i = 0; i < ticks; ++i) {
+      const Price p = low + static_cast<Price>(i);
+      const auto volume = std::min(buy[i], sell[i]);
+      const auto gap = buy[i] > sell[i] ? buy[i] - sell[i] : sell[i] - buy[i];
+      const auto distance = p > reference ? p - reference : reference - p;
+      // Ascending prices, so keeping the first of equals picks the lowest.
+      if (best.price && (volume < best.volume || (volume == best.volume && gap > best_gap) ||
+                         (volume == best.volume && gap == best_gap && distance >= best_distance)))
+        continue;
+      best = {p, volume, static_cast<std::int64_t>(buy[i]) - static_cast<std::int64_t>(sell[i])};
+      best_gap = gap;
+      best_distance = distance;
+    }
+    return best;
+  }
+  // Highest bid or lowest ask of a symbol; the earliest arrival among equals.
+  Iterator best(Symbol symbol, Side side) {
+    auto found = orders_.end();
+    for (auto it = orders_.begin(); it != orders_.end(); ++it) {
+      const auto& o = it->order;
+      if (o.symbol != symbol || o.side != side) continue;
+      if (found == orders_.end() || better(side, o.price, found->order.price)) found = it;
+    }
+    return found;
+  }
+  // Pairs the best bid and best ask by visible quantity until the volume is
+  // done. The one that arrived first (earlier in the vector) is the maker.
+  void uncross(Symbol symbol, const Clearing& c) {
+    for (auto left = c.volume; left;) {
+      auto bid = best(symbol, Side::Buy);
+      auto ask = best(symbol, Side::Sell);
+      const auto qty =
+          static_cast<Quantity>(std::min<std::uint64_t>({bid->shown, ask->shown, left}));
+      const auto bid_id = bid->order.id, ask_id = ask->order.id;
+      const bool bid_first = bid < ask;
+      sink_.on(Fill{bid_first ? bid_id : ask_id, bid_first ? ask_id : bid_id, symbol, c.price,
+                    qty});
+      left -= qty;
+      for (auto id : {bid_id, ask_id}) {
+        auto it = by_id(id);
+        it->shown -= qty;
+        it->order.qty -= qty;
+        settle(it);
+      }
+    }
+  }
+  void apply(SetPhase p) {
+    if (invalid(p) || p.phase > Phase::Auction || p.reference < 0 ||
+        p.reference > kMaxPrice) {
+      sink_.on(Rejected{0, p.symbol, Reason::Invalid});
+    } else if (phases_.at(p.symbol) == p.phase) {
+      sink_.on(Rejected{0, p.symbol, Reason::Phase});
+    } else if (p.phase == Phase::Auction) {
+      phases_.at(p.symbol) = Phase::Auction;
+      sink_.on(PhaseChanged{p.symbol, Phase::Auction, 0, 0, 0});
+    } else {
+      const auto c = clearing(p.symbol, p.reference);
+      sink_.on(PhaseChanged{p.symbol, Phase::Continuous, c.price, c.volume, c.imbalance});
+      uncross(p.symbol, c);
+      phases_.at(p.symbol) = Phase::Continuous;
+    }
   }
 
   // Simulate the exact walk against a disposable copy, then inspect the
@@ -195,6 +288,7 @@ class Book {
   static bool invalid(const R& r) {
     return !r.id || !r.symbol || r.symbol > kMaxSymbol;
   }
+  static bool invalid(const SetPhase& p) { return !p.symbol || p.symbol > kMaxSymbol; }
   static bool bad_limit(Price price, Quantity qty) {
     return price <= 0 || price > kMaxPrice || !qty;
   }
@@ -207,6 +301,14 @@ class Book {
       sink_.on(Rejected{n.id, n.symbol, Reason::Duplicate});
     } else if (orders_.size() == capacity_) {
       sink_.on(Rejected{n.id, n.symbol, Reason::Capacity});
+    } else if (phases_.at(n.symbol) == Phase::Auction) {
+      // A call phase takes GTC limits only, and they never match on arrival.
+      if (n.type != OrderType::Limit || n.tif != TimeInForce::GTC) {
+        sink_.on(Rejected{n.id, n.symbol, Reason::Phase});
+      } else {
+        sink_.on(Accepted{n.id, n.symbol});
+        rest(n);
+      }
     } else if (n.tif == TimeInForce::FOK && !can_fill(n)) {
       sink_.on(Rejected{n.id, n.symbol, Reason::Unfilled});
     } else {
@@ -261,13 +363,17 @@ class Book {
       remove(it);
       n.qty = m.qty;
       n.price = m.price;
-      match(n);
+      if (phases_.at(n.symbol) == Phase::Auction)
+        rest(n);
+      else
+        match(n);
     }
   }
   RecordingSink& sink_;
   std::size_t capacity_;
   std::vector<RestingOrder> orders_;
   std::array<Allocation, kMaxSymbol + 1> policies_{};
+  std::array<Phase, kMaxSymbol + 1> phases_{};
 };
 
 }  // namespace ome::reference

@@ -20,7 +20,10 @@ TEST(Codec, EveryMessage) {
       BookUpdate{4, Side::Sell, 15, 1ULL << 40, 14, 23},
       RestingOrder{NewOrder{9, 3, Side::Buy, OrderType::Limit, TimeInForce::GTC, 77, 900, 4,
                             Stp::CancelNewest, 300},
-                   120}};
+                   120},
+      SetPhase{5, Phase::Continuous, 1234},
+      PhaseChanged{5, Phase::Continuous, 1234, 1ULL << 33, -77},
+      Position{8, 3, -(1LL << 40)}};
   for (std::size_t i = 0; i < examples.size(); ++i) {
     Frame original{0x0102030405060708ULL, examples[i]};
     auto bytes = encode(original);
@@ -30,7 +33,7 @@ TEST(Codec, EveryMessage) {
     EXPECT_EQ(bytes[3], std::byte{});
     for (int k = 0; k < 8; ++k) EXPECT_EQ(std::to_integer<int>(bytes[4 + k]), 8 - k);
     EXPECT_EQ(decode(bytes), original);
-    EXPECT_EQ(request_of(original).has_value(), i >= 1 && i <= 3);
+    EXPECT_EQ(request_of(original).has_value(), (i >= 1 && i <= 3) || i == 12);
   }
 }
 TEST(Codec, RejectMalformed) {
@@ -49,6 +52,23 @@ TEST(Codec, RejectMalformed) {
     bytes[index] = std::byte{255};
     EXPECT_FALSE(decode(bytes));
   }
+}
+TEST(Codec, RiskReasonIsTheLastValidReason) {
+  auto bytes = encode({1, Rejected{4, 2, Reason::Risk}});
+  EXPECT_TRUE(decode(bytes));
+  // Header (12) + id (8) + symbol (4).
+  bytes[24] = std::byte{static_cast<unsigned char>(Reason::Risk) + 1};
+  EXPECT_FALSE(decode(bytes));
+}
+TEST(Codec, RejectsAnUnknownPhase) {
+  auto request = encode({1, SetPhase{1, Phase::Auction, 0}});
+  auto event = encode({1, PhaseChanged{1, Phase::Auction, 0, 0, 0}});
+  EXPECT_TRUE(decode(request));
+  EXPECT_TRUE(decode(event));
+  // Byte 16 is the phase in both: header (12) + symbol (4).
+  request[16] = event[16] = std::byte{2};
+  EXPECT_FALSE(decode(request));
+  EXPECT_FALSE(decode(event));
 }
 // Frames written before icebergs had zeros where `display` now sits, so they
 // must still decode as ordinary orders.
