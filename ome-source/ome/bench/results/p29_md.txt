@@ -1,0 +1,78 @@
+# ome_md_bench 200000 5, CMAKE_BUILD_TYPE=Release (-O3), GCC 13.3, WSL2 6.6.87.2, Ryzen AI 9 HX 375
+# Host shared with other build/benchmark jobs; load average before each run is shown.
+
+### run 1, load average: 34.00 22.67 10.50
+== 1. Engine alone vs engine + publisher, 200000 requests, median of 5
+engine alone            159.5 ns/request
+engine + publisher      384.2 ns/request  flush every request: 165483 packets
+engine + publisher      369.5 ns/request  flush every 16:      12557 packets
+published 271214 messages (1.36 per request), 9772820 bytes, 59.1 bytes/packet
+publisher overhead      165.6 ns/message (flush 1), 154.8 ns/message (flush 16)
+throughput            3.53 M messages/s encoded with flush 1
+
+== 2. Subscriber decode + apply: 101.8 ns/message, 166.9 ns/packet (165483 packets)
+
+== 3. UDP multicast loopback 239.255.29.9:29109, publish-to-apply latency
+ offered/s    rx     sent/s    send ns  deliver%   p50 us   p99 us p99.9 us    max us   recover
+     50000   1/1      50001      20000   100.00%     32.0   1441.8   3506.2    4126.0         0
+     50000   1/2      50001      20000    99.69%     42.5   6422.5   9437.2    9629.2       267
+     50000   2/2      50001      20000   100.00%     38.9   5308.4   7340.0    9067.6         0
+    100000   1/1      99997      10000    99.99%     28.9   2490.4   3833.9    4409.6        14
+    100000   1/2      99321      10068    96.29%    202.8   5963.8   6684.7    6977.1      6203
+    100000   2/2      99321      10068    89.74%    655.4   6029.3   6815.7    6999.0     16635
+    200000   1/1     195400       5118    84.07%    124.9   5111.8   5832.7    9838.2     42912
+    200000   1/2     135807       7363    91.28%    107.5   4980.7   6029.3    7685.8     23781
+    200000   2/2     135807       7363    84.63%    225.3   6094.8  18612.2   19054.2     42009
+         0   1/1     240610       4156    86.30%    149.5   4128.8   4718.6    4960.3     37105
+         0   1/2     112735       8870    86.29%    121.9   6094.8   8323.1   14375.0     36749
+         0   2/2     112735       8870    82.45%    227.3   8323.1  16646.1   17029.0     46935
+(rate 0 = unpaced; rx = receiver i of n; deliver% = packets received first-hand; recover = messages retransmitted over TCP afterwards)
+
+== 4. Recovery over TCP loopback, median of 21
+case                           messages    median ms   M messages/s
+retransmit 100                      100        0.222           0.45
+retransmit 1000                    1000        0.790           1.27
+retransmit 10000                  10000        2.685           3.72
+retransmit 100000                100000       32.907           3.04
+snapshot 250                        250        0.445           0.56
+snapshot 2000                      2000        1.400           1.43
+snapshot 16000                    16000        6.045           2.65
+(the first request of each run includes the TCP connect)
+
+### run 2, load average: 35.31 23.33 10.85
+== 1. Engine alone vs engine + publisher, 200000 requests, median of 5
+engine alone            148.2 ns/request
+engine + publisher      379.5 ns/request  flush every request: 165483 packets
+engine + publisher      335.5 ns/request  flush every 16:      12557 packets
+published 271214 messages (1.36 per request), 9772820 bytes, 59.1 bytes/packet
+publisher overhead      170.6 ns/message (flush 1), 138.1 ns/message (flush 16)
+throughput            3.57 M messages/s encoded with flush 1
+
+== 2. Subscriber decode + apply: 105.1 ns/message, 172.2 ns/packet (165483 packets)
+
+== 3. UDP multicast loopback 239.255.29.9:29109, publish-to-apply latency
+ offered/s    rx     sent/s    send ns  deliver%   p50 us   p99 us p99.9 us    max us   recover
+     50000   1/1      50000      20000   100.00%     24.8   1343.5   3440.6    4035.8         0
+     50000   1/2      49936      20026   100.00%     24.3   1392.6   3801.1    4031.0         0
+     50000   2/2      49936      20026   100.00%     28.4   2785.3   4849.7    5535.3         0
+    100000   1/1     100001      10000    99.78%     20.0   1392.6   6946.8    7738.3       407
+    100000   1/2      92915      10763    96.63%     25.3   4784.1   9830.4   10760.6      5557
+    100000   2/2      92915      10763    96.88%     29.7   3899.4   5308.4   10834.6      5181
+    200000   1/1     199829       5004    82.33%    266.2   5111.8   6684.7    6828.5     47597
+    200000   1/2     136032       7351    87.68%     59.4   5701.6   6553.6    6863.5     33652
+    200000   2/2     136032       7351    85.82%    141.3   5308.4   6029.3    6503.3     38859
+         0   1/1     247685       4037    85.68%     54.8   5898.2   6422.5    6622.7     38859
+         0   1/2     142345       7025    80.93%    200.7   5242.9   6094.8    6281.8     51814
+         0   2/2     142345       7025    78.83%    200.7   6553.6   7405.6    7715.1     57517
+(rate 0 = unpaced; rx = receiver i of n; deliver% = packets received first-hand; recover = messages retransmitted over TCP afterwards)
+
+== 4. Recovery over TCP loopback, median of 21
+case                           messages    median ms   M messages/s
+retransmit 100                      100        0.267           0.37
+retransmit 1000                    1000        0.608           1.65
+retransmit 10000                  10000        3.082           3.24
+retransmit 100000                100000       26.962           3.71
+snapshot 250                        250        0.424           0.59
+snapshot 2000                      2000        1.230           1.63
+snapshot 16000                    16000        5.647           2.83
+(the first request of each run includes the TCP connect)

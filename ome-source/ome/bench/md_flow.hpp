@@ -14,7 +14,8 @@ namespace ome::bench {
 // level updates resemble a live feed.
 class BookFlow {
  public:
-  explicit BookFlow(std::uint64_t seed, Symbol symbols = 4) : random_(seed), symbols_(symbols) {}
+  explicit BookFlow(std::uint64_t seed, Symbol symbols = 4)
+      : random_(seed), symbols_(symbols) {}
   Request next() {
     const auto k = random_() % 100;
     if (k < 60 || live_.size() < 8) {

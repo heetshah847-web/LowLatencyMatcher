@@ -16,7 +16,8 @@ void request_stop(int) { stop.store(true); }
 
 constexpr const char* kUsage =
     "usage: ome_md_subscriber [--feed HOST:PORT] [--recovery HOST:PORT] [--iface IP]\n"
-    "         [--seconds T] [--idle T] [--top N] [--seed S] [--drop P] [--dup P] [--reorder P]\n"
+    "         [--seconds T] [--idle T] [--top N] [--seed S]\n"
+    "         [--drop P] [--dup P] [--reorder P]\n"
     "  --feed      multicast group, or 127.0.0.1:PORT for unicast (239.255.29.1:29001)\n"
     "  --recovery  publisher's TCP recovery service (127.0.0.1:29002)\n"
     "  --seconds   stop after T seconds (0 = until Ctrl+C or idle)\n"
@@ -105,7 +106,8 @@ int main(int argc, char** argv) try {
         if (!t.bid && !t.ask) continue;
         std::printf("  symbol %u  bid %llu @ %lld  |  ask %llu @ %lld\n", s,
                     static_cast<unsigned long long>(t.bid_size), static_cast<long long>(t.bid),
-                    static_cast<unsigned long long>(t.ask_size), static_cast<long long>(t.ask));
+                    static_cast<unsigned long long>(t.ask_size),
+                    static_cast<long long>(t.ask));
       }
       std::fflush(stdout);
     }
